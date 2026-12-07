@@ -17,7 +17,7 @@ djangom = { path = "vendor/djangoM", editable = true }
 package = false
 
 [project.optional-dependencies]
-prod = ["gunicorn>=23", "psycopg[binary,pool]>=3.2"]
+prod = ["gunicorn>=23", "psycopg[binary,pool]>=3.2", "whitenoise>=6.7"]
 
 [dependency-groups]
 dev = ["ruff>=0.15"]

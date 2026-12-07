@@ -1,0 +1,51 @@
+services:
+  - type: web
+    name: coebsa-crm
+    runtime: python
+    plan: free            # cambia a starter (+ disk) para uso real: el plan free duerme y no guarda archivos
+    region: oregon
+    buildCommand: ./render-build.sh
+    startCommand: gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers $GUNICORN_WORKERS --timeout 120
+    healthCheckPath: /salud/
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.5
+      - key: DEBUG
+        value: "0"
+      - key: SECRET_KEY
+        generateValue: true
+      # Postgres de Render (definido abajo). Conexión directa y por red interna: el pool de la app funciona.
+      # Si prefieres Supabase con su pooler (puerto 6543), cambia DATABASE_URL a `sync: false` y DB_POOL a "0".
+      - key: DATABASE_URL
+        fromDatabase:
+          name: coebsa-db
+          property: connectionString
+      - key: DB_POOL
+        value: "1"
+      - key: DB_POOL_MAX
+        value: "4"
+      - key: GUNICORN_WORKERS
+        value: "2"
+      # DOMINIO se toma de RENDER_EXTERNAL_HOSTNAME; define DOMINIO solo si usas dominio propio.
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: EMAIL_HOST
+        sync: false
+      - key: EMAIL_HOST_USER
+        sync: false
+      - key: EMAIL_HOST_PASSWORD
+        sync: false
+      # Opcional: crea el primer administrador en el arranque (si ya existe, se ignora).
+      - key: DJANGO_SUPERUSER_USERNAME
+        sync: false
+      - key: DJANGO_SUPERUSER_EMAIL
+        sync: false
+      - key: DJANGO_SUPERUSER_PASSWORD
+        sync: false
+
+databases:
+  - name: coebsa-db
+    databaseName: coebsa
+    user: coebsa_app
+    plan: free            # el Postgres gratuito de Render EXPIRA a los 30 días: pasa a un plan de pago antes
+    region: oregon

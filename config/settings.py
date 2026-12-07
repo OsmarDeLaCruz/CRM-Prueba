@@ -4,6 +4,7 @@ Sin variables se arranca en local: DEBUG encendido, SQLite en db.sqlite3 y una S
 Con DEBUG=0, faltar SECRET_KEY, DOMINIO o DATABASE_URL detiene el arranque (djangom.despliegue).
 """
 
+import importlib.util
 import os
 from pathlib import Path
 
@@ -15,7 +16,11 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 DEBUG = os.environ.get("DEBUG", "1").strip().lower() in {"1", "true", "si", "sí", "yes"}
 
 # djangoM toma la falta de DEBUG como producción; aquí la falta es local, así que se le pasa explícito.
-globals().update(seguridad({**os.environ, "DEBUG": "1" if DEBUG else "0"}))
+# En Render, el dominio público llega en RENDER_EXTERNAL_HOSTNAME si no se definió DOMINIO (p. ej. uno propio).
+_entorno = {**os.environ, "DEBUG": "1" if DEBUG else "0"}
+if not _entorno.get("DOMINIO", "").strip() and _entorno.get("RENDER_EXTERNAL_HOSTNAME"):
+    _entorno["DOMINIO"] = _entorno["RENDER_EXTERNAL_HOSTNAME"]
+globals().update(seguridad(_entorno))
 
 # djangom.formato, djangom.sat y djangom.impuestos son paquetes de Python sin app: se importan, no se instalan.
 INSTALLED_APPS = [
@@ -72,6 +77,8 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    # Sirve los estáticos desde gunicorn (en Render no hay nginx delante); se activa solo si whitenoise está instalado.
+    *(["whitenoise.middleware.WhiteNoiseMiddleware"] if importlib.util.find_spec("whitenoise") else []),
     "djangom.web.middleware.SinNulosMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -142,6 +149,14 @@ USE_TZ = True
 STATIC_URL = "static/"
 STATIC_ROOT = Path(os.environ.get("STATIC_ROOT", BASE_DIR / "staticfiles"))
 # Logos de las razones sociales.
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {
+        "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"
+        if not DEBUG and importlib.util.find_spec("whitenoise")
+        else "django.contrib.staticfiles.storage.StaticFilesStorage"
+    },
+}
 MEDIA_URL = "media/"
 MEDIA_ROOT = Path(os.environ.get("MEDIA_ROOT", BASE_DIR / "media"))
 

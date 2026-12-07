@@ -9,3 +9,4 @@ staticfiles/
 correos/
 .env
 .ruff_cache/
+requirements-render.txt
