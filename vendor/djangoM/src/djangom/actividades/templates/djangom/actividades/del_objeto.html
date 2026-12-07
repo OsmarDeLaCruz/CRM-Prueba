@@ -1,0 +1,31 @@
+{% load static djangom_actividades djangom_iconos %}{% comment %}
+Las actividades de un registro, para su ficha:
+  {% include "djangom/actividades/del_objeto.html" with objeto=cliente %}
+Pendientes completas (con marcar como hecha, completar, mover y editar), las últimas cerradas plegadas, y «Agendar»
+que abre el alta ya colgada del objeto. Solo pinta algo si el usuario ve el módulo; trae su CSS y su JS.
+Con `titulo_actividades` cambia el encabezado («Actividades»).
+{% endcomment %}{% actividades_de objeto as act %}{% if act.puede_ver %}{% with aqui=request.get_full_path %}
+<link rel="stylesheet" href="{% static 'djangom/actividades/actividades.css' %}">
+<script src="{% static 'djangom/actividades/actividades.js' %}" defer></script>
+<section class="dm-tarjeta dm-actividades-objeto" aria-labelledby="dm-act-objeto-titulo">
+  <div class="dm-actividades-objeto-cabeza">
+    <h2 id="dm-act-objeto-titulo">{{ titulo_actividades|default:"Actividades" }}{% if act.pendientes %} <span class="dm-chip" data-tono="neutro">{{ act.pendientes|length }}</span>{% endif %}</h2>
+    {% if act.puede_editar %}<a class="dm-btn dm-btn-chico" href="{% url 'djangom_actividades:nueva' %}?objeto={{ act.ref|urlencode }}&amp;next={{ aqui|urlencode }}" data-dm-dialogo>{% icon "plus" tamano=16 %} Agendar</a>{% endif %}
+  </div>
+  {% if act.pendientes %}
+  <ul class="dm-actividades-lista">
+    {% for a in act.pendientes %}{% include "djangom/actividades/_fila.html" with a=a hoy=act.hoy puede_editar=act.puede_editar url_aqui=aqui sin_objeto=True con_responsable=True %}{% endfor %}
+  </ul>
+  {% else %}
+  <p class="dm-actividades-sin">Sin actividades pendientes.</p>
+  {% endif %}
+  {% if act.cerradas %}
+  <details class="dm-actividades-cerradas">
+    <summary>Últimas cerradas ({{ act.cerradas|length }})</summary>
+    <ul class="dm-actividades-lista">
+      {% for a in act.cerradas %}{% include "djangom/actividades/_fila.html" with a=a hoy=act.hoy puede_editar=False url_aqui=aqui sin_objeto=True con_responsable=True %}{% endfor %}
+    </ul>
+  </details>
+  {% endif %}
+</section>
+{% endwith %}{% endif %}

@@ -1,0 +1,33 @@
+{% extends plantilla_base %}{% load static djangom_formato %}
+{% comment %}Retrasos de referencia (vistas.retrasos): abiertas vencidas y terminadas tarde, por fecha compromiso.{% endcomment %}
+{% block title %}Retrasos{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'djangom/periodo/periodo.css' %}">
+<script src="{% static 'djangom/periodo/periodo.js' %}" defer></script>{% endblock %}
+{% block encabezado %}Retrasos{% endblock %}
+{% block acciones %}<a class="dm-btn" href="{% url 'djangom_produccion:retrasos_exportar' %}{% if consulta %}?{{ consulta }}{% endif %}">Exportar</a>{% endblock %}
+{% block contenido %}
+{% include "djangom/produccion/_pestanas.html" %}
+<form class="dm-filtros" method="get" aria-label="Filtrar retrasos">
+  {% if periodo %}{% include "djangom/periodo/filtro.html" with etiqueta_periodo="Compromiso" %}{% else %}<a class="dm-btn dm-btn-chico" href="?periodo=este_mes">Elegir periodo</a>{% endif %}
+  {% if aviso %}<span class="dm-periodo-aviso" role="status">{{ aviso }}</span>{% endif %}
+  <button class="dm-btn" type="submit">Filtrar</button>
+</form>
+{% if ordenes %}
+<table class="dm-tabla" data-compacta>
+  <caption>{{ ordenes|length }} {% if ordenes|length == 1 %}orden{% else %}órdenes{% endif %} tarde</caption>
+  <thead><tr><th scope="col">Orden</th><th scope="col">Estado</th><th scope="col">Compromiso</th><th scope="col" class="dm-cifra">Días</th></tr></thead>
+  <tbody>
+  {% for o in ordenes %}
+    <tr>
+      <td data-movil="titulo"><a href="{% url 'djangom_produccion:detalle' o.pk %}">{{ o.folio }}</a> {{ o.producto.nombre }}</td>
+      <td data-movil="estado"><span class="dm-chip" data-tono="{{ o.tono }}">{{ o.get_estado_display }}</span></td>
+      <td data-movil="meta">{{ o.fecha_compromiso|fecha_corta }}</td>
+      <td data-movil="cifra" class="dm-cifra">{{ o.dias_retraso }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<div class="dm-vacio"><h2>Sin retrasos</h2><p>Ninguna orden pasó de su compromiso.</p></div>
+{% endif %}
+{% endblock %}

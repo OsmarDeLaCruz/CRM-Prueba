@@ -1,0 +1,86 @@
+{
+ "data": [
+  {
+   "id": "1689556908129832",
+   "name": "pedido_listo",
+   "language": "es_MX",
+   "status": "APPROVED",
+   "category": "UTILITY",
+   "parameter_format": "POSITIONAL",
+   "components": [
+    {
+     "type": "BODY",
+     "text": "Hola {{1}}, tu pedido {{2}} está listo."
+    }
+   ]
+  },
+  {
+   "id": "22",
+   "name": "con_nombres",
+   "language": "es_MX",
+   "status": "APPROVED",
+   "category": "MARKETING",
+   "parameter_format": "NAMED",
+   "components": [
+    {
+     "type": "HEADER",
+     "format": "TEXT",
+     "text": "Para {{persona}}"
+    },
+    {
+     "type": "BODY",
+     "text": "Tu folio es {{folio}}."
+    }
+   ]
+  },
+  {
+   "id": "23",
+   "name": "con_imagen",
+   "language": "es_MX",
+   "status": "APPROVED",
+   "category": "MARKETING",
+   "components": [
+    {
+     "type": "HEADER",
+     "format": "IMAGE"
+    },
+    {
+     "type": "BODY",
+     "text": "Hola"
+    }
+   ]
+  },
+  {
+   "id": "24",
+   "name": "codigo",
+   "language": "es_MX",
+   "status": "APPROVED",
+   "category": "AUTHENTICATION",
+   "components": [
+    {
+     "type": "BODY",
+     "text": "Tu código"
+    }
+   ]
+  },
+  {
+   "id": "25",
+   "name": "en_revision",
+   "language": "es_MX",
+   "status": "PENDING",
+   "category": "UTILITY",
+   "components": [
+    {
+     "type": "BODY",
+     "text": "Espera"
+    }
+   ]
+  }
+ ],
+ "paging": {
+  "cursors": {
+   "before": "A",
+   "after": "B"
+  }
+ }
+}

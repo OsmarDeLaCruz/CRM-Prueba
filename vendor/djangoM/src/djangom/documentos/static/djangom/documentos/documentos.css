@@ -1,0 +1,180 @@
+/* djangom.documentos: las pantallas de un documento con partidas (ventas, compras) en lo que ningún componente de
+   djangom.ui cubre: listado, detalle, totales, captura de partidas (captura.js) y la sección del contacto. Estado: en
+   incubación. Colores en tokens --dm-* (los define ui.css o el proyecto). */
+
+.dm-documento-tenue { color: var(--dm-tenue); }
+.dm-documento-oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.dm-documento-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; }
+/* El navegador parte una palabra después del guion: sin esto «OC-00003» queda en dos renglones del título en el teléfono. */
+.dm-documento-folio { white-space: nowrap; }
+.dm-filtros .dm-documento-buscar { flex: 2 1 240px; max-width: 360px; }
+
+/* Listado */
+.dm-documento-suma { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin: 0; color: var(--dm-tenue);
+  font-size: 14px; }
+.dm-documento-suma .dm-cifra { color: var(--dm-tinta); font-size: 16px; font-weight: 700; }
+/* La fecha no se parte; por elemento y no por columna, porque en cuentas por pagar la segunda es el proveedor. */
+.dm-documento-tabla .dm-tabla time { white-space: nowrap; }
+.dm-documento-cliente { overflow-wrap: anywhere; }
+
+/* Detalle */
+.dm-documento-cabecera { display: grid; gap: 12px; }
+.dm-documento-pasos { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; counter-reset: paso; }
+.dm-documento-pasos li { display: grid; gap: 2px; min-width: 7.5rem; padding: 8px 12px 8px 36px; position: relative;
+  border: 1px solid var(--dm-linea); border-radius: var(--dm-radio-chico); background: var(--dm-superficie); font-size: 13.5px;
+  counter-increment: paso; }
+.dm-documento-pasos li::before { content: counter(paso); position: absolute; left: 10px; top: 9px; display: grid; place-items: center;
+  width: 18px; height: 18px; border-radius: 50%; background: var(--dm-fondo); color: var(--dm-tenue); font-size: 11px; font-weight: 700; }
+.dm-documento-pasos li[data-hecho="si"]::before { content: "✓"; background: var(--dm-bien-fondo); color: var(--dm-bien-tinta); }
+.dm-documento-pasos li[data-hecho="no"] { color: var(--dm-tenue); border-style: dashed; }
+.dm-documento-pasos li[aria-current="step"] { border-color: var(--dm-primario); box-shadow: inset 0 0 0 1px var(--dm-primario); }
+.dm-documento-paso { font-weight: 600; }
+.dm-documento-pasos time { color: var(--dm-tenue); font-size: 12.5px; }
+
+.dm-documento-rejilla { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 16px; }
+.dm-documento-nombre { margin: 0 0 10px; font-size: 16px; font-weight: 600; }
+.dm-documento-texto { margin: 0; overflow-wrap: anywhere; }
+.dm-documento-concepto { display: grid; gap: 2px; white-space: normal; }
+.dm-documento-concepto > span:last-child { font-size: 12.5px; }
+.dm-documento-partidas tbody td:first-child { white-space: normal; min-width: 14rem; }
+.dm-documento-completo { color: var(--dm-bien-tinta); font-weight: 600; }
+.dm-documento-titulo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin: 0 0 12px; }
+.dm-tarjeta .dm-documento-titulo h2 { margin: 0; }
+.dm-documento-lista { display: grid; margin: 0; padding: 0; list-style: none; }
+.dm-documento-lista > li { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 16px;
+  padding: 12px 0; border-top: 1px solid var(--dm-linea); }
+.dm-documento-lista > li:first-child { padding-top: 0; border-top: 0; }
+.dm-documento-lista > li:last-child { padding-bottom: 0; }
+.dm-documento-elemento { display: grid; flex: 1 1 16rem; gap: 4px; min-width: 0; }
+.dm-documento-elemento p { margin: 0; overflow-wrap: anywhere; }
+.dm-tarjeta .dm-documento-subtitulo { margin: 20px 0 10px; font-size: 15px; }
+#historial .dm-auditoria-titulo { margin: 0 0 12px; font-size: 16px; }
+:where(.dm-documento-cabecera, .dm-tarjeta[id]) { scroll-margin-top: 16px; }
+
+/* Tarjeta plegable con un h2 en el summary: el h2 es bloque y el marcador nativo quedaba solo en un renglón arriba del
+   título; el triángulo se dibuja aquí, junto al título, y gira al abrir. */
+.dm-documento-plegable > summary { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: -8px 0;
+  list-style: none; cursor: pointer; }
+.dm-documento-plegable > summary::-webkit-details-marker { display: none; }
+.dm-documento-plegable > summary::before { content: ""; flex: none; border-block: 5px solid transparent;
+  border-inline-start: 7px solid currentColor; transition: transform .12s; }
+.dm-documento-plegable[open] > summary::before { transform: rotate(90deg); }
+.dm-tarjeta.dm-documento-plegable > summary h2 { margin: 0; }
+.dm-documento-plegable[open] > summary { margin-bottom: 4px; }
+@media (prefers-reduced-motion: reduce) { .dm-documento-plegable > summary::before { transition: none; } }
+
+/* «Más»: menú de acciones secundarias. */
+.dm-documento-mas { position: relative; }
+.dm-documento-mas > summary { list-style: none; }
+.dm-documento-mas > summary::-webkit-details-marker { display: none; }
+.dm-documento-menu { position: absolute; right: 0; z-index: 20; display: grid; min-width: 15rem; margin-top: 6px; padding: 6px;
+  border: 1px solid var(--dm-linea); border-radius: var(--dm-radio-chico); background: var(--dm-superficie);
+  box-shadow: var(--dm-sombra-2); }
+.dm-documento-menu form { display: contents; }
+.dm-documento-menu button { min-height: var(--dm-control); padding: 8px 12px; border: 0; border-radius: var(--dm-radio-chico); background: none;
+  color: var(--dm-tinta); font: 500 14.5px/1.3 var(--dm-fuente); text-align: left; cursor: pointer; }
+.dm-documento-menu button:hover, .dm-documento-menu button:focus-visible { background: var(--dm-fondo); }
+.dm-documento-menu .dm-documento-peligro { color: var(--dm-error-tinta); }
+
+/* Totales (detalle y captura). Cada par es un subgrid y no display: contents, para que la raya del total sea una sola y
+   no dos partidas por el hueco entre columnas. */
+.dm-documento-totales { display: grid; justify-items: end; gap: 8px; margin-top: 14px; }
+.dm-documento-totales dl { display: grid; grid-template-columns: auto auto; gap: 4px 24px; min-width: min(100%, 20rem); margin: 0; }
+.dm-documento-totales dl > div { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
+.dm-documento-totales dt { color: var(--dm-tenue); }
+.dm-documento-totales dd { margin: 0; }
+.dm-documento-total { margin-top: 2px; padding-top: 6px; border-top: 1px solid var(--dm-linea-fuerte); }
+.dm-documento-total dt, .dm-documento-total dd { color: var(--dm-tinta); font-size: 17px; font-weight: 700; }
+.dm-documento-letra { max-width: 32rem; margin: 0; color: var(--dm-tenue); font-size: 12.5px; text-align: right; }
+
+/* Captura */
+.dm-documento-captura { display: grid; gap: 16px; }
+.dm-documento-captura .dm-tarjeta .dm-form { margin-top: 4px; }
+.dm-documento-guardar { justify-content: flex-start; }
+
+.dm-documento-renglones { display: grid; gap: 0; }
+.dm-documento-renglon { display: grid; align-items: start; gap: 8px 10px; padding: 10px 0; border-top: 1px solid var(--dm-linea);
+  grid-template-columns: 32px minmax(10rem, 1.3fr) minmax(10rem, 2fr) 6.5rem 7.5rem 5rem 7.5rem 5.5rem; }
+.dm-documento-renglon-cabeza { padding: 0 0 8px; border-top: 0; color: var(--dm-tenue); font-size: 12.5px; font-weight: 600; }
+.dm-documento-renglon[hidden] { display: none; }
+.dm-documento-renglon .dm-campo { gap: 4px; }
+/* Dos renglones enteros: con uno de 40 px se asomaba la mitad del segundo. Donde se puede, crece con el texto. */
+.dm-documento-renglon textarea { min-height: calc(2lh + 16px); max-height: calc(6lh + 16px);
+  resize: vertical; field-sizing: content; }
+.dm-documento-campo-num, .dm-documento-numero input { text-align: right; font-variant-numeric: tabular-nums; }
+.dm-documento-etiqueta { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.dm-documento-mover { display: grid; gap: 2px; }
+.dm-documento-icono { display: grid; place-items: center; width: 30px; height: 19px; padding: 0; border: 1px solid var(--dm-linea);
+  border-radius: var(--dm-radio-chico); background: var(--dm-superficie); color: var(--dm-tenue); font-size: 12px; line-height: 1; cursor: pointer; }
+.dm-documento-icono:hover { border-color: var(--dm-primario); color: var(--dm-primario); }
+.dm-documento-importe { display: flex; align-items: center; justify-content: flex-end; min-height: var(--dm-control); font-weight: 600; }
+.dm-documento-quitar { display: flex; align-items: center; justify-content: flex-end; min-height: var(--dm-control); }
+.dm-documento-unidad { color: var(--dm-tenue); font-size: 12.5px; }
+.dm-documento-unidad:empty { display: none; }
+.dm-documento-error-renglon { grid-column: 1 / -1; }
+.dm-documento-pie-partidas { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding-top: 12px; border-top: 1px solid var(--dm-linea); }
+.dm-documento-totales-caja { flex: 1 1 18rem; }
+.dm-documento-totales-caja .dm-documento-totales { margin-top: 0; }
+
+/* Autocompletar de productos (captura.js). */
+.dm-documento-combo { position: relative; }
+.dm-documento-opciones { position: absolute; top: calc(var(--dm-control) + 2px); left: 0; z-index: 30; width: max(100%, 22rem);
+  max-width: calc(100vw - 32px); max-height: 18rem; overflow: auto; margin: 0; padding: 4px; list-style: none;
+  border: 1px solid var(--dm-linea-fuerte); border-radius: var(--dm-radio-chico); background: var(--dm-superficie);
+  box-shadow: var(--dm-sombra-2); }
+.dm-documento-opciones li { display: grid; gap: 1px; padding: 7px 10px; border-radius: var(--dm-radio-chico); cursor: pointer; }
+.dm-documento-opciones li[aria-selected="true"], .dm-documento-opciones li:hover { background: var(--dm-activo-fondo); }
+.dm-documento-opciones .dm-documento-op-sub { color: var(--dm-tenue); font-size: 12.5px; }
+.dm-documento-opciones .dm-documento-op-vacio { color: var(--dm-tenue); cursor: default; }
+
+/* Entrega y recepción */
+.dm-documento-entrega { margin-top: 12px; }
+.dm-documento-entrega .dm-campo { flex: 0 0 9rem; }
+
+/* Sección del documento en el detalle del contacto. */
+.dm-documento-seccion { display: grid; gap: 12px; }
+.dm-documento-seccion-cabeza { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px;
+  margin: 0; color: var(--dm-tenue); }
+
+/* Tableta: el renglón de captura en dos filas. */
+@media (max-width: 1100px) {
+  .dm-documento-renglon { grid-template-columns: 32px minmax(0, 1fr) minmax(0, 1.4fr) 6rem 7rem 4.5rem 6.5rem 5rem; }
+}
+
+/* Teléfono: cada renglón es una tarjeta con sus etiquetas a la vista. */
+@media screen and (max-width: 760px) {
+  .dm-documento-renglon-cabeza { display: none; }
+  .dm-documento-renglon { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin-top: 10px; padding: 12px;
+    border: 1px solid var(--dm-linea); border-radius: var(--dm-radio); background: var(--dm-superficie); }
+  .dm-documento-renglon-cabeza + .dm-documento-renglon { margin-top: 0; }
+  .dm-documento-etiqueta { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal;
+    color: var(--dm-tinta); font-size: 13px; font-weight: 600; }
+  .dm-documento-mover { grid-column: 1 / 4; grid-row: 1; display: flex; gap: 6px; }
+  .dm-documento-icono { width: 44px; height: var(--dm-control-chico); font-size: 15px; }
+  .dm-documento-quitar { grid-column: 4 / -1; grid-row: 1; min-height: 0; }
+  .dm-documento-combo, .dm-documento-descripcion { grid-column: 1 / -1; }
+  .dm-documento-combo .dm-documento-opciones { top: 100%; width: 100%; max-width: none; }
+  .dm-documento-numero { grid-column: span 2; }
+  .dm-documento-importe { grid-column: 1 / -1; justify-content: space-between; min-height: 0; padding-top: 8px;
+    border-top: 1px solid var(--dm-linea); }
+  .dm-documento-importe .dm-documento-etiqueta { color: var(--dm-tenue); }
+  .dm-documento-pie-partidas { border-top: 0; }
+  .dm-documento-totales { justify-items: stretch; }
+  .dm-documento-totales dl { grid-template-columns: 1fr auto; }
+  .dm-documento-letra { text-align: left; }
+  .dm-documento-menu { left: 0; right: auto; }
+  .dm-documento-pasos li { flex: 1 1 calc(50% - 8px); min-width: 0; }
+  .dm-documento-entrega .dm-campo { flex-basis: 100%; }
+}
+/* Un precio de siete cifras con centavos no cabe en un tercio del renglón: va solo en el suyo, y la cantidad y el
+   descuento juntos arriba (dense los acomoda). */
+@media (max-width: 560px) {
+  .dm-documento-renglon { grid-auto-flow: row dense; }
+  .dm-documento-numero { grid-column: span 3; }
+  .dm-documento-numero:has(input[name$="precio_unitario"]) { grid-column: 1 / -1; }
+}
+
+@media print {
+  .dm-documento-mas, .dm-documento-mover, .dm-documento-quitar { display: none !important; }
+}

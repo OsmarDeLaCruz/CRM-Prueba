@@ -1,0 +1,16 @@
+{% extends plantilla_base %}{% load djangom_formato %}
+{% block title %}Parámetros · COEBSA{% endblock %}
+{% block encabezado %}Parámetros{% endblock %}
+{% block contenido %}
+{% include "nucleo/_migas.html" with config=True actual="Parámetros" %}
+{% url 'configuracion:inicio' as cancelar %}{% include "nucleo/configuracion/_form.html" with permiso_editar="configuracion.editar" cancelar=cancelar %}
+<section class="dm-tarjeta co-separado" aria-labelledby="umbrales-marca-t">
+  <h2 id="umbrales-marca-t">Umbrales del forecast por marca</h2>
+  <p class="co-tenue">Una oportunidad entra al forecast si la venta de alguna marca de su cotización llega a su umbral; las marcas sin umbral propio usan el general.</p>
+  {% if umbrales_marca %}<table class="dm-tabla" data-compacta>
+    <thead><tr><th scope="col">Marca o línea</th><th scope="col" class="dm-cifra">Umbral</th></tr></thead>
+    <tbody>{% for u in umbrales_marca %}<tr><td data-etiqueta="Marca o línea" data-movil="titulo">{{ u.marca }}</td><td data-etiqueta="Umbral" class="dm-cifra" data-movil="cifra">{{ u.umbral|dinero:"MXN" }}</td></tr>{% endfor %}</tbody>
+  </table>{% else %}<p class="dm-vacio">Todas las marcas usan el umbral general.</p>{% endif %}
+  {% if es_direccion %}<div class="dm-acciones"><a class="dm-btn" href="{% url 'configuracion:umbrales_marca' %}">Editar umbrales por marca</a></div>{% endif %}
+</section>
+{% endblock %}

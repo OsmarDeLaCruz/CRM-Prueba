@@ -1,0 +1,13 @@
+{% extends plantilla_base %}
+{% block title %}{% if caja %}{{ caja }}{% else %}Nueva caja{% endif %}{% endblock %}
+{% block encabezado %}{% if caja %}{{ caja }}{% else %}Nueva caja{% endif %}{% endblock %}
+{% block contenido %}
+<form autocomplete="off" class="dm-form" method="post">{% csrf_token %}
+  {% if form.non_field_errors %}<div class="dm-errores" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+  {% for campo in form %}
+  <div class="dm-campo">{{ campo.label_tag }}{{ campo }}{% if campo.errors %}<div class="dm-errores">{{ campo.errors }}</div>{% endif %}</div>
+  {% endfor %}
+  <button class="dm-btn dm-btn-primario" type="submit">Guardar</button>
+  <a class="dm-btn" href="{% url 'djangom_pos:cajas' %}">Volver</a>
+</form>
+{% endblock %}

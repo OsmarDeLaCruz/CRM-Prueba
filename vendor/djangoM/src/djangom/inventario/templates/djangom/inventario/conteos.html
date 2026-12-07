@@ -1,0 +1,42 @@
+{% extends plantilla_base %}{% load static djangom_formato %}
+{% comment %}Conteos físicos: los abiertos y los cerrados, y abrir uno nuevo de un almacén (todo, o una categoría).{% endcomment %}
+{% block title %}Conteos físicos{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'djangom/inventario/inventario.css' %}">{% endblock %}
+{% block encabezado %}Conteos físicos{% endblock %}
+{% block acciones %}{% include "djangom/inventario/_nav.html" with aqui="conteos" %}{% endblock %}
+
+{% block contenido %}
+{% if pagina.object_list %}
+<table class="dm-tabla">
+  <thead><tr><th scope="col">Folio</th><th scope="col">Almacén</th><th scope="col">Estado</th><th scope="col">Abierto</th>
+    <th scope="col" class="dm-cifra">Contados</th><th scope="col" class="dm-cifra">Con diferencia</th></tr></thead>
+  <tbody>
+    {% for c in pagina %}
+    <tr data-href="{% url 'djangom_inventario:conteo' c.pk %}">
+      <td data-etiqueta="Folio"><a href="{% url 'djangom_inventario:conteo' c.pk %}">{{ c.folio }}</a></td>
+      <td data-etiqueta="Almacén">{{ c.almacen }}</td>
+      <td data-etiqueta="Estado"><span class="dm-chip" data-tono="{% if c.estado == 'abierto' %}activo{% elif c.estado == 'aplicado' %}bien{% else %}neutro{% endif %}">{{ c.get_estado_display }}</span></td>
+      <td data-etiqueta="Abierto">{{ c.creado|fecha_corta }}</td>
+      <td data-etiqueta="Contados" class="dm-cifra">{{ c.n_contadas }} de {{ c.n_partidas }}</td>
+      <td data-etiqueta="Con diferencia" class="dm-cifra">{{ c.n_diferencias }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% include "djangom/catalogo/_paginacion.html" %}
+{% else %}
+<div class="dm-vacio"><h2>Sin conteos</h2><p>Un conteo congela lo que dice el sistema y, al aplicarlo, ajusta lo que se contó distinto.</p></div>
+{% endif %}
+
+{% if puede.editar %}
+<section class="dm-tarjeta" aria-labelledby="inv-nuevo-conteo">
+  <h2 id="inv-nuevo-conteo">Abrir un conteo</h2>
+  <form autocomplete="off" class="dm-form" method="post" novalidate data-dm-form>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<ul class="dm-errores">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+    {% for campo in form %}{% include "djangom/ui/_campo.html" with campo=campo %}{% endfor %}
+    <div class="dm-acciones"><button class="dm-btn dm-btn-primario" type="submit">Abrir conteo</button></div>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

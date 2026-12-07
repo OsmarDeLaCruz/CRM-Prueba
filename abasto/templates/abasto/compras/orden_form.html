@@ -1,0 +1,79 @@
+{% extends plantilla_base %}{% load static %}
+{% comment %}Captura de la orden de compra (vistas_orden_captura): encabezado de djangoM, ficha COEBSA y partidas con captura.js de
+djangom.documentos (recálculo en el servidor por `url_calcular`).{% endcomment %}
+{% block title %}{{ titulo }} · COEBSA{% endblock %}
+{% block cabeza %}{{ block.super }}
+<link rel="stylesheet" href="{% static 'djangom/documentos/documentos.css' %}">
+<link rel="stylesheet" href="{% static 'abasto/compras.css' %}">
+<script src="{% static 'djangom/documentos/captura.js' %}" defer></script>
+<script src="{% static 'abasto/orden_captura.js' %}" defer></script>
+{% endblock %}
+{% block encabezado %}{{ titulo }}{% endblock %}
+{% block contenido %}
+{% url 'compras:ordenes' as lista_url %}{% include "abasto/compras/_migas.html" with lista="Órdenes de compra" actual=titulo %}
+{% if orden %}{% url 'compras:orden_detalle' orden.pk as volver %}{% else %}{% url 'compras:ordenes' as volver %}{% endif %}
+<form class="dm-documento-captura" method="post" novalidate data-dm-borrador data-dm-documento-captura data-calcular="{{ url_calcular }}" data-buscar="{{ url_buscar }}">
+  {% csrf_token %}{{ form.token }}
+  {% if orden %}<input type="hidden" name="orden" value="{{ orden.pk }}">{% endif %}
+  {% if firmada %}<p class="dm-aviso" data-tono="aviso">Esta orden ya tiene firmas. Si cambias proveedor, moneda o partidas, hay que volver a autorizarla.</p>{% endif %}
+  {% include "abasto/compras/_aviso_sin_costo.html" %}
+  {% if form.errors or ficha_form.errors or formset.total_error_count %}
+  <div class="dm-aviso" data-tono="error" role="alert" tabindex="-1" data-dm-resumen-errores>
+    <p><strong>Revisa lo marcado.</strong></p>
+    {% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}{% for e in ficha_form.non_field_errors %}<p>{{ e }}</p>{% endfor %}{% for e in formset.non_form_errors %}<p>{{ e }}</p>{% endfor %}
+    <ul>
+      {% for campo in form.visible_fields %}{% if campo.errors %}<li><a href="#{{ campo.auto_id }}">{{ campo.label }}: {{ campo.errors.0 }}</a></li>{% endif %}{% endfor %}
+      {% for campo in ficha_form.visible_fields %}{% if campo.errors %}<li><a href="#{{ campo.auto_id }}">{{ campo.label }}: {{ campo.errors.0 }}</a></li>{% endif %}{% endfor %}
+      {% for f in formset.forms %}{% if f.errors %}<li><a href="#{{ f.buscar.auto_id }}">Partida {{ forloop.counter }}: {% for campo, errores in f.errors.items %}{{ errores.0 }} {% endfor %}</a></li>{% endif %}{% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+  <section class="dm-tarjeta" aria-labelledby="oc-c-proveedor">
+    <h2 id="oc-c-proveedor">Proveedor y condiciones</h2>
+    <div class="dm-form">
+      {% include "djangom/ui/_campo.html" with campo=ficha_form.razon_social %}
+      {% include "djangom/ui/_campo.html" with campo=form.proveedor %}
+      {% include "djangom/ui/_campo.html" with campo=form.fecha %}
+      {% include "djangom/ui/_campo.html" with campo=form.fecha_esperada %}
+      {% include "djangom/ui/_campo.html" with campo=ficha_form.tiempo_entrega %}
+      {% include "djangom/ui/_campo.html" with campo=form.condicion %}
+      {% include "djangom/ui/_campo.html" with campo=form.dias_credito %}
+      {% include "djangom/ui/_campo.html" with campo=ficha_form.condiciones_pago %}
+      {% include "djangom/ui/_campo.html" with campo=form.moneda %}
+      {% include "djangom/ui/_campo.html" with campo=form.tipo_cambio %}
+    </div>
+  </section>
+  <section class="dm-tarjeta" aria-labelledby="oc-c-para">
+    <h2 id="oc-c-para">Para quién y cotización del proveedor</h2>
+    <div class="dm-form">
+      {% include "djangom/ui/_campo.html" with campo=ficha_form.para_cliente %}
+      {% include "djangom/ui/_campo.html" with campo=ficha_form.orden_trabajo %}
+      {% include "djangom/ui/_campo.html" with campo=ficha_form.cotizacion %}
+      {% include "djangom/ui/_campo.html" with campo=ficha_form.referencia_cotizacion_proveedor %}
+      {% include "djangom/ui/_campo.html" with campo=ficha_form.link_cotizacion_proveedor %}
+    </div>
+  </section>
+  <section class="dm-tarjeta" aria-labelledby="oc-c-partidas">
+    <h2 id="oc-c-partidas">Partidas</h2>
+    {% if not orden %}{{ descuentos|json_script:"oc-descuentos" }}
+    <p class="dm-ayuda" data-oc-aviso-descuento hidden></p>{% endif %}
+    {{ formset.management_form }}
+    <div class="dm-documento-renglones" data-dm-documento-renglones>
+      <div class="dm-documento-renglon dm-documento-renglon-cabeza" aria-hidden="true">
+        <span></span><span>Producto</span><span>Descripción</span><span class="dm-cifra">Cantidad</span><span class="dm-cifra">Costo unitario</span><span class="dm-cifra">Desc. %</span><span class="dm-cifra">Importe</span><span></span>
+      </div>
+      {% for f, vista in filas %}{% include "abasto/compras/_partida_orden.html" %}{% endfor %}
+    </div>
+    <template data-dm-documento-vacia>{% with f=formset.empty_form vista=None %}{% include "abasto/compras/_partida_orden.html" %}{% endwith %}</template>
+    <div class="dm-documento-pie-partidas">
+      <button class="dm-btn dm-btn-chico" type="button" data-dm-documento-agregar hidden>Agregar partida</button>
+      <div id="dm-documento-totales" class="dm-documento-totales-caja" aria-live="polite">{{ previa.totales }}</div>
+    </div>
+  </section>
+  <section class="dm-tarjeta" aria-labelledby="oc-c-notas">
+    <h2 id="oc-c-notas">Notas</h2>
+    <div class="dm-form">{% include "djangom/ui/_campo.html" with campo=form.notas %}{% include "djangom/ui/_campo.html" with campo=form.notas_internas %}</div>
+  </section>
+  <div class="dm-acciones dm-documento-guardar"><button class="dm-btn dm-btn-primario" type="submit">Guardar</button><a class="dm-btn" href="{{ volver }}">Cancelar</a></div>
+</form>
+{% endblock %}

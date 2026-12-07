@@ -1,0 +1,84 @@
+# Suite de djangoM en SQLite y en Postgres 17, como producción.
+# Postgres va siempre: FOR UPDATE en un outer join, candados entre conexiones y longitudes solo fallan ahí y SQLite
+# sale verde (aplicar_anticipo fallaba en toda base Postgres con la suite local en verde; Creativo, coebsa, cimejal).
+name: pruebas
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: pruebas-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        base: [sqlite, postgres]
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      # Vacía en la pata de SQLite: tests/settings.py solo cambia a Postgres si la variable trae valor.
+      DJANGOM_PG: ${{ matrix.base == 'postgres' && 'postgres://postgres:postgres@localhost:5432/djangom' || '' }}
+      PYTHONPATH: .
+      DJANGO_SETTINGS_MODULE: tests.settings
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.13"
+          enable-cache: true
+      # WeasyPrint (extra «pdf») necesita Pango; sin él las pruebas de PDF se saltan en silencio.
+      - name: librerías de WeasyPrint
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0
+      # Las pruebas de respaldos (tests/test_respaldo.py de respaldar_base y tests/test_respaldo_vps.py) piden age,
+      # rclone y un pg_dump 17: el del runner es 16 y se niega a volcar un servidor más nuevo. Sin ellos se saltan y
+      # el motivo lo dice.
+      - name: age, rclone y cliente de Postgres 17
+        if: matrix.base == 'postgres'
+        run: |
+          sudo apt-get install -y --no-install-recommends postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y --no-install-recommends age rclone postgresql-client-17
+          echo /usr/lib/postgresql/17/bin >> "$GITHUB_PATH"
+      - run: uv sync --locked --all-extras
+      - name: ruff
+        if: matrix.base == 'sqlite'
+        run: uv run ruff check .
+      - name: migraciones al día
+        if: matrix.base == 'sqlite'
+        run: uv run django-admin makemigrations --check --dry-run
+      - name: suite (${{ matrix.base }})
+        run: uv run --with "psycopg[binary]" python runtests.py
+
+  # Páginas reales en Chromium (djangom.pruebas.navegador): errores de JS con todos los scripts juntos, que la suite de
+  # servidor no ve (Creativo: 1626 pruebas en verde y el tablero sin arrastre).
+  navegador:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONPATH: .
+      DJANGO_SETTINGS_MODULE: tests.settings
+      DJANGOM_NAVEGADOR: "1"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.13"
+          enable-cache: true
+      - name: librerías de WeasyPrint
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0
+      - run: uv sync --locked --all-extras
+      - name: Chromium de Playwright
+        run: uv run playwright install --with-deps chromium
+      - name: suite con navegador
+        run: uv run python runtests.py

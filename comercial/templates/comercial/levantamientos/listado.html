@@ -1,0 +1,58 @@
+{% extends plantilla_base %}{% load static djangom_iconos djangom_formato djangom_vistas %}
+{% block title %}Levantamientos · COEBSA{% endblock %}
+{% block cabeza %}{{ block.super }}
+<link rel="stylesheet" href="{% static 'comercial/levantamientos.css' %}">
+{% if periodo %}<link rel="stylesheet" href="{% static 'djangom/periodo/periodo.css' %}">
+<script src="{% static 'djangom/periodo/periodo.js' %}" defer></script>{% endif %}{% endblock %}
+{% block encabezado %}Levantamientos{% endblock %}
+{% block acciones %}{% if puede_crear %}<a class="dm-btn dm-btn-primario" href="{% url 'comercial:levantamiento_nuevo' %}">Nuevo levantamiento</a>{% endif %}{% endblock %}
+{% block contenido %}
+<p class="co-tenue co-subtitulo">Solicitud técnica de equipo de bombeo.</p>
+{% include "comercial/levantamientos/_glosario.html" %}
+{% vistas request %}
+<form class="dm-filtros co-separado" id="lv-filtros" method="get" role="search" aria-label="Filtrar levantamientos">
+  <details class="dm-filtros-plegable">
+    <summary>Filtros <span data-filtros-activos></span></summary>
+    <div class="dm-filtros-cuerpo">
+      <div class="dm-campo"><label for="lv-q">Buscar</label>
+        <input id="lv-q" type="search" name="q" value="{{ filtros.q }}" placeholder="Folio, cliente, aplicación o fluido" autocomplete="off" data-autosubmit></div>
+      <div class="dm-campo"><label for="lv-estado">Estado</label>
+        <select id="lv-estado" name="estado" data-autosubmit><option value="">Todos los estados</option>
+          {% for v, e in estados %}<option value="{{ v }}"{% if filtros.estado == v %} selected{% endif %}>{{ e }}</option>{% endfor %}</select></div>
+      {% if vendedores %}<div class="dm-campo"><label for="lv-vendedor">Vendedor</label>
+        <select id="lv-vendedor" name="vendedor" data-autosubmit><option value="">Todos los vendedores</option>
+          {% for u in vendedores %}<option value="{{ u.pk }}"{% if filtros.vendedor == u.pk %} selected{% endif %}>{{ u.get_full_name|default:u.get_username }}</option>{% endfor %}</select></div>{% endif %}
+      {% if periodo %}{% include "djangom/periodo/filtro.html" with etiqueta_periodo="Fecha" %}
+      <a class="dm-btn dm-btn-chico" href="?{{ sin_periodo }}">Quitar periodo</a>
+      {% else %}<a class="dm-btn" href="?{{ con_periodo }}">{% icon "calendar-grid" tamano=16 %} Elegir periodo</a>{% endif %}
+      <noscript><button class="dm-btn" type="submit">Filtrar</button></noscript>
+      {% if hay_filtros %}<a class="dm-btn" href="?">Quitar filtros</a>{% endif %}
+    </div>
+  </details>
+</form>
+{% chips_filtros form_filtros %}
+{% if aviso_periodo %}<p class="dm-aviso" data-tono="aviso" role="status">{{ aviso_periodo }}</p>{% endif %}
+<div data-dm-resultados="lv-filtros">
+{% if filas %}
+<table class="dm-tabla co-separado" data-compacta>
+  <thead><tr><th scope="col">Folio</th><th scope="col">Cliente</th><th scope="col">Aplicación</th><th scope="col">Vendedor</th><th scope="col">Estado</th><th scope="col">Fecha</th><th scope="col">Cotización</th></tr></thead>
+  <tbody>{% for f in filas %}{% with l=f.lev %}
+    <tr>
+      <td data-etiqueta="Folio" data-movil="meta"><a class="co-folio" href="{% url 'comercial:levantamiento_detalle' l.pk %}">{% if f.ambar %}<span class="co-ambar" title="Más de {{ dias_espera }} días esperando información">{% icon "alert" tamano=14 %}</span> {% endif %}{{ l.folio }}</a></td>
+      <td data-etiqueta="Cliente" data-movil="titulo"><a class="co-fila-titulo" href="{% url 'comercial:levantamiento_detalle' l.pk %}">{% if l.cliente %}{{ l.cliente.nombre_comercial|default:l.cliente.nombre }}{% else %}—{% endif %}</a></td>
+      <td data-etiqueta="Aplicación">{{ l.aplicacion|default:"—" }}</td>
+      <td data-etiqueta="Vendedor" data-movil="meta">{% if l.vendedor %}{{ l.vendedor.get_full_name|default:l.vendedor.username }}{% else %}—{% endif %}</td>
+      <td data-etiqueta="Estado" data-movil="estado"><span class="dm-estado" data-tono="{{ f.tono }}">{{ l.get_estado_display }}</span>{% if f.ambar %} <span class="co-ambar">{{ f.dias }} d</span>{% endif %}</td>
+      <td data-etiqueta="Fecha" data-movil="meta">{{ l.fecha|fecha_corta }}</td>
+      <td data-etiqueta="Cotización">{% if f.cotizacion %}{% if f.url_cotizacion %}<a href="{{ f.url_cotizacion }}">{{ f.cotizacion.folio }}</a>{% else %}{{ f.cotizacion.folio }}{% endif %}{% else %}—{% endif %}</td>
+    </tr>{% endwith %}{% endfor %}
+  </tbody>
+</table>
+{% include "djangom/ui/_paginacion.html" %}
+<p class="co-tenue co-nota">Los levantamientos con más de {{ dias_espera }} días esperando información del cliente se marcan en ámbar.</p>
+{% else %}
+<div class="dm-vacio co-separado">{% if hay_filtros %}<h2>Sin resultados</h2><p>Ningún levantamiento coincide con los filtros.</p><a class="dm-btn" href="{% url 'comercial:levantamientos' %}">Quitar filtros</a>
+  {% else %}<h2>Todavía no hay levantamientos</h2><p>Un levantamiento junta los datos técnicos del equipo antes de cotizar.</p>{% if puede_crear %}<a class="dm-btn" href="{% url 'comercial:levantamiento_nuevo' %}">Nuevo levantamiento</a>{% endif %}{% endif %}</div>
+{% endif %}
+</div>
+{% endblock %}

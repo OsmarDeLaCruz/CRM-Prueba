@@ -1,0 +1,91 @@
+{% load djangom_formato %}<!DOCTYPE html>
+{% comment %}PDF de la cotización o del pedido (djangom.ventas.documentos.html_de). Neutro: los colores son tokens --dm-*
+de pdf.css que el proyecto puede sobreescribir con su propio :root. Sin recursos de red: el logo del emisor va como
+data: (DJANGOM["VENTAS_EMISOR"]["logo"]). Los montos ya vienen calculados (servicios.calculo); aquí solo se pintan.{% endcomment %}
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>{{ venta.titulo }}</title>
+<style>{{ css }}</style>
+</head>
+<body class="dm-doc{% if cancelada %} dm-doc-cancelada{% endif %}">
+{% if cancelada %}<div class="dm-doc-sello" aria-hidden="true">Cancelada</div>{% endif %}
+<header class="dm-doc-cabeza">
+  <div class="dm-doc-emisor">
+    {% if emisor.logo %}<img class="dm-doc-logo" src="{{ emisor.logo }}" alt="">{% endif %}
+    <div>
+      <p class="dm-doc-emisor-nombre">{{ emisor.nombre|default:emisor.razon_social }}</p>
+      {% if emisor.razon_social and emisor.nombre %}<p>{{ emisor.razon_social }}</p>{% endif %}
+      {% if emisor.rfc %}<p>RFC {{ emisor.rfc }}{% if emisor.regimen %} · Régimen {{ emisor.regimen }}{% endif %}</p>{% endif %}
+      {% if emisor.direccion %}<p>{{ emisor.direccion }}{% if emisor.cp %}, CP {{ emisor.cp }}{% endif %}</p>{% endif %}
+      {% if emisor.telefono or emisor.correo %}<p>{{ emisor.telefono }}{% if emisor.telefono and emisor.correo %} · {% endif %}{{ emisor.correo }}</p>{% endif %}
+      {% if emisor.sitio %}<p>{{ emisor.sitio }}</p>{% endif %}
+    </div>
+  </div>
+  <div class="dm-doc-folio">
+    <p class="dm-doc-tipo">{% if es_pedido %}Pedido{% else %}Cotización{% endif %}</p>
+    <p class="dm-doc-numero">{% if es_pedido %}{{ venta.folio_pedido }}{% else %}{{ venta.folio }}{% endif %}</p>
+    <dl>
+      <dt>Fecha</dt><dd>{{ venta.fecha|fecha_corta }}</dd>
+      {% if es_pedido %}<dt>Cotización</dt><dd>{{ venta.folio }}</dd>
+      {% elif venta.vigencia %}<dt>Vigente hasta</dt><dd>{{ venta.vigencia|fecha_corta }}</dd>{% endif %}
+      <dt>Condición</dt><dd>{{ venta.get_condicion_display }}{% if venta.dias_credito %} a {{ venta.dias_credito }} días{% endif %}</dd>
+      <dt>Moneda</dt><dd>{{ venta.moneda }}{% if venta.moneda != "MXN" %} · TC {{ venta.tipo_cambio|cantidad }}{% endif %}</dd>
+    </dl>
+  </div>
+</header>
+
+<section class="dm-doc-partes">
+  <div class="dm-doc-caja">
+    <p class="dm-doc-titulo">Cliente</p>
+    <p class="dm-doc-fuerte">{{ cliente.razon_social|default:cliente.nombre }}</p>
+    {% if cliente.razon_social and cliente.razon_social != cliente.nombre %}<p>{{ cliente.nombre }}</p>{% endif %}
+    {% if cliente.rfc %}<p>RFC {{ cliente.rfc }}{% if cliente.regimen_fiscal %} · Régimen {{ cliente.regimen_fiscal }}{% endif %}{% if cliente.cp_fiscal %} · CP {{ cliente.cp_fiscal }}{% endif %}</p>{% endif %}
+    {% if venta.uso_cfdi %}<p>Uso del CFDI {{ venta.uso_cfdi }}</p>{% endif %}
+  </div>
+  <div class="dm-doc-caja">
+    <p class="dm-doc-titulo">Entrega</p>
+    <p>{{ entrega|default:"Por definir" }}</p>
+    {% if venta.vendedor %}<p class="dm-doc-titulo dm-doc-separado">Le atiende</p><p>{{ venta.vendedor.get_full_name|default:venta.vendedor.get_username }}</p>{% endif %}
+  </div>
+</section>
+
+<table class="dm-doc-tabla">
+  <thead>
+    <tr><th class="dm-doc-n">#</th><th>Descripción</th><th class="dm-doc-num">Cantidad</th><th>Unidad</th>
+      <th class="dm-doc-num">Precio unitario</th>{% if con_descuento %}<th class="dm-doc-num">Desc.</th>{% endif %}<th class="dm-doc-num">Importe</th></tr>
+  </thead>
+  <tbody>
+  {% for p in partidas %}
+    <tr>
+      <td class="dm-doc-n">{{ forloop.counter }}</td>
+      <td>{% if p.codigo %}<span class="dm-doc-codigo">{{ p.codigo }}</span> {% endif %}{{ p.descripcion|linebreaksbr }}
+        <span class="dm-doc-sat">Clave SAT {{ p.clave_prod_serv }} · {{ p.unidad }}</span></td>
+      <td class="dm-doc-num">{{ p.cantidad|cantidad }}</td>
+      <td>{{ p.unidad_texto }}</td>
+      <td class="dm-doc-num">{{ p.precio_unitario|precio:venta.moneda }}</td>
+      {% if con_descuento %}<td class="dm-doc-num">{% if p.descuento_porcentaje %}{{ p.descuento_porcentaje|cantidad }} %{% endif %}</td>{% endif %}
+      <td class="dm-doc-num">{{ p.importe|dinero:venta.moneda }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<section class="dm-doc-cierre">
+  <div class="dm-doc-letra">
+    <p class="dm-doc-titulo">Importe con letra</p>
+    <p>{{ con_letra }}</p>
+    {% if venta.notas %}<p class="dm-doc-titulo dm-doc-separado">Notas</p><p>{{ venta.notas|linebreaksbr }}</p>{% endif %}
+  </div>
+  <table class="dm-doc-totales">
+    <tr><th>Subtotal</th><td>{{ venta.subtotal|dinero:venta.moneda }}</td></tr>
+    {% if venta.descuento %}<tr><th>Descuento</th><td>−{{ venta.descuento|dinero:venta.moneda }}</td></tr>{% endif %}
+    {% for texto, importe, retenido in desglose %}<tr><th>{{ texto }}</th><td>{% if retenido %}−{% endif %}{{ importe|dinero:venta.moneda }}</td></tr>{% endfor %}
+    <tr class="dm-doc-total"><th>Total</th><td>{{ venta.total|dinero:venta.moneda }}</td></tr>
+  </table>
+</section>
+
+{% if emisor.leyenda %}<p class="dm-doc-leyenda">{{ emisor.leyenda }}</p>{% endif %}
+<p class="dm-doc-pie">Este documento no es un comprobante fiscal.</p>
+</body>
+</html>

@@ -1,0 +1,28 @@
+{% extends "djangom/base.html" %}
+{% comment %}Marco de cada página del catálogo (tests/componentes/). La página de un componente extiende esta y llena
+`muestra` con una <section class="cat-estado" data-estado="..."> por estado; `cabeza` y `final` siguen disponibles para
+su CSS y JS. El aspecto del catálogo (cat-*) es solo para leer la página: no es parte de ningún componente.{% endcomment %}
+
+{% block title %}{{ titulo|default:"Componente" }} · catálogo de djangoM{% endblock %}
+
+{% block navegacion %}
+<style>
+  .cat-migas { max-width: var(--dm-ancho-max); margin: 0 auto; padding: 16px 32px 0; font-size: var(--dm-texto-sm); color: var(--dm-tenue); }
+  .cat-estados { display: grid; gap: var(--dm-esp-4); grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
+  .cat-estado { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--dm-esp-3); align-content: start; min-width: 0; padding: var(--dm-esp-4);
+    border-radius: var(--dm-radio); background: var(--dm-superficie); box-shadow: var(--dm-sombra-1); }
+  .cat-estado > h2 { margin: 0; font-size: var(--dm-texto-sm); font-weight: 600; color: var(--dm-tenue); }
+  .cat-estado > p { margin: 0; font-size: var(--dm-texto-sm); color: var(--dm-tenue); }
+  .cat-fila { display: flex; flex-wrap: wrap; align-items: center; gap: var(--dm-esp-2); min-width: 0; }
+  .cat-ancho { grid-column: 1 / -1; }
+  @media (max-width: 640px) { .cat-migas { padding: 12px 16px 0; } }
+</style>
+<nav class="cat-migas" aria-label="Migas"><a href="/muestra/c/">Catálogo de componentes</a>{% if titulo %} / {{ titulo }}{% endif %}</nav>
+{% endblock %}
+
+{% block encabezado %}{{ titulo }}{% endblock %}
+
+{% block contenido %}
+{% if resumen %}<p class="cat-resumen">{{ resumen }}</p>{% endif %}
+<div class="cat-estados">{% block muestra %}{% endblock %}</div>
+{% endblock %}

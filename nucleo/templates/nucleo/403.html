@@ -1,0 +1,9 @@
+{% extends plantilla_base %}
+{% block title %}Sin acceso · COEBSA{% endblock %}
+{% block encabezado %}Sin acceso{% endblock %}
+{% block contenido %}
+<section class="dm-tarjeta">
+  <p>{{ mensaje|default:"No tienes permiso para abrir esta página." }}</p>
+  <p><a class="dm-btn dm-btn-primario" href="/">Ir al inicio</a></p>
+</section>
+{% endblock %}

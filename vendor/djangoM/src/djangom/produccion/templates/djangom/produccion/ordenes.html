@@ -1,0 +1,45 @@
+{% extends plantilla_base %}{% load static djangom_formato %}
+{% comment %}Lista de referencia (vistas.lista): filtros por GET, periodo opcional por fecha de la orden y tabla compacta en el teléfono.{% endcomment %}
+{% block title %}Producción{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'djangom/periodo/periodo.css' %}">
+<script src="{% static 'djangom/periodo/periodo.js' %}" defer></script>{% endblock %}
+{% block encabezado %}Producción{% endblock %}
+{% block acciones %}
+<a class="dm-btn" href="{% url 'djangom_produccion:exportar' %}{% if consulta %}?{{ consulta }}{% endif %}">Exportar</a>
+{% if puede_editar %}<a class="dm-btn dm-btn-primario" href="{% url 'djangom_produccion:nueva' %}">Nueva orden</a>{% endif %}
+{% endblock %}
+{% block contenido %}
+{% include "djangom/produccion/_pestanas.html" %}
+<form class="dm-filtros" method="get" role="search" aria-label="Filtrar órdenes">
+  <div class="dm-campo"><label for="dm-produccion-q">Buscar</label>
+    <input id="dm-produccion-q" type="search" name="q" value="{{ filtros.q }}" placeholder="Folio o producto"></div>
+  <div class="dm-campo"><label for="dm-produccion-estado">Estado</label>
+    <select id="dm-produccion-estado" name="estado" data-autosubmit><option value="">Todos</option>{% for valor, nombre in estados %}<option value="{{ valor }}"{% if filtros.estado == valor %} selected{% endif %}>{{ nombre }}</option>{% endfor %}</select></div>
+  <div class="dm-campo"><label for="dm-produccion-etapa">Etapa</label>
+    <select id="dm-produccion-etapa" name="etapa" data-autosubmit><option value="">Todas</option>{% for e in etapas %}<option value="{{ e.pk }}"{% if filtros.etapa == e.pk %} selected{% endif %}>{{ e.nombre }}</option>{% endfor %}</select></div>
+  {% if periodo %}{% include "djangom/periodo/filtro.html" with etiqueta_periodo="Fecha" %}{% else %}<a class="dm-btn dm-btn-chico" href="?{% if consulta %}{{ consulta }}&amp;{% endif %}periodo=este_mes">Elegir periodo</a>{% endif %}
+  {% if filtros.aviso %}<span class="dm-periodo-aviso" role="status">{{ filtros.aviso }}</span>{% endif %}
+  <button class="dm-btn" type="submit">Filtrar</button>
+</form>
+{% if ordenes %}
+<table class="dm-tabla" data-compacta>
+  <caption>{{ pagina.paginator.count }} {% if pagina.paginator.count == 1 %}orden{% else %}órdenes{% endif %}</caption>
+  <thead><tr><th scope="col">Orden</th><th scope="col">Estado</th><th scope="col">Etapa</th><th scope="col">Responsable</th><th scope="col">Compromiso</th><th scope="col" class="dm-cifra">Cantidad</th></tr></thead>
+  <tbody>
+  {% for o in ordenes %}
+    <tr>
+      <td data-movil="titulo"><a href="{% url 'djangom_produccion:detalle' o.pk %}">{{ o.folio }}</a> {{ o.producto.nombre }}</td>
+      <td data-movil="estado"><span class="dm-chip" data-tono="{{ o.tono }}">{{ o.get_estado_display }}</span></td>
+      <td data-movil="meta">{% if o.etapa %}{{ o.etapa.nombre }}{% else %}Sin etapa{% endif %}</td>
+      <td data-movil="meta">{% if o.responsable %}{{ o.responsable.get_full_name|default:o.responsable.get_username }}{% else %}Sin responsable{% endif %}</td>
+      <td data-movil="meta">{% if o.fecha_compromiso %}{{ o.fecha_compromiso|fecha_corta }}{% else %}Sin compromiso{% endif %}</td>
+      <td data-movil="cifra" class="dm-cifra">{{ o.cantidad|cantidad }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% include "djangom/ui/_paginacion.html" %}
+{% else %}
+<div class="dm-vacio"><h2>Sin órdenes</h2><p>Ninguna orden coincide con estos filtros.</p></div>
+{% endif %}
+{% endblock %}

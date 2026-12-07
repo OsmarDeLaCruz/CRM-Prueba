@@ -1,0 +1,63 @@
+{% load djangom_formato %}<!DOCTYPE html>
+{% comment %}PDF del recibo de un cobro o de un pago a proveedor (recibos.html_recibo, contexto de recibos.contexto_recibo).
+Neutro: tokens --dm-* de pdf.css, sin recursos de red. Los montos y el importe con letra ya vienen calculados.{% endcomment %}
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>{% if es_reverso %}Reverso{% else %}Recibo{% endif %} {{ pago.folio }}</title>
+<style>{{ css }}</style>
+</head>
+<body class="dm-doc">
+{% if es_reverso %}<div class="dm-doc-sello" aria-hidden="true">Reverso</div>{% endif %}
+<header class="dm-doc-cabeza">
+  {% include "djangom/documentos/_emisor_pdf.html" %}
+  <div class="dm-doc-folio">
+    <p class="dm-doc-tipo">{% if es_reverso %}Reverso{% elif es_devolucion %}Devolución{% elif es_cobro %}Recibo de pago{% else %}Comprobante de pago{% endif %}</p>
+    <p class="dm-doc-numero">{{ pago.folio }}</p>
+    <dl>
+      <dt>Fecha de pago</dt><dd>{{ pago.fecha|fecha_corta }}</dd>
+      {% if pago.forma_pago %}<dt>Forma de pago</dt><dd>{{ pago.forma_pago }} {{ pago.get_forma_pago_display }}</dd>{% endif %}
+      {% if pago.referencia %}<dt>Referencia</dt><dd>{{ pago.referencia }}</dd>{% endif %}
+      <dt>Moneda</dt><dd>{{ pago.moneda }}{% if pago.moneda != "MXN" %} · TC {{ pago.tipo_cambio|cantidad }}{% endif %}</dd>
+    </dl>
+  </div>
+</header>
+
+<section class="dm-doc-partes">
+  {% include "djangom/pagos/_contacto_pdf.html" %}
+  <div class="dm-doc-caja">
+    <p class="dm-doc-titulo">{% if es_reverso %}Revertido{% elif es_devolucion %}Devolvimos{% elif not total %}Aplicado de anticipo{% elif es_cobro %}Recibimos{% else %}Pagamos{% endif %}</p>
+    <p class="dm-doc-cifra">{{ importe|dinero:pago.moneda }}</p>
+  </div>
+</section>
+
+<table class="dm-doc-tabla">
+  <thead><tr><th>Documento</th><th>Concepto</th><th class="dm-doc-num">Importe</th></tr></thead>
+  <tbody>
+  {% for f in filas %}
+    <tr>
+      <td>{{ f.documento_texto|default:"Saldo a favor" }}</td>
+      <td>{{ f.get_tipo_display }}{% if f.revierte %} de {{ f.revierte.folio }}{% endif %}{% if f.revertido %} <span class="dm-doc-tenue">(revertido)</span>{% endif %}</td>
+      <td class="dm-doc-num">{{ f.monto|dinero:f.moneda }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<section class="dm-doc-cierre">
+  <div class="dm-doc-letra">
+    <p class="dm-doc-titulo">Importe con letra</p>
+    <p>{{ con_letra }}</p>
+    {% if pago.notas %}<p class="dm-doc-titulo dm-doc-separado">Notas</p><p>{{ pago.notas|linebreaksbr }}</p>{% endif %}
+  </div>
+  <table class="dm-doc-totales">
+    {% if aplicado and total %}<tr><th>Aplicado a documentos</th><td>{{ aplicado|dinero:pago.moneda }}</td></tr>{% endif %}
+    <tr class="dm-doc-total"><th>Total</th><td>{{ importe|dinero:pago.moneda }}</td></tr>
+  </table>
+</section>
+
+<p class="dm-doc-firma">Nombre y firma de quien recibe</p>
+{% if emisor.leyenda %}<p class="dm-doc-leyenda">{{ emisor.leyenda }}</p>{% endif %}
+<p class="dm-doc-pie">Este documento no es un comprobante fiscal. Generado el {{ generado|fecha_hora }}.</p>
+</body>
+</html>

@@ -1,0 +1,15 @@
+{% extends plantilla_base %}{% load static %}
+{% block title %}{{ titulo }} · COEBSA{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'operacion/operacion.css' %}">{% endblock %}
+{% block encabezado %}{{ titulo }}{% endblock %}
+{% block contenido %}
+{% url 'operacion:equipos' as equipos_url %}{% include "operacion/_migas.html" with seccion="Equipos" seccion_url=equipos_url actual="Nueva" %}
+{% if razon %}<p class="co-tenue">El acta se emite a nombre de {{ razon.nombre_corto }} (la empresa activa del encabezado).</p>
+{% else %}<p class="dm-aviso" data-tono="error">Selecciona una razón social en el encabezado.</p>{% endif %}
+<form class="dm-form op-acta" method="post">{% csrf_token %}
+  {% if form.non_field_errors %}<ul class="dm-errores">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  {% include "operacion/equipos/_secciones.html" with editable=True %}
+  <p class="co-tenue">Fotos, documentos, firmas y servicios se capturan después de guardar.</p>
+  <div class="dm-acciones"><a class="dm-btn" href="{{ equipos_url }}">Cancelar</a><button class="dm-btn dm-btn-primario" type="submit">Guardar acta</button></div>
+</form>
+{% endblock %}

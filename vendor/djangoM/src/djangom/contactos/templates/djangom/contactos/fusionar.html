@@ -1,0 +1,41 @@
+{% extends plantilla_base %}{% load static %}
+{% comment %}Juntar un duplicado en este contacto (vistas.fusionar). Primero los posibles duplicados con su motivo; con
+búsqueda, también lo que encuentre. Cada uno se junta con un POST que pregunta antes (data-confirmar).{% endcomment %}
+{% block title %}Juntar duplicado en {{ contacto.nombre }}{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'djangom/contactos/contactos.css' %}">{% endblock %}
+{% block encabezado %}Juntar un duplicado en «{{ contacto.nombre }}»{% endblock %}
+{% block acciones %}<a class="dm-btn" href="{% url 'djangom_contactos:detalle' contacto.pk %}">Volver al contacto</a>{% endblock %}
+{% block contenido %}
+<p class="dm-aviso" data-tono="aviso">«{{ contacto.nombre }}» se conserva. Del duplicado pasan a él sus direcciones, personas, etiquetas, documentos y todo lo que tenga en otros módulos; lo que «{{ contacto.nombre }}» tenga vacío se llena con lo del duplicado, y el duplicado se borra. No se puede deshacer.</p>
+<form class="dm-filtros" method="get" role="search" aria-label="Buscar otro contacto">
+  <div class="dm-campo dm-contactos-buscar">
+    <label for="dm-fusion-q">Buscar otro contacto</label>
+    <input id="dm-fusion-q" type="search" name="q" value="{{ q }}" placeholder="Nombre, RFC, correo o teléfono">
+  </div>
+  <button class="dm-btn" type="submit">Buscar</button>
+</form>
+{% if candidatos %}
+<div class="dm-contactos-tabla">
+<table class="dm-tabla">
+  <caption>{% if q %}Posibles duplicados y resultados de «{{ q }}»{% else %}Posibles duplicados{% endif %}</caption>
+  <thead><tr><th scope="col">Contacto</th><th scope="col">Por qué</th><th scope="col">RFC</th><th scope="col">Teléfono</th><th scope="col"><span class="dm-contactos-oculto">Acción</span></th></tr></thead>
+  <tbody>
+  {% for c, motivos in candidatos %}
+    <tr>
+      <td data-etiqueta="Contacto"><div class="dm-contactos-nombre"><a href="{% url 'djangom_contactos:detalle' c.pk %}">{{ c.nombre }}</a>{% if not c.activo %}<span class="dm-contactos-chips"><span class="dm-chip" data-tono="neutro">Archivado</span></span>{% endif %}</div></td>
+      <td data-etiqueta="Por qué">{{ motivos|default:"búsqueda" }}</td>
+      <td data-etiqueta="RFC">{{ c.rfc|default:"—" }}</td>
+      <td data-etiqueta="Teléfono">{{ c.telefono_legible|default:"—" }}</td>
+      <td data-etiqueta="Acción"><form method="post" data-confirmar="¿Juntar «{{ c.nombre }}» en «{{ contacto.nombre }}»?" data-confirmar-detalle="«{{ c.nombre }}» se borra y lo suyo pasa a «{{ contacto.nombre }}». No se puede deshacer." data-confirmar-boton="Juntar y borrar" data-confirmar-peligro>{% csrf_token %}<input type="hidden" name="eliminar" value="{{ c.pk }}"><button class="dm-btn dm-btn-chico dm-btn-peligro" type="submit">Juntar aquí</button></form></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<div class="dm-vacio">
+  <h2>{% if q %}Sin resultados{% else %}No se encontraron duplicados{% endif %}</h2>
+  <p>{% if q %}Ningún otro contacto coincide con «{{ q }}».{% else %}Busca por nombre, RFC, correo o teléfono el contacto que quieres juntar en este.{% endif %}</p>
+</div>
+{% endif %}
+{% endblock %}

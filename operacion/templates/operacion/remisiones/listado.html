@@ -1,0 +1,72 @@
+{% extends plantilla_base %}{% load static djangom_formato djangom_iconos djangom_seleccion djangom_vistas operacion_extras %}
+{% block title %}Remisiones · COEBSA{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'operacion/operacion.css' %}">
+{% if periodo %}<link rel="stylesheet" href="{% static 'djangom/periodo/periodo.css' %}"><script src="{% static 'djangom/periodo/periodo.js' %}" defer></script>{% endif %}{% endblock %}
+{% block encabezado %}Remisiones{% endblock %}
+{% block acciones %}<a class="dm-btn" href="{% url 'operacion:remisiones_exportar' %}{% if consulta %}?{{ consulta }}{% endif %}">{% icon "download" tamano=16 %} Exportar</a>
+{% if puede_crear %}<a class="dm-btn dm-btn-primario" href="{% url 'operacion:remision_nueva' %}">{% icon "plus" tamano=16 %} Nueva remisión</a>{% endif %}{% endblock %}
+{% block contenido %}
+<p class="co-tenue">Entregas, préstamos y material a prueba. Lo remisionado se aparta del inventario.</p>
+
+{% if n_pendientes or n_vencidas %}<div class="op-resumen">
+  {% if n_pendientes %}<section class="dm-tarjeta" aria-labelledby="op-pend">
+    <h2 id="op-pend">Pendientes de facturar</h2>
+    <p class="co-tenue">{{ n_pendientes }} remisi{{ n_pendientes|pluralize:"ón,ones" }} de venta abierta{{ n_pendientes|pluralize }} · {% for moneda, suma in suma_pendientes %}{{ suma|dinero:moneda }}{% if not forloop.last %} y {% endif %}{% endfor %}</p>
+    <ul class="op-lista-corta">{% for r in pendientes %}<li><a href="{% url 'operacion:remision_detalle' r.pk %}">{{ r.folio }}</a> <span>{{ r.cliente.nombre|truncatechars:34 }}</span> <span class="dm-cifra">{{ r.total|dinero:r.moneda }}</span></li>{% endfor %}</ul>
+    {% if n_pendientes > 8 %}<a class="dm-btn dm-btn-chico" href="?estado=pendiente_facturar">Ver las {{ n_pendientes }}</a>{% endif %}
+  </section>{% endif %}
+  {% if n_vencidas %}<section class="dm-tarjeta" aria-labelledby="op-venc">
+    <h2 id="op-venc">{% icon "alert" tamano=16 %} Préstamos vencidos</h2>
+    <ul class="op-lista-corta">{% for r, dias in vencidas %}<li><a href="{% url 'operacion:remision_detalle' r.pk %}">{{ r.folio }}</a> <span>{{ r.cliente.nombre|truncatechars:34 }}</span> <span class="dm-estado" data-tono="error">Vencida hace {{ dias }} día{{ dias|pluralize }}</span></li>{% endfor %}</ul>
+    {% if n_vencidas > 8 %}<a class="dm-btn dm-btn-chico" href="?estado=vencida">Ver las {{ n_vencidas }}</a>{% endif %}
+  </section>{% endif %}
+</div>{% endif %}
+
+{% vistas request %}
+<form class="dm-filtros" id="rem-filtros" method="get" role="search" aria-label="Filtrar las remisiones">
+  <details class="dm-filtros-plegable">
+    <summary>Filtros <span data-filtros-activos></span></summary>
+    <div class="dm-filtros-cuerpo">
+      <div class="dm-campo"><label for="campo-q">Buscar</label><input id="campo-q" type="search" name="q" value="{{ f.q }}" placeholder="Folio, OC, factura o cliente" data-autosubmit></div>
+      <div class="dm-campo"><label for="campo-tipo">Tipo</label><select data-autosubmit id="campo-tipo" name="tipo"><option value="">Todos</option>{% for v, t in tipos %}<option value="{{ v }}"{% if v == f.tipo %} selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+      <div class="dm-campo"><label for="campo-estado">Estado</label><select data-autosubmit id="campo-estado" name="estado"><option value="">Todos</option>{% for v, t in estados %}<option value="{{ v }}"{% if v == f.estado %} selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+      <div class="dm-campo"><label for="campo-cliente">Cliente</label><select data-autosubmit id="campo-cliente" name="cliente"><option value="">Todos</option>{% for c in clientes %}<option value="{{ c.pk }}"{% if f.cliente and f.cliente.pk == c.pk %} selected{% endif %}>{{ c.nombre }}</option>{% endfor %}</select></div>
+      <input type="hidden" name="orden" value="{{ f.orden }}">
+      {% if periodo %}{% include "djangom/periodo/filtro.html" with etiqueta_periodo="Fecha" %}<a class="dm-btn dm-btn-chico" href="?{{ sin_periodo }}">Quitar periodo</a>
+      {% else %}<a class="dm-btn" href="?{{ con_periodo }}">{% icon "calendar-grid" tamano=16 %} Elegir periodo</a>{% endif %}
+      <noscript><button class="dm-btn" type="submit">Filtrar</button></noscript>
+      {% if hay_filtros %}<a class="dm-btn" href="?">Quitar filtros</a>{% endif %}
+    </div>
+  </details>
+</form>
+{% chips_filtros form_chips excluir="orden" %}
+{% if aviso_periodo %}<p class="dm-aviso" data-tono="aviso" role="status">{{ aviso_periodo }}</p>{% endif %}
+
+<div data-dm-resultados="rem-filtros">
+{% if filas %}{% barra_seleccion "sel-remisiones" etiqueta="Acciones con las remisiones elegidas" %}<button class="dm-btn" type="submit" formaction="{% url 'operacion:remisiones_exportar' %}">{% icon "download" tamano=16 %} Exportar las elegidas</button>{% endbarra_seleccion %}
+<table class="dm-tabla" data-compacta data-dm-seleccion="sel-remisiones">
+  <thead><tr>
+    <th scope="col" class="dm-seleccion-marca"><input type="checkbox" aria-label="Elegir todas las remisiones de esta página"></th>
+    <th scope="col"><a href="?{% if consulta_orden %}{{ consulta_orden }}&{% endif %}orden={% if f.orden == 'folio' %}folio_asc{% else %}folio{% endif %}">Folio</a></th>
+    <th scope="col"><a href="?{% if consulta_orden %}{{ consulta_orden }}&{% endif %}orden={% if f.orden == 'fecha' %}fecha_asc{% else %}fecha{% endif %}">Fecha</a></th>
+    <th scope="col">Cliente</th><th scope="col">Tipo</th>
+    <th scope="col"><a href="?{% if consulta_orden %}{{ consulta_orden }}&{% endif %}orden={% if f.orden == 'total' %}total_asc{% else %}total{% endif %}">Total</a></th>
+    <th scope="col">Estado</th><th scope="col">Días</th><th scope="col">Devolución</th>
+  </tr></thead>
+  <tbody>{% for r, dias, dev, tono_dev in filas %}<tr>
+    <td class="dm-seleccion-marca"><input type="checkbox" name="ids" value="{{ r.pk }}" form="sel-remisiones" aria-label="Elegir {{ r.folio }}"></td>
+    <td data-etiqueta="Folio" data-movil="meta"><a href="{% url 'operacion:remision_detalle' r.pk %}"><strong>{{ r.folio }}</strong></a>{% if tono_dev == "error" or tono_dev == "aviso" %} <span title="{{ dev }}">{% icon "alert" tamano=16 %}</span>{% endif %}</td>
+    <td data-etiqueta="Fecha" class="op-sin-corte" data-movil="meta">{{ r.fecha|fecha_corta }}</td>
+    <td data-etiqueta="Cliente" data-movil="titulo"><a class="co-fila-titulo" href="{% url 'operacion:remision_detalle' r.pk %}">{{ r.cliente.nombre }}</a></td>
+    <td data-etiqueta="Tipo" data-movil="meta">{{ r.get_tipo_display }}</td>
+    <td data-etiqueta="Total" class="dm-cifra" data-movil="cifra">{% if r.mostrar_precios %}{{ r.total|dinero:r.moneda }}{% else %}<span class="co-tenue">Sin precios</span>{% endif %}</td>
+    <td data-etiqueta="Estado" data-movil="estado"><span class="dm-estado" data-tono="{{ tonos|get_item:r.estado }}">{{ r.get_estado_display }}</span>{% if r.factura %}<br><span class="co-tenue">Factura {{ r.factura }}</span>{% endif %}</td>
+    <td data-etiqueta="Días" class="dm-cifra">{{ dias }}</td>
+    <td data-etiqueta="Devolución">{% if r.fecha_limite_devolucion and r.activa %}{{ r.fecha_limite_devolucion|cuando }}{% elif dev %}<span class="dm-estado" data-tono="{{ tono_dev }}">{{ dev }}</span>{% else %}—{% endif %}</td>
+  </tr>{% endfor %}</tbody>
+</table>
+{% include "djangom/ui/_paginacion.html" %}
+{% elif hay_filtros %}<div class="dm-vacio"><h2>Sin resultados</h2><p>Ninguna remisión coincide con estos filtros.</p><a class="dm-btn" href="?">Quitar filtros</a></div>
+{% else %}<div class="dm-vacio"><h2>Sin remisiones</h2><p>Lo remisionado se aparta del inventario hasta facturarlo o devolverlo.</p>{% if puede_crear %}<a class="dm-btn" href="{% url 'operacion:remision_nueva' %}">Crear la primera remisión</a>{% endif %}</div>{% endif %}
+</div>
+{% endblock %}

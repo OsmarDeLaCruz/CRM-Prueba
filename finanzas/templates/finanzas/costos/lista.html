@@ -1,0 +1,48 @@
+{% extends plantilla_base %}{% load djangom_formato djangom_iconos djangom_vistas %}
+{% block title %}Costos de venta · COEBSA{% endblock %}
+{% block cabeza %}{{ block.super }}{% include "finanzas/_cabeza.html" %}{% endblock %}
+{% block encabezado %}Costos de venta{% endblock %}
+{% block contenido %}
+<p class="co-tenue co-subtitulo">Costo real de cada venta después de cerrarla: utilidad, margen y cobro. Una fila por venta, aunque tenga versiones o remisión.</p>
+<div class="fi-cifras">
+  <section class="dm-tarjeta"><p class="fi-cifra-titulo">Ventas pendientes de costear</p><p class="fi-cifra-valor">{{ cifras.pendientes }}</p></section>
+  <section class="dm-tarjeta"><p class="fi-cifra-titulo">Ventas con pérdida (a revisar)</p><p class="fi-cifra-valor">{% if cifras.con_perdida %}<a href="?revision=perdida">{{ cifras.con_perdida }}</a>{% else %}0{% endif %}</p></section>
+  <section class="dm-tarjeta"><p class="fi-cifra-titulo">Ingreso pendiente de costeo (sin IVA)</p><p class="fi-cifra-valor">{% include "finanzas/_monedas.html" with monedas=cifras.ingreso %}</p></section>
+</div>
+{% vistas request %}
+<form class="dm-filtros" id="fi-costos-filtros" method="get" role="search" aria-label="Filtrar costos de venta">
+  <details class="dm-filtros-plegable">
+    <summary>Filtros <span data-filtros-activos></span></summary>
+    <div class="dm-filtros-cuerpo">
+      <div class="dm-campo"><label for="campo-revision">Revisión</label><select id="campo-revision" name="revision" data-autosubmit>{% for valor, texto in revisiones %}<option value="{{ valor }}"{% if valor == revision %} selected{% endif %}>{{ texto }}</option>{% endfor %}</select></div>
+      <div class="dm-campo"><label for="campo-q">Buscar</label><input id="campo-q" type="search" name="q" value="{{ q }}" placeholder="Folio o cliente" data-autosubmit></div>
+      {% if periodo %}{% include "djangom/periodo/filtro.html" with etiqueta_periodo="Fecha de la venta" %}{% endif %}
+      {% if periodo %}<a class="dm-btn dm-btn-chico" href="?revision={{ revision }}&amp;q={{ q|urlencode }}">Quitar periodo</a>
+      {% else %}<a class="dm-btn" href="?revision={{ revision }}&amp;q={{ q|urlencode }}&amp;periodo=mes">{% icon "calendar-grid" tamano=16 %} Filtrar por mes</a>{% endif %}
+      <noscript><button class="dm-btn" type="submit">Filtrar</button></noscript>
+      {% if hay_filtros %}<a class="dm-btn" href="?">Quitar filtros</a>{% endif %}
+    </div>
+  </details>
+</form>
+{% chips_filtros form_filtros %}
+<div data-dm-resultados="fi-costos-filtros">
+{% if pagina.object_list %}<table class="dm-tabla" data-compacta>
+  <thead><tr><th scope="col">Venta</th><th scope="col">Cliente</th><th scope="col">Vendedor</th><th scope="col">Fecha</th><th scope="col" class="dm-cifra">Ingreso</th><th scope="col">Revisión</th><th scope="col">Cobro</th></tr></thead>
+  <tbody>{% for c in pagina %}
+    <tr>
+      <td data-etiqueta="Venta" data-movil="meta"><a href="{% url 'finanzas:costo_detalle' c.pk %}"><strong>{{ c.documento_folio }}</strong></a>{% if c.remision_id %} <span class="co-tenue">remisión</span>{% endif %}{% if c.en_perdida %}<br><span class="dm-chip" data-tono="error">A revisar · margen {{ c.margen_pct|cantidad }} %</span>{% if c.motivos %}<br><small class="fi-motivo">{{ c.motivos.0.corto }}{% if c.motivos|length > 1 %} · y {{ c.motivos|length|add:"-1" }} más{% endif %}</small>{% endif %}{% endif %}</td>
+      <td data-etiqueta="Cliente" data-movil="titulo"><a class="co-fila-titulo" href="{% url 'finanzas:costo_detalle' c.pk %}">{{ c.cliente.nombre }}</a></td>
+      <td data-etiqueta="Vendedor" data-movil="meta">{% if c.vendedor %}{{ c.vendedor.get_full_name|default:c.vendedor.username }}{% else %}—{% endif %}</td>
+      <td data-etiqueta="Fecha" data-movil="meta">{{ c.fecha|fecha_corta }}</td>
+      <td data-etiqueta="Ingreso" class="dm-cifra" data-movil="cifra">{{ c.ingreso|dinero:c.moneda }}</td>
+      <td data-etiqueta="Revisión" data-movil="estado"><span class="dm-estado" data-tono="{% if c.estado_revision == 'confirmado' %}bien{% else %}aviso{% endif %}">{{ c.get_estado_revision_display }}</span></td>
+      <td data-etiqueta="Cobro">{% if c.cobro.cobrada %}<span class="dm-estado" data-tono="bien">Cobrada</span>{% elif c.cobro.parcial %}<span class="dm-estado" data-tono="aviso">Cobro parcial</span>{% else %}<span class="co-tenue">Por cobrar</span>{% endif %}</td>
+    </tr>{% endfor %}
+  </tbody>
+  <tfoot><tr class="fi-pie-tabla"><td colspan="4" data-etiqueta="" data-movil="accion">Total de la página</td><td class="dm-cifra" data-etiqueta="Ingreso" data-movil="cifra">{% include "finanzas/_monedas.html" with monedas=total_pagina %}</td><td colspan="2"></td></tr></tfoot>
+</table>
+{% include "djangom/ui/_paginacion.html" %}
+{% else %}<div class="dm-vacio">{% if hay_filtros %}<h2>Sin resultados</h2><p>Sin ventas con estos filtros.</p><a class="dm-btn" href="{% url 'finanzas:costos' %}">Quitar filtros</a>
+  {% else %}<h2>Nada pendiente de costear</h2><p>Cada venta cerrada aparece aquí para confirmar su costo real.</p><a class="dm-btn" href="?revision=todas">Ver todas las ventas</a>{% endif %}</div>{% endif %}
+</div>
+{% endblock %}

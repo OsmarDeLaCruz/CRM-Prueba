@@ -1,0 +1,8 @@
+{% extends plantilla_base %}
+{% block title %}{{ titulo }} · COEBSA{% endblock %}
+{% block encabezado %}{{ titulo }}{% endblock %}
+{% block contenido %}
+{% include "nucleo/_migas.html" with config=True actual=titulo %}
+{% if razon and razon.logo %}<p class="co-logo-actual"><img src="{{ razon.logo.url }}" alt="Logo actual de {{ razon.nombre_corto }}" height="56"></p>{% endif %}
+{% url 'configuracion:razones' as cancelar %}{% include "nucleo/configuracion/_form.html" with multipart=True permiso_editar="configuracion.editar" cancelar=cancelar %}
+{% endblock %}

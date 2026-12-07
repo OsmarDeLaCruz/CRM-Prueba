@@ -1,0 +1,15 @@
+{% load djangom_iconos %}{% comment %}
+Fragmento para el <dialog>: lo que responde una vista de formulario a htmx o a actividades.js (cabecera HX-Request).
+Con htmx, el form se envía solo (hx-post) y el diálogo se reemplaza con los errores; actividades.js hace lo mismo
+sin htmx. Al guardar, la vista responde 204 con HX-Redirect.
+{% endcomment %}<form autocomplete="off" class="dm-form dm-actividades-form" method="post" action="{{ accion }}" hx-post="{{ accion }}" hx-target="closest dialog" hx-swap="innerHTML" aria-labelledby="dm-act-dialogo-titulo">
+  <div class="dm-actividades-dialogo-cabeza">
+    <h2 id="dm-act-dialogo-titulo">{{ titulo }}</h2>
+    <button class="dm-btn dm-btn-chico dm-actividades-cerrar" type="button" data-dm-dialogo-cerrar aria-label="Cerrar">{% icon "x" tamano=16 %}</button>
+  </div>
+  {% include "djangom/actividades/_campos.html" %}
+  <div class="dm-acciones">
+    <button class="dm-btn" type="button" data-dm-dialogo-cerrar>Cerrar</button>
+    <button class="dm-btn {% if peligro %}dm-btn-peligro{% else %}dm-btn-primario{% endif %}" type="submit">{{ boton }}</button>
+  </div>
+</form>

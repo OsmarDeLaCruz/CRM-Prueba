@@ -1,0 +1,96 @@
+{% extends "componentes/_base.html" %}{% load djangom_iconos %}
+{% comment %}Catálogo: botones (tests/componentes/botones.py, docs/componentes/botones.md). data-caso es solo para las
+pruebas; no es parte del contrato del componente.{% endcomment %}
+
+{% block muestra %}
+<section class="cat-estado cat-ancho" data-estado="variantes">
+  <h2>Variantes en reposo (hover y presión con el ratón)</h2>
+  <div class="cat-fila">
+    <button class="dm-btn dm-btn-primario" type="button" data-caso="primario">Nuevo registro</button>
+    <button class="dm-btn" type="button" data-caso="secundario">Editar</button>
+    <button class="dm-btn dm-btn-peligro" type="button" data-caso="peligro">Eliminar</button>
+    <button class="dm-btn dm-btn-fantasma" type="button" data-caso="fantasma">Exportar</button>
+  </div>
+  <div class="cat-fila">
+    <a class="dm-btn dm-btn-primario" href="#" data-caso="enlace-primario">Enlace primario</a>
+    <a class="dm-btn" href="#">Enlace secundario</a>
+    <a class="dm-btn dm-btn-peligro" href="#">Enlace de peligro</a>
+    <a class="dm-btn dm-btn-fantasma" href="#">Enlace fantasma</a>
+  </div>
+</section>
+
+<section class="cat-estado" data-estado="icono">
+  <h2>Con ícono y solo ícono</h2>
+  <div class="cat-fila">
+    <button class="dm-btn dm-btn-primario" type="button">{% icon "plus" %}Agregar</button>
+    <button class="dm-btn" type="button">{% icon "download" %}Descargar</button>
+  </div>
+  <div class="cat-fila">
+    <button class="dm-btn dm-btn-icono" type="button" aria-label="Editar" title="Editar">{% icon "edit" %}</button>
+    <button class="dm-btn dm-btn-fantasma dm-btn-icono" type="button" aria-label="Más acciones" title="Más acciones">{% icon "more" %}</button>
+    <button class="dm-btn dm-btn-peligro dm-btn-icono" type="button" aria-label="Eliminar" title="Eliminar">{% icon "trash" %}</button>
+    <button class="dm-btn dm-btn-primario dm-btn-icono" type="button" aria-label="Agregar" title="Agregar">{% icon "plus" %}</button>
+    <button class="dm-btn dm-btn-chico dm-btn-icono" type="button" aria-label="Cerrar" title="Cerrar">{% icon "x" %}</button>
+  </div>
+</section>
+
+<section class="cat-estado" data-estado="chico">
+  <h2>Chico (en tablas y barras)</h2>
+  <div class="cat-fila">
+    <button class="dm-btn dm-btn-chico dm-btn-primario" type="button">Guardar</button>
+    <button class="dm-btn dm-btn-chico" type="button" data-caso="chico">Ver</button>
+    <button class="dm-btn dm-btn-chico dm-btn-peligro" type="button">Quitar</button>
+    <button class="dm-btn dm-btn-chico dm-btn-fantasma" type="button">Copiar</button>
+  </div>
+</section>
+
+<section class="cat-estado" data-estado="deshabilitado">
+  <h2>Deshabilitado</h2>
+  <div class="cat-fila">
+    <button class="dm-btn dm-btn-primario" type="button" disabled data-caso="deshabilitado-boton">Enviar</button>
+    <button class="dm-btn" type="button" disabled>Editar</button>
+    <a class="dm-btn" href="#" aria-disabled="true" tabindex="-1" data-caso="deshabilitado-enlace">Enlace sin permiso</a>
+  </div>
+</section>
+
+<section class="cat-estado" data-estado="cargando">
+  <h2>Cargando (un solo envío)</h2>
+  <p>El de abajo envía de verdad: se marca ocupado hasta que responde el servidor.</p>
+  <form class="cat-fila" method="post" action="{% url 'botones_enviar' %}" data-dm-form="quedar">
+    {% csrf_token %}
+    <button class="dm-btn dm-btn-primario" type="submit" data-caso="guardar">Guardar</button>
+    <button class="dm-btn" type="button" data-caso="vecino">Vecino</button>
+  </form>
+  <div class="cat-fila">
+    <a class="dm-btn" href="{% url 'botones_descargar' %}?formato=pdf" data-descarga data-caso="descarga">PDF</a>
+    <button class="dm-btn" type="button" data-caso="vecino-descarga">Vecino</button>
+  </div>
+  <div class="cat-fila">
+    <button class="dm-btn dm-btn-primario dm-ocupado" type="button" aria-disabled="true" data-caso="ocupado-fijo">Generando PDF…</button>
+    <button class="dm-btn dm-btn-icono dm-ocupado" type="button" aria-disabled="true" aria-label="Actualizar" data-caso="icono-ocupado">{% icon "refresh" %}</button>
+  </div>
+  <div class="cat-fila">
+    <button type="button" data-caso="sin-dm-btn">Sincronizar</button>
+    <button class="dm-btn" type="button" data-caso="vecino-sin-dm-btn">Vecino</button>
+  </div>
+</section>
+
+<section class="cat-estado" data-estado="foco">
+  <h2>Foco visible (con Tab)</h2>
+  <div class="cat-fila">
+    <button class="dm-btn dm-btn-fantasma" type="button" data-caso="foco-antes">Anterior</button>
+    <button class="dm-btn" type="button" data-caso="foco">Siguiente</button>
+  </div>
+</section>
+
+<section class="cat-estado cat-ancho" data-estado="largo">
+  <h2>Caso largo</h2>
+  <div class="cat-fila" style="max-width: 260px">
+    <button class="dm-btn dm-btn-primario" type="button" data-caso="largo">{{ largo }}</button>
+  </div>
+  <div class="dm-acciones">
+    <button class="dm-btn dm-btn-fantasma" type="button">Exportar</button>
+    <button class="dm-btn" type="button" data-caso="largo-acciones">{% icon "download" %}{{ largo }}</button>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,45 @@
+{% extends plantilla_base %}{% load static djangom_formato djangom_iconos djangom_vistas %}
+{% block title %}Movimientos · COEBSA{% endblock %}
+{% block cabeza %}{{ block.super }}{% include "almacen/_cabeza.html" %}<link rel="stylesheet" href="{% static 'djangom/periodo/periodo.css' %}"><script src="{% static 'djangom/periodo/periodo.js' %}" defer></script>{% endblock %}
+{% block encabezado %}Movimientos{% endblock %}
+{% block acciones %}<a class="dm-btn" href="?{% if query %}{{ query }}&amp;{% endif %}exportar=xlsx" data-descarga="Generando Excel…">{% icon "download" %} Exportar a Excel</a>
+{% if puede.editar %}<a class="dm-btn" href="{% url 'almacen:ajuste' %}">Ajuste manual</a>{% endif %}{% endblock %}
+{% block contenido %}
+<p class="co-tenue co-subtitulo">Kardex global de entradas, salidas y ajustes de almacén.</p>
+{% vistas request %}
+<form class="dm-filtros" id="mov-filtros" method="get" role="search" aria-label="Filtrar movimientos">
+  <details class="dm-filtros-plegable">
+    <summary>Filtros <span data-filtros-activos></span></summary>
+    <div class="dm-filtros-cuerpo">
+      <div class="dm-campo"><label for="mov-q">Buscar</label><input type="search" id="mov-q" name="q" value="{{ request.GET.q|default:'' }}" placeholder="Clave, descripción o folio" maxlength="120" data-autosubmit></div>
+      <div class="dm-campo"><label for="mov-tipo">Tipo</label><select data-autosubmit id="mov-tipo" name="tipo">{% for v, t in tipos %}<option value="{{ v }}"{% if request.GET.tipo == v %} selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+      <div class="dm-campo"><label for="mov-usuario">Usuario</label><select data-autosubmit id="mov-usuario" name="usuario"><option value="">Todos los usuarios</option>{% for u in usuarios %}<option value="{{ u.pk }}"{% if request.GET.usuario == u.pk|stringformat:"s" %} selected{% endif %}>{{ u.get_full_name|default:u.get_username }}</option>{% endfor %}</select></div>
+      {% if producto_filtro %}<input type="hidden" name="producto" value="{{ producto_filtro.pk }}">{% endif %}
+      {% include "djangom/periodo/filtro.html" with etiqueta_periodo="Fecha" %}
+      <noscript><button class="dm-btn" type="submit">Filtrar</button></noscript>
+      {% if hay_filtros %}<a class="dm-btn" href="?{% if producto_filtro %}producto={{ producto_filtro.pk }}{% endif %}">Quitar filtros</a>{% endif %}
+    </div>
+  </details>
+</form>
+{% chips_filtros form_chips %}
+<div data-dm-resultados="mov-filtros">
+{% if pagina.object_list %}
+<table class="dm-tabla" data-compacta>
+  <caption>{{ pagina.paginator.count }} movimiento{{ pagina.paginator.count|pluralize }} · {{ periodo.etiqueta }}</caption>
+  <thead><tr><th scope="col">Fecha</th>{% if consolidado %}<th scope="col">Empresa</th>{% endif %}<th scope="col">Tipo</th><th scope="col">Producto</th><th scope="col" class="dm-cifra">Cantidad</th><th scope="col" class="dm-cifra">Existencia</th><th scope="col">Documento</th><th scope="col">Usuario</th><th scope="col">Motivo</th></tr></thead>
+  <tbody>{% for m in pagina %}<tr>
+    <td data-etiqueta="Fecha" data-movil="meta">{{ m.fecha|fecha_hora }}</td>
+    {% if consolidado %}<td data-etiqueta="Empresa" data-movil="meta">{{ m.empresa|default:"—" }}</td>{% endif %}
+    <td data-etiqueta="Tipo" class="{% if m.es_entrada %}al-bien{% elif m.neto < 0 %}al-error{% endif %}" data-movil="meta">{{ m.etiqueta }}</td>
+    <td data-etiqueta="Producto" data-movil="titulo"><a class="al-clave" href="{% url 'almacen:producto_kardex' m.producto_id %}">{{ m.producto.codigo }}</a> {{ m.producto.nombre }}</td>
+    <td data-etiqueta="Cantidad" class="dm-cifra {% if m.es_entrada %}al-bien{% elif m.neto < 0 %}al-error{% endif %}" data-movil="meta">{% if m.neto > 0 %}+{{ m.cantidad|cantidad }}{% elif m.neto < 0 %}−{{ m.cantidad|cantidad }}{% else %}{{ m.cantidad|cantidad }}{% endif %}</td>
+    <td data-etiqueta="Existencia" class="dm-cifra" data-movil="cifra">{{ m.resultante|cantidad }}</td>
+    <td data-etiqueta="Documento">{% if m.doc_url %}<a href="{{ m.doc_url }}">{{ m.doc_texto }}</a>{% else %}{{ m.doc_texto|default:"—" }}{% endif %}</td>
+    <td data-etiqueta="Usuario">{{ m.usuario.get_full_name|default:m.usuario|default:"—" }}</td>
+    <td data-etiqueta="Motivo">{{ m.motivo|default:"—" }}</td>
+  </tr>{% endfor %}</tbody>
+</table>
+{% include "djangom/catalogo/_paginacion.html" %}
+{% else %}<div class="dm-vacio"><h2>Sin movimientos</h2><p>No hay movimientos con estos filtros en {{ periodo.etiqueta|lower }}.</p>{% if hay_filtros %}<a class="dm-btn" href="?{% if producto_filtro %}producto={{ producto_filtro.pk }}{% endif %}">Quitar filtros</a>{% endif %}</div>{% endif %}
+</div>
+{% endblock %}

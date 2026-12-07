@@ -1,0 +1,73 @@
+{% extends plantilla_base %}{% load static nucleo_estaticos djangom_formato djangom_iconos %}
+{% comment %}Vista de taller (vistas_ot_taller.taller): tablero por estado para la tableta, letra grande, sin precios. En
+cada columna va primero lo urgente y lo que vence antes. Los botones usan las acciones del detalle con next aquí.{% endcomment %}
+{% block title %}Taller · COEBSA{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static_v 'operacion/ot.css' %}">{% endblock %}
+{% block encabezado %}Taller{% endblock %}
+{% block acciones %}
+<a class="dm-btn dm-btn-fantasma" href="{% url 'operacion:ot_taller' %}">{% icon "refresh" tamano=16 %} Actualizar</a>
+<a class="dm-btn dm-btn-fantasma" href="{% url 'operacion:ordenes_trabajo' %}?lista=1">{% icon "list" tamano=16 %} Listado</a>
+{% endblock %}
+{% block contenido %}
+<p class="co-tenue co-subtitulo">Órdenes abiertas y en proceso al {{ hoy|fecha_corta }}.{% if para_hoy %} <strong class="ot-atrasada">{{ para_hoy }} {{ para_hoy|pluralize:"vence,vencen" }} hoy o ya {{ para_hoy|pluralize:"venció,vencieron" }}.</strong>{% endif %}</p>
+<form class="ot-taller-filtro" method="get" role="search" aria-label="Filtrar el tablero">
+  <label for="taller-tipo">Tipo</label>
+  <select id="taller-tipo" name="tipo" data-ot-autofiltro>
+    <option value="">Todos</option>
+    {% for clave, nombre in tipos %}<option value="{{ clave }}"{% if tipo == clave %} selected{% endif %}>{{ nombre }}</option>{% endfor %}
+  </select>
+  <button class="dm-btn dm-btn-chico ot-sin-js" type="submit">Filtrar</button>
+</form>
+{% firstof request.get_full_path as aqui %}
+<div class="ot-tablero">
+{% for clave, titulo, ordenes in columnas %}{% if ordenes %}
+  <section class="ot-columna" aria-labelledby="col-{{ clave }}">
+    <h2 id="col-{{ clave }}">{{ titulo }} <span class="dm-cuenta">{{ ordenes|length }}</span></h2>
+    {% for ot in ordenes %}
+    <article class="ot-tarjeta-taller">
+      <header>
+        <p class="ot-taller-folio">{{ ot.folio }}</p>
+        <h3 class="ot-taller-cliente"><a class="ot-taller-enlace" href="{% url 'operacion:ot_detalle' ot.pk %}">{% if ve_cliente %}{{ ot.cliente.nombre }}{% else %}{{ ot.referencia|default:ot.folio }}{% endif %}</a></h3>
+        <p class="dm-documento-chips">
+          {% if ot.prioridad == "urgente" %}<span class="dm-estado" data-tono="error">Urgente</span>{% endif %}
+          {% if ot.por_pieza %}<span class="dm-chip">{{ ot.get_tipo_display }}</span>{% endif %}
+          <span class="dm-estado" data-tono="{{ ot.sem_tono }}">{{ ot.sem_texto }}</span>
+          {% if ot.fecha_compromiso %}<span class="ot-taller-entrega">Entrega {{ ot.fecha_compromiso|cuando }}</span>{% endif %}
+          {% if ot.asignado_a %}<span class="ot-taller-quien">{% if ot.fecha_compromiso %}<span aria-hidden="true">· </span>{% endif %}{{ ot.asignado_a.get_full_name|default:ot.asignado_a.get_username }}</span>{% endif %}
+        </p>
+      </header>
+      {% for e in ot.fichas %}
+      <div class="ot-taller-equipo">
+        <h4>{{ ot.nombre_renglon }} {{ e.orden }} · {{ e.cantidad }} {{ e.cantidad|pluralize:"pieza,piezas" }}{% if e.es_reparacion %} · Reparación{% endif %}</h4>
+        {% if e.datos %}<dl class="ot-taller-datos">{% for t, v in e.datos %}<dt>{{ t }}</dt><dd>{{ v }}</dd>{% endfor %}</dl>{% endif %}
+        {% if e.trabajos_especiales %}<p class="dm-aviso" data-tono="aviso">{{ e.trabajos_especiales|linebreaksbr }}</p>{% endif %}
+        {% if e.medidas %}{% include "operacion/ot/_medidas.html" %}{% endif %}
+      </div>
+      {% empty %}<p>{{ ot.descripcion|linebreaksbr }}</p>
+      {% endfor %}
+      <div class="ot-taller-botones">
+        {% if ot.acciones.iniciar %}<form method="post" action="{% url 'operacion:ot_estado' ot.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ aqui }}"><input type="hidden" name="destino" value="en_proceso"><button class="dm-btn dm-btn-primario ot-taller-principal" type="submit" data-dm-comando="Empezar {{ ot.folio }}">Empezar</button></form>{% endif %}
+        {% if ot.estado == "en_proceso" and ot.acciones.terminar %}<button class="dm-btn dm-btn-primario ot-taller-principal" type="button" data-dm-abrir="ot-terminar-{{ ot.pk }}" data-dm-comando="Terminar {{ ot.folio }}">Terminar</button>{% endif %}
+        {% if ot.acciones.reanudar %}<form method="post" action="{% url 'operacion:ot_estado' ot.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ aqui }}"><input type="hidden" name="destino" value="en_proceso"><button class="dm-btn dm-btn-primario ot-taller-principal" type="submit" data-dm-comando="Seguir con {{ ot.folio }}">Ya llegó, seguir</button></form>{% endif %}
+        {% if ot.acciones.faltante %}<button class="dm-btn dm-btn-fantasma" type="button" data-dm-abrir="ot-faltante-{{ ot.pk }}" data-dm-comando="Falta material en {{ ot.folio }}">Falta material</button>{% endif %}
+        {% if ot.acciones.bitacora %}<form class="ot-taller-foto" method="post" action="{% url 'operacion:ot_foto' ot.pk %}" enctype="multipart/form-data">{% csrf_token %}<input type="hidden" name="next" value="{{ aqui }}">
+          <label class="dm-btn ot-taller-icono" aria-label="Subir foto de {{ ot.folio }}" title="Foto">{% icon "image" tamano=20 %}<input class="co-oculto" type="file" name="foto" accept="image/*" capture="environment" required data-ot-autoenvio></label>
+          <button class="dm-btn ot-sin-js" type="submit">Subir foto</button></form>{% endif %}
+      </div>
+      {% if ot.acciones.faltante %}{% include "operacion/ot/_faltante_dialogo.html" %}{% endif %}
+      {% if ot.estado == "en_proceso" and ot.acciones.terminar %}
+      <dialog class="dm-dialogo" id="ot-terminar-{{ ot.pk }}">
+        <h2>Terminar la orden {{ ot.folio }}</h2>
+        <form class="dm-form" method="post" action="{% url 'operacion:ot_terminar' ot.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ aqui }}">
+          {% include "operacion/ot/_terminar_campos.html" with renglones=ot.fichas %}
+          <div class="dm-acciones"><button class="dm-btn" type="button" data-dm-cerrar>Volver</button><button class="dm-btn dm-btn-primario" type="submit">Terminar y descargar material</button></div>
+        </form>
+      </dialog>{% endif %}
+    </article>
+    {% endfor %}
+  </section>
+{% endif %}{% endfor %}
+</div>
+{% if vacias %}<p class="ot-taller-vacias co-tenue">{% for titulo in vacias %}{{ titulo }}: 0 órdenes{% if not forloop.last %} · {% endif %}{% endfor %}</p>{% endif %}
+<script src="{% static_v 'operacion/ot.js' %}" defer></script>
+{% endblock %}

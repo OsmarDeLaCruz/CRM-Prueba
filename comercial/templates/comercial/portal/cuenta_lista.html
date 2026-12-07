@@ -1,0 +1,11 @@
+{% extends plantilla_base %}
+{% block title %}Cuenta del portal · COEBSA{% endblock %}
+{% block encabezado %}Cuenta del portal dada de alta{% endblock %}
+{% block contenido %}
+<section class="dm-tarjeta">
+  <dl class="dm-dl"><dt>Cliente</dt><dd>{{ cliente.nombre }}</dd><dt>Usuario</dt><dd>{{ cuenta.usuario.username }}</dd>
+    <dt>Contraseña temporal</dt><dd><code class="co-contrasena">{{ contrasena }}</code></dd></dl>
+  <p class="dm-aviso" data-tono="aviso">Cópiala y pásasela ahora: no se vuelve a mostrar. Al entrar, el sistema le pedirá cambiarla.</p>
+  <p><a class="dm-btn" href="{% url 'comercial:portal_cliente' cliente.pk %}">Volver al portal del cliente</a></p>
+</section>
+{% endblock %}

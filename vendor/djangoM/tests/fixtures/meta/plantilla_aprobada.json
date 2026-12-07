@@ -1,0 +1,21 @@
+{
+ "object": "whatsapp_business_account",
+ "entry": [
+  {
+   "id": "102290129340398",
+   "changes": [
+    {
+     "value": {
+      "event": "APPROVED",
+      "message_template_id": 1689556908129832,
+      "message_template_name": "pedido_listo",
+      "message_template_language": "es-MX",
+      "reason": "NONE",
+      "message_template_category": "UTILITY"
+     },
+     "field": "message_template_status_update"
+    }
+   ]
+  }
+ ]
+}

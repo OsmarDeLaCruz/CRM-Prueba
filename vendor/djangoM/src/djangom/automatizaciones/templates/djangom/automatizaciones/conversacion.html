@@ -1,0 +1,35 @@
+{% extends plantilla_base %}
+{% comment %}Una conversación (vistas_chatbot.conversacion): sus mensajes y, según el estado, tomarla, responder,
+devolverla al bot o cerrarla.{% endcomment %}
+{% block title %}{{ c }}{% endblock %}
+{% block cabeza %}{{ block.super }}{% include "djangom/automatizaciones/_cabeza_bot.html" %}{% endblock %}
+{% block encabezado %}{{ c }}{% endblock %}
+{% block contenido %}
+{% include "djangom/automatizaciones/_nav.html" %}
+<div class="dm-bot-detalle">
+  <section class="dm-bot-chat dm-tarjeta" aria-label="Mensajes">
+    <ol class="dm-bot-mensajes">{% for v in mensajes %}{% include "djangom/automatizaciones/_mensaje_bot.html" with m=v.m pasos=v.pasos %}{% endfor %}</ol>
+    {% if puede_responder %}
+    <form autocomplete="off" class="dm-bot-form-chat" method="post" action="{% url 'djangom_automatizaciones:conversacion_responder' c.pk %}">{% csrf_token %}
+      <label class="dm-autom-oculto" for="dm-bot-respuesta">Respuesta</label>
+      <textarea id="dm-bot-respuesta" name="texto" rows="2" maxlength="4000" required placeholder="Responde al cliente"></textarea>
+      <button class="dm-btn dm-btn-primario" type="submit">Responder</button>
+    </form>
+    {% endif %}
+  </section>
+  <aside class="dm-tarjeta dm-bot-lado" aria-label="Estado">
+    <dl class="dm-dl">
+      <dt>Bot</dt><dd>{{ c.bot.nombre }}</dd>
+      <dt>Estado</dt><dd><span class="dm-chip" data-tono="{% if c.estado == 'humano' %}aviso{% elif c.estado == 'bot' %}bien{% else %}neutro{% endif %}">{{ c.get_estado_display }}</span></dd>
+      <dt>Atiende</dt><dd>{% if c.asignada_a %}{{ c.asignada_a.get_username }}{% else %}Sin asignar{% endif %}</dd>
+      <dt>Origen</dt><dd>{{ c.origen }}</dd>
+      {% if c.motivo_traspaso %}<dt>Motivo</dt><dd class="dm-autom-texto">{{ c.motivo_traspaso }}</dd>{% endif %}
+    </dl>
+    <div class="dm-bot-botones">
+      {% if c.estado != "cerrada" and c.asignada_a_id != request.user.pk %}<form method="post" action="{% url 'djangom_automatizaciones:conversacion_tomar' c.pk %}">{% csrf_token %}<button class="dm-btn dm-btn-primario" type="submit">Tomar</button></form>{% endif %}
+      {% if c.estado == "humano" %}<form method="post" action="{% url 'djangom_automatizaciones:conversacion_devolver' c.pk %}">{% csrf_token %}<button class="dm-btn" type="submit">Devolver al bot</button></form>{% endif %}
+      {% if c.estado != "cerrada" %}<form method="post" action="{% url 'djangom_automatizaciones:conversacion_cerrar' c.pk %}">{% csrf_token %}<button class="dm-btn dm-btn-peligro" type="submit">Cerrar</button></form>{% endif %}
+    </div>
+  </aside>
+</div>
+{% endblock %}

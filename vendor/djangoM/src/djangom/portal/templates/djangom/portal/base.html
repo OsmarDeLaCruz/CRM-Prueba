@@ -1,0 +1,25 @@
+{% load static %}<!DOCTYPE html>
+{% comment %}Marco del portal, separado del CRM: sin scripts, sin menú del personal y sin `request.user`. Un CRM pone el
+suyo con DJANGOM["PORTAL_PLANTILLA_BASE"]; debe tener los bloques title, encabezado y contenido.{% endcomment %}
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>{% block title %}Portal{% endblock %}</title>
+<link rel="stylesheet" href="{% static 'djangom/ui/fuentes/inter.css' %}">
+<link rel="stylesheet" href="{% static 'djangom/ui/ui.css' %}">
+<link rel="stylesheet" href="{% static 'djangom/ui/app.css' %}">
+</head>
+<body class="dm-cuerpo">
+<div class="dm-pagina">
+  <div class="dm-encabezado"><h1>{% block encabezado %}{% endblock %}</h1>
+  {% if cuenta %}<nav class="dm-acciones" aria-label="Secciones">
+    <a class="dm-btn dm-btn-chico" href="{% url 'djangom_portal:inicio' %}">Inicio</a>
+    {% for s in secciones %}<a class="dm-btn dm-btn-chico" href="{{ s.url }}">{{ s.nombre }}</a>{% endfor %}
+    <form method="post" action="{% url 'djangom_portal:salir' %}">{% csrf_token %}<button class="dm-btn dm-btn-chico" type="submit">Salir</button></form>
+  </nav>{% endif %}</div>
+  <main class="dm-contenido">{% block contenido %}{% endblock %}</main>
+</div>
+</body>
+</html>

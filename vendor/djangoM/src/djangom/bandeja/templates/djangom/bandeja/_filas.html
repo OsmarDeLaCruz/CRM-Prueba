@@ -1,0 +1,17 @@
+{% comment %}Las filas de la lista: `pagina` de conversaciones.{% endcomment %}
+{% if pagina.object_list %}
+<ul class="dm-bandeja-filas">
+  {% for c in pagina %}
+  <li class="dm-tarjeta">
+    <a href="{% url 'djangom_bandeja:conversacion' c.pk %}"><strong>{{ c.identidad }}</strong></a>
+    <span class="dm-chip" data-tono="{% if c.estado == 'abierta' %}bien{% elif c.estado == 'pendiente' %}aviso{% else %}neutro{% endif %}">{{ c.get_estado_display }}</span>
+    {% if c.sin_leer %}<span class="dm-chip" data-tono="aviso">{{ c.sin_leer }} sin leer</span>{% endif %}
+    {% if c.con_bot %}<span class="dm-chip">Bot</span>{% endif %}
+    <p class="dm-bandeja-tenue">{{ c.bandeja.nombre }} · {% if c.asignado_a %}{{ c.asignado_a.get_username }}{% else %}Sin asignar{% endif %} · <time datetime="{{ c.ultima_actividad_en|date:'c' }}">{{ c.ultima_actividad_en|date:"d/m/Y H:i" }}</time></p>
+  </li>
+  {% endfor %}
+</ul>
+{% include "djangom/ui/_paginacion.html" %}
+{% else %}
+<p class="dm-tarjeta">No hay conversaciones con estos filtros.</p>
+{% endif %}

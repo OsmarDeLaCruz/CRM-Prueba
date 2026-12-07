@@ -1,0 +1,33 @@
+{% extends plantilla_base %}
+{% comment %}Pantalla de referencia: cada CRM hace la suya sobre las acciones organizacion.*.{% endcomment %}
+{% block title %}{{ organizacion.nombre }}{% endblock %}
+{% block encabezado %}{{ organizacion.nombre }}{% endblock %}
+{% block acciones %}{% if puede_administrar %}
+<a class="dm-btn" href="{% url 'djangom_organizacion:editar' organizacion.pk %}">Editar</a>
+<form method="post" action="{% url 'djangom_organizacion:activo' organizacion.pk %}">{% csrf_token %}<button class="dm-btn" type="submit">{% if organizacion.activo %}Desactivar{% else %}Reactivar{% endif %}</button></form>
+<form method="post" action="{% url 'djangom_organizacion:huerfanos' organizacion.pk %}">{% csrf_token %}<button class="dm-btn" type="submit">Asignarle lo que no tiene organización</button></form>
+{% endif %}{% endblock %}
+{% block contenido %}
+<dl class="dm-dl">
+  <dt>Razón social</dt><dd>{{ organizacion.razon_social|default:"—" }}</dd>
+  <dt>RFC</dt><dd>{{ organizacion.rfc|default:"—" }}</dd>
+  <dt>Régimen</dt><dd>{{ organizacion.get_regimen_display|default:"—" }}</dd>
+  <dt>Código postal</dt><dd>{{ organizacion.cp|default:"—" }}</dd>
+  <dt>Prefijo de folios</dt><dd>{{ organizacion.prefijo_folios|default:"Series de siempre" }}</dd>
+</dl>
+<h2>Miembros</h2>
+<table class="dm-tabla" data-compacta>
+  <tbody>
+  {% for m in miembros %}<tr>
+    <td data-movil="titulo">{{ m.usuario.get_username }}</td>
+    <td data-movil="accion">{% if puede_administrar %}<form method="post" action="{% url 'djangom_organizacion:miembros' organizacion.pk %}">{% csrf_token %}<input type="hidden" name="usuario" value="{{ m.usuario_id }}"><button class="dm-btn dm-btn-chico" name="quitar" value="1">Quitar</button></form>{% endif %}</td>
+  </tr>{% empty %}<tr><td data-movil="titulo">Sin miembros.</td><td></td></tr>{% endfor %}
+  </tbody>
+</table>
+{% if puede_administrar %}<form autocomplete="off" class="dm-filtros" method="post" action="{% url 'djangom_organizacion:miembros' organizacion.pk %}">{% csrf_token %}
+  <div class="dm-campo"><label for="dm-organizacion-usuario">Agregar usuario</label>
+    <select id="dm-organizacion-usuario" name="usuario"><option value="">Elige</option>{% for u in usuarios %}<option value="{{ u.pk }}">{{ u.get_username }}</option>{% endfor %}</select>
+  </div>
+  <button class="dm-btn" type="submit">Agregar</button>
+</form>{% endif %}
+{% endblock %}

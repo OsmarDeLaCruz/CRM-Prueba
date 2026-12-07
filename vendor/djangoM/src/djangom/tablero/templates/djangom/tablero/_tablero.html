@@ -1,0 +1,55 @@
+{% comment %}
+El tablero sin el marco de la página, para incluirlo en otra (mismo contexto que tablero.html).
+- El conteo va dentro del h2: la lista se llama por ese título y el lector oye «En curso, 4».
+- data-dm-ocultas: tarjetas de la columna que no se pintaron (límite); tablero.js las suma al contar.
+- El índice de columnas solo se ve en el teléfono, donde cabe una columna a la vez (Creativo).
+- «Mover a…» abre el diálogo de abajo: la alternativa al arrastre para teclado, lector y dedo (Creativo, cimejal M6).
+  Es un <dialog> y no un menú <details>: en Safari esos menús se cerraban antes del clic (cimejal n=3).
+- Una columna que pide datos (`Columna.pide`) trae su <dialog> con el form del servidor: soltar ahí, o elegirla en
+  «Mover a…», lo abre y el movimiento viaja con el form. «objeto», «desde» y «columna» son nombres reservados.
+{% endcomment %}
+<div class="dm-tablero" id="{{ tablero_id }}" data-dm-tablero{% if puede_mover %} data-dm-mover-url="{{ url_mover }}"{% endif %}>
+  {% if puede_mover and tablero.pista %}<p class="dm-ayuda dm-tablero-pista">{{ tablero.pista }}</p>{% endif %}
+  <nav class="dm-tablero-indice" aria-label="Columnas del tablero">
+    {% for c in columnas %}<a href="#{{ tablero_id }}-col-{{ forloop.counter }}" data-dm-ir="{{ c.columna.valor }}"{% if forloop.first %} aria-current="true"{% endif %}>{{ c.columna.titulo }} <span data-dm-conteo>{{ c.total }}</span></a>{% endfor %}
+  </nav>
+  <div class="dm-tablero-columnas" data-dm-columnas>
+    {% for c in columnas %}
+    <section class="dm-tablero-columna" id="{{ tablero_id }}-col-{{ forloop.counter }}" data-dm-columna="{{ c.columna.valor }}" data-dm-ocultas="{{ c.ocultas }}" data-tono="{{ c.columna.tono }}" aria-labelledby="{{ tablero_id }}-t-{{ forloop.counter }}">
+      <h2 class="dm-tablero-titulo" id="{{ tablero_id }}-t-{{ forloop.counter }}"><span data-dm-nombre>{{ c.columna.titulo }}</span> <span class="dm-chip" data-tono="{{ c.columna.tono }}" data-dm-conteo>{{ c.total }}</span></h2>
+      <div class="dm-tablero-lista" role="list" aria-labelledby="{{ tablero_id }}-t-{{ forloop.counter }}" data-dm-lista data-dm-vacia="{{ c.columna.vacia }}">
+        {% for t in c.tarjetas %}{% include "djangom/tablero/_tarjeta.html" with objeto=t.objeto %}{% endfor %}
+      </div>
+      {% if c.ocultas %}<p class="dm-tablero-mas">{% if c.url_mas %}<a href="{{ c.url_mas }}">Ver {{ c.ocultas }} más</a>{% else %}Y {{ c.ocultas }} más que no caben aquí.{% endif %}</p>{% endif %}
+    </section>
+    {% endfor %}
+  </div>
+  {% if puede_mover %}
+  <p class="dm-tablero-anuncio" role="status" aria-live="polite" data-dm-anuncio></p>
+  <dialog class="dm-dialogo dm-tablero-menu" data-dm-menu aria-labelledby="{{ tablero_id }}-menu-t">
+    <h2 id="{{ tablero_id }}-menu-t">Mover <span data-dm-menu-titulo></span></h2>
+    <p class="dm-ayuda" data-dm-menu-donde></p>
+    <div class="dm-tablero-destinos" role="group" aria-labelledby="{{ tablero_id }}-menu-t">
+      {% for c in columnas %}<button type="button" class="dm-btn" data-dm-destino="{{ c.columna.valor }}">{{ c.columna.titulo }}</button>{% endfor %}
+    </div>
+    <div class="dm-confirmar-pie"><button type="button" class="dm-btn" data-dm-cerrar>Volver</button></div>
+  </dialog>
+  {% for c in columnas %}{% if c.pide %}
+  <dialog class="dm-dialogo dm-tablero-pide" data-dm-pide="{{ c.columna.valor }}" aria-labelledby="{{ tablero_id }}-pide-{{ forloop.counter }}">
+    <h2 id="{{ tablero_id }}-pide-{{ forloop.counter }}">Mover <span data-dm-pide-titulo></span> a «{{ c.columna.titulo }}»</h2>
+    <form autocomplete="off" method="post" action="{{ url_mover }}" novalidate data-dm-sin-guardia>
+      {% csrf_token %}
+      <input type="hidden" name="objeto" value="">
+      <input type="hidden" name="desde" value="">
+      <input type="hidden" name="columna" value="{{ c.columna.valor }}">
+      {% for campo in c.pide.hidden_fields %}{{ campo }}{% endfor %}
+      {% for campo in c.pide.visible_fields %}<div class="dm-campo">{{ campo.as_field_group }}</div>{% endfor %}
+      <div class="dm-confirmar-pie">
+        <button type="button" class="dm-btn" data-dm-cerrar>Volver</button>
+        <button type="submit" class="dm-btn dm-btn-primario">Mover</button>
+      </div>
+    </form>
+  </dialog>
+  {% endif %}{% endfor %}
+  {% endif %}
+</div>

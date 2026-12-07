@@ -1,0 +1,15 @@
+{% extends plantilla_base %}
+{% comment %}Pantalla de referencia: cada CRM hace la suya sobre las acciones organizacion.*.{% endcomment %}
+{% block title %}{% if organizacion %}Editar {{ organizacion.nombre }}{% else %}Nueva organización{% endif %}{% endblock %}
+{% block encabezado %}{% if organizacion %}Editar {{ organizacion.nombre }}{% else %}Nueva organización{% endif %}{% endblock %}
+{% block contenido %}
+<form autocomplete="off" class="dm-form" method="post" enctype="multipart/form-data">{% csrf_token %}
+  {{ form.non_field_errors }}
+  {% for campo in form %}<div class="dm-campo">
+    {{ campo.label_tag }}{{ campo }}
+    {% if campo.help_text %}<p class="dm-ayuda">{{ campo.help_text }}</p>{% endif %}
+    {{ campo.errors }}
+  </div>{% endfor %}
+  <button class="dm-btn dm-btn-primario" type="submit">Guardar</button>
+</form>
+{% endblock %}

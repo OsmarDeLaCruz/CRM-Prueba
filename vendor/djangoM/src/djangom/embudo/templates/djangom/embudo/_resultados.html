@@ -1,0 +1,55 @@
+{% load djangom_formato %}{% comment %}Resultados de la lista: la tabla y la paginación. En el teléfono cada fila es una
+tarjeta (data-etiqueta en cada celda, djangom.ui). Montos y ponderado salen del modelo, no de una cuenta aquí.{% endcomment %}
+{% if oportunidades %}
+<div class="dm-embudo-tabla">
+<table class="dm-tabla">
+  <caption>{{ pagina.paginator.count }} oportunidad{{ pagina.paginator.count|pluralize:"es" }}</caption>
+  <thead>
+    <tr><th scope="col">Oportunidad</th><th scope="col">Etapa</th><th scope="col" class="dm-cifra">Monto</th>
+      <th scope="col" class="dm-cifra">Prob.</th><th scope="col" class="dm-cifra">Ponderado</th><th scope="col">Cierre</th>
+      <th scope="col">Responsable</th><th scope="col">Siguiente actividad</th></tr>
+  </thead>
+  <tbody>
+  {% for o in oportunidades %}
+    <tr data-href="{% url 'djangom_embudo:detalle' o.pk %}">
+      <td data-etiqueta="Oportunidad"><div class="dm-embudo-nombre">
+        <a href="{% url 'djangom_embudo:detalle' o.pk %}">{{ o.titulo }}</a>
+        <span class="dm-embudo-tenue">{{ o.contacto.nombre }}</span>
+      </div></td>
+      <td data-etiqueta="Etapa"><span class="dm-chip" data-tono="{{ o.etapa.tono }}">{{ o.etapa.nombre }}</span></td>
+      <td data-etiqueta="Monto" class="dm-cifra">{{ o.monto|dinero:o.moneda }}</td>
+      <td data-etiqueta="Probabilidad" class="dm-cifra">{{ o.probabilidad_efectiva }} %</td>
+      <td data-etiqueta="Ponderado" class="dm-cifra">{{ o.monto_ponderado|dinero:o.moneda }}</td>
+      <td data-etiqueta="Cierre" class="dm-embudo-num">{% if o.fecha_cierre %}{{ o.fecha_cierre|fecha_corta }}{% elif o.cierre_estimado %}<span{% if o.cierre_estimado < hoy %} class="dm-embudo-atrasada"{% endif %}>{{ o.cierre_estimado|fecha_corta }}{% if o.cierre_estimado < hoy %} · atrasada{% endif %}</span>{% else %}<span class="dm-embudo-tenue">—</span>{% endif %}</td>
+      <td data-etiqueta="Responsable">{% if o.responsable %}{{ o.responsable.get_full_name|default:o.responsable.get_username }}{% else %}<span class="dm-embudo-tenue">Sin responsable</span>{% endif %}</td>
+      <td data-etiqueta="Siguiente">{% if o.siguiente_titulo %}<span{% if o.siguiente_vence < hoy %} class="dm-embudo-atrasada"{% endif %}>{{ o.siguiente_titulo }} · {{ o.siguiente_vence|fecha_corta:False }}</span>{% else %}<span class="dm-embudo-tenue">—</span>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% if pagina.paginator.num_pages > 1 %}
+<nav class="dm-paginacion" aria-label="Páginas">
+  <span>Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
+  <ul>
+    {% if pagina.has_previous %}<li><a href="?{% if consulta %}{{ consulta }}&amp;{% endif %}pagina={{ pagina.previous_page_number }}" rel="prev">Anterior</a></li>
+    {% else %}<li><span aria-disabled="true">Anterior</span></li>{% endif %}
+    <li><span aria-current="page">{{ pagina.number }}</span></li>
+    {% if pagina.has_next %}<li><a href="?{% if consulta %}{{ consulta }}&amp;{% endif %}pagina={{ pagina.next_page_number }}" rel="next">Siguiente</a></li>
+    {% else %}<li><span aria-disabled="true">Siguiente</span></li>{% endif %}
+  </ul>
+</nav>
+{% endif %}
+{% else %}
+<div class="dm-vacio">
+  {% if hay_filtros %}
+  <h2>Sin resultados</h2>
+  <p>Ninguna oportunidad coincide con estos filtros.</p>
+  <a class="dm-btn" href="{% url 'djangom_embudo:lista' %}">Quitar filtros</a>
+  {% else %}
+  <h2>No hay oportunidades abiertas</h2>
+  <p>Da de alta la primera o impórtalas desde Excel.</p>
+  {% if puede_editar %}<a class="dm-btn dm-btn-primario" href="{% url 'djangom_embudo:nueva' %}">Nueva oportunidad</a>{% endif %}
+  {% endif %}
+</div>
+{% endif %}

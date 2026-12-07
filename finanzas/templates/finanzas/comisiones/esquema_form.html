@@ -1,0 +1,28 @@
+{% extends plantilla_base %}
+{% block title %}{% if esquema %}{{ esquema.nombre }}{% else %}Nuevo esquema{% endif %} · COEBSA{% endblock %}
+{% block encabezado %}{% if esquema %}Editar «{{ esquema.nombre }}»{% else %}Nuevo esquema de comisión{% endif %}{% endblock %}
+{% block contenido %}
+<nav class="co-migas" aria-label="Ruta"><ol><li><a href="{% url 'inicio' %}">Inicio</a></li><li><a href="{% url 'finanzas:comisiones' %}">Comisiones</a></li><li><a href="{% url 'finanzas:esquemas' %}">Esquemas</a></li><li><span aria-current="page">{% if esquema %}{{ esquema.nombre }}{% else %}Nuevo{% endif %}</span></li></ol></nav>
+<section class="dm-tarjeta">
+  <form class="dm-form" method="post">{% csrf_token %}
+    {% if form.non_field_errors %}<ul class="dm-errores">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+    {% for campo in form %}{% include "djangom/ui/_campo.html" with campo=campo %}{% endfor %}
+    <fieldset class="co-tabulador">
+      <legend>Tabulador por % de utilidad</legend>
+      <p class="dm-ayuda">Solo con el tipo «Tabulador por % de utilidad». Cada tramo dice desde qué % de utilidad de la venta (utilidad ÷ venta) se paga ese % de comisión; vale el tramo más alto que la venta alcanza y por debajo del primero no hay comisión. Ejemplo: desde 0 % → 2 %, desde 20 % → 4 %. Una fila vacía no se guarda; marca «Quitar» para borrar un tramo.</p>
+      {{ tramos.management_form }}
+      {% if tramos.non_form_errors %}<ul class="dm-errores">{% for e in tramos.non_form_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+      <table class="dm-tabla" data-compacta>
+        <thead><tr><th scope="col">Utilidad desde (%)</th><th scope="col">Comisión (%)</th><th scope="col">Quitar</th></tr></thead>
+        <tbody>{% for t in tramos %}<tr>{{ t.id }}
+          <td data-etiqueta="Utilidad desde (%)">{{ t.utilidad_desde }}{% if t.utilidad_desde.errors %}<ul class="dm-errores">{% for e in t.utilidad_desde.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}</td>
+          <td data-etiqueta="Comisión (%)">{{ t.porcentaje }}{% if t.porcentaje.errors %}<ul class="dm-errores">{% for e in t.porcentaje.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}</td>
+          <td data-etiqueta="Quitar">{% if t.instance.pk %}{{ t.DELETE }}{% endif %}</td>
+        </tr>{% endfor %}</tbody>
+      </table>
+    </fieldset>
+    <div class="dm-acciones"><a class="dm-btn" href="{% url 'finanzas:esquemas' %}">Cancelar</a><button class="dm-btn dm-btn-primario" type="submit">Guardar</button></div>
+  </form>
+</section>
+{% if esquema %}<p class="co-tenue">Cambiar un esquema no recalcula las comisiones ya generadas.</p>{% endif %}
+{% endblock %}

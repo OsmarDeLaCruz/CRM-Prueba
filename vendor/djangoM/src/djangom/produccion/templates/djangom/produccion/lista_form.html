@@ -1,0 +1,32 @@
+{% extends plantilla_base %}
+{% comment %}Alta y edición de una lista (vistas.lista_nueva y vistas.lista_editar). Los renglones van por código del catálogo; los vacíos se ignoran.{% endcomment %}
+{% block title %}{% if lista %}Editar {{ lista }}{% else %}Nueva lista{% endif %}{% endblock %}
+{% block encabezado %}{% if lista %}Editar {{ lista }}{% else %}Nueva lista de materiales{% endif %}{% endblock %}
+{% block contenido %}
+<form autocomplete="off" class="dm-tarjeta" method="post" novalidate>
+  {% csrf_token %}
+  {% if error %}<div class="dm-aviso" data-tono="error" role="alert"><p>{{ error }}</p></div>{% endif %}
+  {% if not lista %}<div class="dm-campo"><label for="dm-lista-producto">Producto</label>
+    <select id="dm-lista-producto" name="producto" required><option value="">Elige</option>{% for p in productos %}<option value="{{ p.pk }}"{% if producto == p.pk|stringformat:"d" %} selected{% endif %}>{{ p.codigo }} {{ p.nombre }}</option>{% endfor %}</select></div>{% endif %}
+  <table class="dm-tabla">
+    <thead><tr><th scope="col">Código del material</th><th scope="col">Por unidad</th><th scope="col">Merma %</th></tr></thead>
+    <tbody>
+    {% for codigo, cantidad, merma in filas %}<tr>
+      <td data-etiqueta="Código"><input name="codigo" value="{{ codigo }}" aria-label="Código"></td>
+      <td data-etiqueta="Por unidad"><input name="cantidad" inputmode="decimal" value="{{ cantidad }}" aria-label="Por unidad"></td>
+      <td data-etiqueta="Merma %"><input name="merma" inputmode="decimal" value="{{ merma }}" aria-label="Merma"></td>
+    </tr>{% endfor %}
+    {% for _ in vacios %}<tr>
+      <td data-etiqueta="Código"><input name="codigo" aria-label="Código"></td>
+      <td data-etiqueta="Por unidad"><input name="cantidad" inputmode="decimal" aria-label="Por unidad"></td>
+      <td data-etiqueta="Merma %"><input name="merma" inputmode="decimal" aria-label="Merma"></td>
+    </tr>{% endfor %}
+    </tbody>
+  </table>
+  <div class="dm-campo"><label for="dm-lista-notas">Notas</label><textarea id="dm-lista-notas" name="notas" rows="3">{{ notas }}</textarea></div>
+  <div class="dm-acciones">
+    <button class="dm-btn dm-btn-primario" type="submit">Guardar</button>
+    <a class="dm-btn" href="{% if lista %}{{ lista.get_absolute_url }}{% else %}{% url 'djangom_produccion:listas' %}{% endif %}">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

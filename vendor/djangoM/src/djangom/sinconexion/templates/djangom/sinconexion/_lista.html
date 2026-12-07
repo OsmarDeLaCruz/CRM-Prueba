@@ -1,0 +1,11 @@
+{% load djangom_sinconexion %}<section class="dm-sc-pendientes" data-dm-sc-pendientes aria-labelledby="dm-sc-pendientes-titulo">
+  <div class="dm-sc-pendientes-barra">
+    <h2 id="dm-sc-pendientes-titulo">Pendientes en este teléfono</h2>
+    <div class="dm-sc-pendientes-botones">
+      <button type="button" class="dm-btn" data-dm-sc-subir>Subir ahora</button>
+      {% sinconexion_descargar %}
+    </div>
+  </div>
+  <p class="dm-sc-vacio" data-dm-sc-vacio>No hay nada pendiente: todo lo capturado ya está en el sistema.</p>
+  <ul class="dm-sc-lista" data-dm-sc-lista></ul>
+</section>

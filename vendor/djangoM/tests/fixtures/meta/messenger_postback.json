@@ -1,0 +1,25 @@
+{
+ "object": "page",
+ "entry": [
+  {
+   "id": "1909458034523498",
+   "time": 1793850000000,
+   "messaging": [
+    {
+     "sender": {
+      "id": "2348927398743287"
+     },
+     "recipient": {
+      "id": "1909458034523498"
+     },
+     "timestamp": 1793850000000,
+     "postback": {
+      "mid": "m_boton",
+      "title": "Empezar",
+      "payload": "INICIO"
+     }
+    }
+   ]
+  }
+ ]
+}

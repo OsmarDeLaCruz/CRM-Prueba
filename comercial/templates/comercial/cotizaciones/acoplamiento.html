@@ -1,0 +1,64 @@
+{% extends plantilla_base %}{% load static djangom_formato nucleo_estaticos %}
+{% comment %}Acoplamiento de una partida (vistas_cotizaciones_editor.acoplamiento): piezas con costo interno que no se
+imprimen. djangom/documentos/captura.js da el buscador de productos del editor de cotizaciones y agrega y quita filas.
+Cargar un frecuente suma sus piezas como filas sin guardar nada. Sin JS se captura igual, por código exacto.{% endcomment %}
+{% block title %}Acoplamiento · {{ cot.folio }} · COEBSA{% endblock %}
+{% block cabeza %}{{ block.super }}<script src="{% static_v 'comercial/al_volver.js' %}" defer></script><link rel="stylesheet" href="{% static 'djangom/documentos/documentos.css' %}"><link rel="stylesheet" href="{% static_v 'comercial/cotizaciones.css' %}">{% if editable %}<script src="{% static 'djangom/documentos/captura.js' %}" defer></script><script src="{% static_v 'comercial/lista_visible.js' %}" defer></script><script src="{% static_v 'comercial/acoplamiento.js' %}" defer></script>{% endif %}{% endblock %}
+{% block encabezado %}Acoplamiento de la partida {{ partida.orden }} · {{ cot.folio }}{% endblock %}
+{% block contenido %}
+<p class="dm-documento-tenue">{{ partida.descripcion|truncatechars:160 }} · {{ partida.cantidad|cantidad }} × {{ partida.precio_unitario|precio:cot.venta.moneda }}</p>
+{% if not editable %}<p class="dm-aviso" data-tono="aviso">La cotización ya no está en borrador: solo consulta.</p>{% endif %}
+<section class="dm-tarjeta">
+<form class="dm-form" method="post" enctype="multipart/form-data"{% if editable %} data-dm-documento-captura data-buscar="{{ url_buscar }}" data-producto="{{ url_producto }}"{% endif %} data-co-moneda="{{ cot.venta.moneda }}" data-co-tc="{{ cot.venta.tipo_cambio|default:1|stringformat:"s" }}" data-co-tcs="{{ tipos_cambio }}">
+  {% csrf_token %}{{ formset.management_form }}
+  {% if paquete_cargado %}<input type="hidden" name="paquete_cargado" value="{{ paquete_cargado }}">{% endif %}
+  {% comment %}Enter en un campo envía con el primer botón del formulario: este guarda, para que no sea «Cargar».{% endcomment %}
+  {% if editable %}<button class="co-acop-envio" type="submit" tabindex="-1" aria-hidden="true" data-co-envio-por-defecto>Guardar</button>{% endif %}
+  {% if form_paquete.non_field_errors or formset.non_form_errors %}<ul class="dm-errores">{% for e in form_paquete.non_field_errors %}<li>{{ e }}</li>{% endfor %}{% for e in formset.non_form_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  {% if editable %}{% if paquetes %}
+  <div class="dm-filtros co-acop-carga">
+    <div class="dm-campo"><label for="co-paquete">Cargar acoplamiento frecuente</label>
+      <select id="co-paquete" name="paquete"><option value="">Elige uno…</option>{% for pq in paquetes %}<option value="{{ pq.pk }}">{{ pq.nombre }}</option>{% endfor %}</select></div>
+    <button class="dm-btn" type="submit" name="accion" value="cargar" formnovalidate>Cargar</button>
+  </div>
+  <p class="dm-ayuda">Sus piezas se agregan a las filas de abajo; al guardar, la partida toma su nombre (si no tenía descripción) y su foto.</p>
+  {% else %}<p class="dm-ayuda">Aún no hay acoplamientos frecuentes: captura las piezas y guarda uno con el nombre de abajo.</p>{% endif %}{% endif %}
+  <datalist id="co-marcas">{% for m in marcas %}<option value="{{ m }}">{% endfor %}</datalist>
+  <fieldset class="co-acop-campos"{% if not editable %} disabled{% endif %}>
+  <div class="dm-documento-renglones co-cot-componentes" data-dm-documento-renglones>
+    <div class="dm-documento-renglon co-acop-renglon dm-documento-renglon-cabeza" aria-hidden="true">
+      <span>Foto</span><span>Código</span><span>Descripción</span><span class="dm-cifra">Cantidad</span><span class="dm-cifra">Costo unitario</span><span>Moneda</span><span class="dm-cifra">Importe</span>
+    </div>
+    {% for f in formset %}{% include "comercial/cotizaciones/_componente.html" %}{% endfor %}
+  </div>
+  {% if editable %}<template data-dm-documento-vacia>{% with f=formset.empty_form %}{% include "comercial/cotizaciones/_componente.html" %}{% endwith %}</template>
+  <div class="dm-documento-pie-partidas">
+    <button class="dm-btn dm-btn-chico" type="button" data-dm-documento-agregar hidden>Agregar producto/componente</button>
+    <noscript><button class="dm-btn dm-btn-chico" type="submit" name="accion" value="filas" formnovalidate>Agregar producto/componente</button></noscript>
+  </div>{% endif %}
+  <p class="co-acop-costo"><span>Costo interno</span> <strong class="dm-cifra" data-co-costo-interno>{% if costo_interno is None %}Falta tipo de cambio{% else %}{{ costo_interno|dinero:cot.venta.moneda }}{% endif %}</strong> <span class="dm-documento-tenue">(piezas mostradas; no se imprime)</span></p>
+  {% if aviso_costo %}<p class="dm-aviso" data-tono="aviso" role="status">{{ aviso_costo }}</p>{% endif %}
+  {% include "djangom/ui/_campo.html" with campo=form_paquete.guardar_como %}
+  <section class="co-ficha-tecnica" aria-labelledby="co-ficha-titulo">
+    <h2 id="co-ficha-titulo">Ficha técnica de la partida <span class="dm-documento-tenue">(sale en el PDF, en la segunda hoja)</span></h2>
+    <p class="dm-ayuda">Los componentes salen con su descripción extendida (la del producto en el catálogo). Los datos del fluido y de operación son de la aplicación del cliente, no de la bomba: se capturan aquí{% if cot.levantamiento_id %} y vienen precargados del levantamiento {{ cot.levantamiento.folio }} (puedes corregirlos){% endif %}. Lo que quede vacío se imprime como «Sin información».</p>
+    {% include "djangom/ui/_campo.html" with campo=ficha_form.observaciones %}
+    <div class="co-ficha-grupos">{% for titulo, campos in ficha_form.grupos %}
+      <fieldset class="co-ficha-grupo"><legend>{{ titulo }}</legend>
+        {% for campo in campos %}{% include "djangom/ui/_campo.html" with campo=campo %}{% endfor %}
+      </fieldset>{% endfor %}
+      {% for titulo, filas in datos_tecnicos %}<fieldset class="co-ficha-grupo"><legend>{{ titulo }}</legend>
+        <dl class="dm-dl">{% for dato, valor in filas %}<dt>{{ dato }}</dt><dd>{{ valor }}</dd>{% endfor %}</dl>
+      </fieldset>{% endfor %}
+    </div>
+  </section>
+  </fieldset>
+  <p class="dm-ayuda">Elige del inventario en «Código»: marca, costo, moneda y foto se llenan solos con lo registrado del producto (los puedes cambiar; la foto nueva solo queda en esta pieza). O déjalo vacío y escribe la descripción para un componente no inventariado. Las filas vacías no se guardan.</p>
+  <noscript><p class="dm-ayuda">Sin JavaScript: escribe el código exacto del producto.</p></noscript>
+  <div class="dm-acciones">
+    {% if editable %}<button class="dm-btn dm-btn-primario" type="submit">Guardar acoplamiento</button>{% endif %}
+    <a class="dm-btn" href="{% if editable %}{% url 'comercial:cotizacion_editar' cot.pk %}{% else %}{% url 'comercial:cotizacion_detalle' cot.pk %}{% endif %}">Volver</a>
+  </div>
+</form>
+</section>
+{% endblock %}

@@ -1,0 +1,92 @@
+{% extends plantilla_base %}{% load static djangom_formato %}
+{% comment %}Detalle de un producto: datos, configuración fiscal, precio en cada lista, adjuntos (si el proyecto los
+habilitó para productos) e historial con los cambios de sus precios en las listas.{% endcomment %}
+{% block title %}{{ producto.codigo }} · {{ producto.nombre }}{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'djangom/catalogo/catalogo.css' %}">
+<link rel="stylesheet" href="{% static 'djangom/auditoria/auditoria.css' %}">
+{% if adjuntos %}<link rel="stylesheet" href="{% static 'djangom/adjuntos/adjuntos.css' %}">
+<script src="{% static 'djangom/adjuntos/adjuntos.js' %}" defer></script>{% endif %}{% endblock %}
+{% block encabezado %}{{ producto.nombre }}{% endblock %}
+{% block acciones %}
+<a class="dm-btn" href="{% url 'djangom_catalogo:productos' %}">Catálogo</a>
+{% if puede.editar %}<a class="dm-btn dm-btn-primario" href="{% url 'djangom_catalogo:producto_editar' producto.pk %}">Editar</a>{% endif %}
+{% endblock %}
+
+{% block contenido %}
+<p class="dm-cat-sub">
+  <span class="dm-cat-codigo">{{ producto.codigo }}</span>
+  <span class="dm-chip" data-tono="{% if producto.tipo == 'servicio' %}activo{% else %}neutro{% endif %}">{{ producto.get_tipo_display }}</span>
+  {% if producto.activo %}<span class="dm-chip" data-tono="bien">Activo</span>{% else %}<span class="dm-chip" data-tono="neutro">Archivado</span>{% endif %}
+</p>
+
+<div class="dm-cat-columnas">
+  <section class="dm-tarjeta" aria-labelledby="cat-datos">
+    <h2 id="cat-datos">Datos</h2>
+    <dl class="dm-dl">
+      <dt>Categoría</dt><dd>{{ producto.categoria.ruta|default:"—" }}</dd>
+      <dt>Unidad</dt><dd>{{ producto.unidad_legible }} <span class="dm-ayuda dm-cat-enlinea">· {{ producto.unidad }}</span></dd>
+      <dt>Clave SAT</dt><dd>{{ producto.clave_prod_serv }}</dd>
+      <dt>Precio base</dt><dd class="dm-cifra">{% if producto.sin_precio %}<span class="dm-chip" data-tono="aviso">Sin precio de catálogo</span>{% else %}{{ producto.precio|precio:producto.moneda }}{% endif %}</dd>
+      <dt>Costo</dt><dd class="dm-cifra">{{ producto.costo|precio:producto.moneda }}</dd>
+      <dt>Inventariable</dt><dd>{{ producto.inventariable|yesno:"Sí,No" }}</dd>
+      {% if producto.descripcion %}<dt>Descripción</dt><dd>{{ producto.descripcion|linebreaksbr }}</dd>{% endif %}
+    </dl>
+  </section>
+
+  <section class="dm-tarjeta" aria-labelledby="cat-fiscal">
+    <h2 id="cat-fiscal">Impuestos</h2>
+    <dl class="dm-dl">
+      <dt>Objeto de impuesto</dt><dd>{{ producto.objeto_impuesto }} · {{ producto.get_objeto_impuesto_display }}</dd>
+      <dt>IVA</dt><dd>{{ producto.get_iva_display }}</dd>
+      <dt>IEPS</dt><dd>{{ producto.ieps_tasa|porcentaje:4 }}</dd>
+      <dt>Retención de IVA</dt><dd>{{ producto.retiene_iva|porcentaje:4 }}</dd>
+      <dt>Retención de ISR</dt><dd>{{ producto.retiene_isr|porcentaje:4 }}</dd>
+    </dl>
+  </section>
+</div>
+
+{% if puede.editar %}
+<section class="dm-tarjeta" aria-labelledby="cat-acciones">
+  <h2 id="cat-acciones">Precio y estado</h2>
+  <form autocomplete="off" class="dm-form dm-cat-precio" method="post" action="{% url 'djangom_catalogo:producto_precio' producto.pk %}" data-dm-form>
+    {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+    {% include "djangom/ui/_campo.html" with campo=precio_form.precio %}
+    {% include "djangom/ui/_campo.html" with campo=precio_form.nota %}
+    <div class="dm-acciones"><button class="dm-btn dm-btn-primario" type="submit">Cambiar precio</button></div>
+  </form>
+  <form class="dm-cat-archivar" method="post" action="{% url 'djangom_catalogo:producto_archivar' producto.pk %}"
+    {% if producto.activo %}data-confirmar="¿Archivar {{ producto.codigo }}?" data-confirmar-detalle="Deja de salir en las búsquedas de los documentos. Lo ya vendido no cambia." data-confirmar-boton="Archivar" data-confirmar-peligro{% endif %}>
+    {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+    {% if producto.activo %}<button class="dm-btn dm-btn-peligro" type="submit">Archivar producto</button>
+    {% else %}<button class="dm-btn" type="submit">Reactivar producto</button>{% endif %}
+  </form>
+</section>
+{% endif %}
+
+<section class="dm-tarjeta" aria-labelledby="cat-listas">
+  <h2 id="cat-listas">Precio en cada lista</h2>
+  {% if renglones %}
+  <table class="dm-tabla">
+    <thead><tr><th scope="col">Lista</th><th scope="col" class="dm-cifra">Desde</th><th scope="col">Regla</th><th scope="col" class="dm-cifra">Precio</th></tr></thead>
+    <tbody>
+      {% for r in renglones %}
+      <tr>
+        <td data-etiqueta="Lista"><a href="{% url 'djangom_catalogo:lista' r.lista.pk %}">{{ r.lista.nombre }}</a>{% with e=r.lista.estado %}{% if e.0 != "Vigente" %} <span class="dm-chip" data-tono="{{ e.1 }}">{{ e.0 }}</span>{% endif %}{% endwith %}</td>
+        <td data-etiqueta="Desde" class="dm-cifra">{{ r.cantidad_minima|cantidad }}</td>
+        <td data-etiqueta="Regla">{% if r.es_fijo %}Precio fijo{% else %}{{ r.descuento|cantidad }} % de descuento{% endif %}</td>
+        <td data-etiqueta="Precio" class="dm-cifra">{{ r.resultado|precio:r.lista.moneda }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="dm-ayuda">No está en ninguna lista: se vende a su precio base.</p>
+  {% endif %}
+</section>
+
+{% if adjuntos %}{% include "djangom/adjuntos/del_objeto.html" with objeto=producto titulo_adjuntos="Imagen y ficha técnica" %}{% endif %}
+
+<section class="dm-tarjeta">
+  {% include "djangom/auditoria/historial.html" with titulo_historial="Historial" %}
+</section>
+{% endblock %}

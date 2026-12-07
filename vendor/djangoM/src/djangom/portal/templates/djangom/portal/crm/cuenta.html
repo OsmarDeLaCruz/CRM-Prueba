@@ -1,0 +1,22 @@
+{% extends plantilla_base %}
+{% block title %}{{ cuenta.correo }}{% endblock %}
+{% block encabezado %}{{ cuenta.correo }}{% endblock %}
+{% block acciones %}
+{% if cuenta.activa %}{% if cuenta.pendiente %}<form method="post" action="{% url 'djangom_portal_crm:reenviar' cuenta.pk %}">{% csrf_token %}<button class="dm-btn" type="submit">Reenviar invitación</button></form>{% endif %}
+<form method="post" action="{% url 'djangom_portal_crm:revocar' cuenta.pk %}">{% csrf_token %}<button class="dm-btn dm-btn-peligro" type="submit">Revocar</button></form>
+{% else %}<form method="post" action="{% url 'djangom_portal_crm:reactivar' cuenta.pk %}">{% csrf_token %}<button class="dm-btn" type="submit">Invitar de nuevo</button></form>{% endif %}
+{% endblock %}
+{% block contenido %}
+<dl class="dm-dl"><dt>Contacto</dt><dd>{{ cuenta.contacto.nombre }}</dd><dt>Nombre</dt><dd>{{ cuenta.nombre|default:"-" }}</dd><dt>Último acceso</dt><dd>{{ cuenta.ultimo_acceso|default:"Nunca" }}</dd></dl>
+<h2>Archivos del contacto</h2>
+{% if archivos %}<table class="dm-tabla"><thead><tr><th scope="col">Archivo</th><th scope="col">En el portal</th></tr></thead><tbody>{% for a in archivos %}<tr>
+  <td data-etiqueta="Archivo">{{ a.nombre }}</td>
+  <td data-etiqueta="En el portal"><form method="post" action="{% url 'djangom_portal_crm:visible' a.pk %}">{% csrf_token %}<input type="hidden" name="cuenta" value="{{ cuenta.pk }}">
+    {% if a.visible_portal %}<input type="hidden" name="visible" value="0"><button class="dm-btn dm-btn-chico" type="submit">Ocultar</button>{% else %}<input type="hidden" name="visible" value="1"><button class="dm-btn dm-btn-chico" type="submit">Mostrar</button>{% endif %}
+  </form></td>
+</tr>{% endfor %}</tbody></table>{% else %}<p class="dm-vacio">Sin archivos.</p>{% endif %}
+<h2>Bitácora</h2>
+{% if accesos %}<table class="dm-tabla"><thead><tr><th scope="col">Evento</th><th scope="col">IP</th><th scope="col">Cuándo</th></tr></thead><tbody>{% for a in accesos %}<tr>
+  <td data-etiqueta="Evento">{{ a.get_evento_display }}</td><td data-etiqueta="IP">{{ a.ip }}</td><td data-etiqueta="Cuándo">{{ a.momento }}</td>
+</tr>{% endfor %}</tbody></table>{% else %}<p class="dm-vacio">Sin registros.</p>{% endif %}
+{% endblock %}

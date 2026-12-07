@@ -1,0 +1,21 @@
+{% extends plantilla_base %}{% load static %}
+{% block title %}Editar {{ ot.folio }} · COEBSA{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'operacion/ot.css' %}">{% endblock %}
+{% block encabezado %}Editar {{ ot.folio }}{% endblock %}
+{% block contenido %}
+<nav class="co-migas" aria-label="Ruta"><ol><li><a href="{% url 'inicio' %}">Inicio</a></li><li><a href="{% url 'operacion:ordenes_trabajo' %}?lista=1">Órdenes de trabajo</a></li><li><a href="{% url 'operacion:ot_detalle' ot.pk %}">{{ ot.folio }}</a></li><li><span aria-current="page">Editar</span></li></ol></nav>
+<p class="co-tenue co-subtitulo">{{ ot.razon_social.nombre_corto }}: la razón social no cambia, el folio ya es suyo.</p>
+<section class="dm-tarjeta">
+<form class="dm-form" method="post" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<ul class="dm-errores" role="alert">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  <div class="ot-cabecera-campos">
+  {% for campo in form %}{% if campo.name == "descripcion" or campo.name == "observaciones" %}{% include "djangom/ui/_campo.html" with campo=campo ancho="completo" %}{% else %}{% include "djangom/ui/_campo.html" with campo=campo %}{% endif %}{% endfor %}
+  </div>
+  <div class="dm-acciones">
+    <a class="dm-btn" href="{% url 'operacion:ot_detalle' ot.pk %}">Cancelar</a>
+    <button class="dm-btn dm-btn-primario" type="submit">Guardar</button>
+  </div>
+</form>
+</section>
+{% endblock %}

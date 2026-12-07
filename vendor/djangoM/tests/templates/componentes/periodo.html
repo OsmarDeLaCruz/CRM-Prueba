@@ -1,0 +1,35 @@
+{% extends "componentes/_base.html" %}{% load static %}
+{% comment %}Catálogo: periodo (tests/componentes/periodo.py, docs/componentes/periodo.md). data-caso y data-estado son
+solo del catálogo. Hoy está fijo en el 17 de noviembre de 2026.{% endcomment %}
+
+{% block cabeza %}
+<link rel="stylesheet" href="{% static 'djangom/periodo/periodo.css' %}">
+<script src="{% static 'djangom/periodo/periodo.js' %}" defer></script>
+{% endblock %}
+
+{% block muestra %}
+<section class="cat-estado cat-ancho" data-estado="selector">
+  <h2>Selector dentro de los filtros (cambiar el tipo, el mes o el año envía; Rango espera una fecha)</h2>
+  <form class="dm-filtros" method="get">
+    {% for k, v in request.GET.items %}{% if not k|slice:":2" == "s_" %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endif %}{% endfor %}
+    {% include "djangom/periodo/filtro.html" with periodo=selector etiqueta_periodo="Fecha del pedido" %}
+  </form>
+  <p>Periodo elegido: <b data-caso="selector-titulo">{{ selector.titulo }}</b></p>
+</section>
+
+<section class="cat-estado cat-ancho" data-estado="barra">
+  <h2>Barra con flechas, menú de meses y segmentado (todo por GET)</h2>
+  {% include "djangom/periodo/barra.html" %}
+</section>
+
+<section class="cat-estado" data-estado="deshabilitado">
+  <h2>Deshabilitado: lo que aún no empieza</h2>
+  <p>La flecha siguiente de la barra se apaga en el mes de hoy, y en el menú los meses futuros van rayados y sin enlace.</p>
+</section>
+
+<section class="cat-estado" data-estado="error">
+  <h2>Aviso: lo que se ignoró</h2>
+  <p>Una fecha fuera de los límites o un mes que no existe no rompe la página: se ignora y se dice.</p>
+  <p><a href="?periodo=mes&amp;mes=99&amp;anio=2026">Ver con ?mes=99</a></p>
+</section>
+{% endblock %}

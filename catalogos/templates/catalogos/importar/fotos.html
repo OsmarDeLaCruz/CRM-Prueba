@@ -1,0 +1,30 @@
+{% extends plantilla_base %}
+{% comment %}Carga masiva de fotos de productos (vistas_importar.importar_fotos): cada archivo se llama como la clave del
+producto. Reporta archivo por archivo.{% endcomment %}
+{% block title %}Importar fotos de productos · COEBSA{% endblock %}
+{% block encabezado %}Importar fotos de productos{% endblock %}
+{% block contenido %}
+{% include "nucleo/_migas.html" with config=True actual="Importar fotos de productos" %}
+<p class="co-tenue co-subtitulo">Sube varias fotos a la vez. Cada archivo debe llamarse como la clave del producto, por ejemplo <strong>00-1030-55.jpg</strong> (si la clave lleva diagonal, escríbela con guion bajo: A_10.jpg). La foto reemplaza a la que el producto tenga. Hasta {{ maximo }} archivos por carga, de {{ peso }} MB cada uno.</p>
+<section class="dm-tarjeta">
+  <form class="dm-form" method="post" enctype="multipart/form-data">{% csrf_token %}
+    <div class="dm-campo"><label for="fotos">Fotos</label>
+      <input id="fotos" type="file" name="fotos" accept="{{ acepta }}" multiple required></div>
+    <div class="dm-acciones"><a class="dm-btn" href="{% url 'catalogos:importar' %}">Volver</a><button class="dm-btn dm-btn-primario" type="submit">Cargar fotos</button></div>
+  </form>
+</section>
+{% if resultados is not None %}
+<section class="dm-tarjeta co-separado" aria-labelledby="fotos-resultado">
+  <h2 id="fotos-resultado">Resultado</h2>
+  <p>{{ asociadas }} de {{ resultados|length }} foto{{ resultados|length|pluralize }} asociada{{ resultados|length|pluralize }}.{% if truncado %} Solo se procesaron las primeras {{ maximo }}.{% endif %}</p>
+  {% if resultados %}<table class="dm-tabla" data-compacta>
+    <thead><tr><th scope="col">Archivo</th><th scope="col">Producto</th><th scope="col">Resultado</th></tr></thead>
+    <tbody>{% for r in resultados %}<tr>
+      <td data-etiqueta="Archivo" data-movil="titulo">{{ r.archivo }}</td>
+      <td data-etiqueta="Producto">{% if r.producto %}<a href="{% url 'catalogos:producto_detalle' r.producto.pk %}">{{ r.producto.codigo }}</a>{% else %}<span class="co-tenue">—</span>{% endif %}</td>
+      <td data-etiqueta="Resultado" data-movil="estado"><span class="dm-chip" data-tono="{% if r.asociada %}bien{% else %}error{% endif %}">{{ r.motivo }}</span></td>
+    </tr>{% endfor %}</tbody>
+  </table>{% endif %}
+</section>
+{% endif %}
+{% endblock %}

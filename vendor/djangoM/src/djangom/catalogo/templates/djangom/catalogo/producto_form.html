@@ -1,0 +1,62 @@
+{% extends plantilla_base %}{% load static %}
+{% comment %}Alta y edición de un producto. La edición va por fetch (data-dm-form: errores junto a cada campo) y vuelve al
+detalle; el alta es un envío normal (el detalle aún no existe) con borrador por si la sesión venció.{% endcomment %}
+{% block title %}{% if producto %}Editar {{ producto.codigo }}{% else %}Nuevo producto{% endif %}{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'djangom/catalogo/catalogo.css' %}">{% endblock %}
+{% block encabezado %}{% if producto %}Editar {{ producto.nombre }}{% else %}Nuevo producto{% endif %}{% endblock %}
+{% block acciones %}<a class="dm-btn" href="{% if producto %}{% url 'djangom_catalogo:producto' producto.pk %}{% else %}{% url 'djangom_catalogo:productos' %}{% endif %}">Cancelar</a>{% endblock %}
+
+{% block contenido %}
+<form autocomplete="off" class="dm-cat-producto-form" method="post" novalidate {% if producto %}data-dm-form{% else %}data-dm-borrador{% endif %}>
+  {% csrf_token %}
+  {% if producto %}<input type="hidden" name="next" value="{% url 'djangom_catalogo:producto' producto.pk %}">{% endif %}
+  {% if form.non_field_errors %}<div class="dm-errores" role="alert" tabindex="-1" data-dm-resumen-errores><ul>{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+
+  <fieldset class="dm-tarjeta dm-cat-grupo">
+    <legend>Producto</legend>
+    <div class="dm-form">
+      {% include "djangom/ui/_campo.html" with campo=form.tipo %}
+      {% include "djangom/ui/_campo.html" with campo=form.codigo %}
+      {% include "djangom/ui/_campo.html" with campo=form.nombre %}
+      {% include "djangom/ui/_campo.html" with campo=form.categoria %}
+      {% include "djangom/ui/_campo.html" with campo=form.inventariable ancho="completo" %}
+      {% include "djangom/ui/_campo.html" with campo=form.descripcion %}
+    </div>
+  </fieldset>
+
+  <fieldset class="dm-tarjeta dm-cat-grupo">
+    <legend>Precio</legend>
+    <div class="dm-form">
+      {% include "djangom/ui/_campo.html" with campo=form.precio %}
+      {% include "djangom/ui/_campo.html" with campo=form.moneda %}
+      {% include "djangom/ui/_campo.html" with campo=form.costo %}
+    </div>
+    <p class="dm-ayuda">Sin impuestos. En cero queda «sin precio»: el documento lo pide al vender.</p>
+  </fieldset>
+
+  <fieldset class="dm-tarjeta dm-cat-grupo">
+    <legend>Datos del SAT</legend>
+    <div class="dm-form">
+      {% include "djangom/ui/_campo.html" with campo=form.clave_prod_serv %}
+      {% include "djangom/ui/_campo.html" with campo=form.unidad %}
+      {% include "djangom/ui/_campo.html" with campo=form.unidad_texto %}
+    </div>
+    <datalist id="dm-cat-unidades">{% for clave, nombre in form.unidades %}<option value="{{ clave }}">{{ nombre }}</option>{% endfor %}</datalist>
+  </fieldset>
+
+  <fieldset class="dm-tarjeta dm-cat-grupo">
+    <legend>Impuestos</legend>
+    <div class="dm-form">
+      {% include "djangom/ui/_campo.html" with campo=form.objeto_impuesto %}
+      {% include "djangom/ui/_campo.html" with campo=form.iva %}
+      {% include "djangom/ui/_campo.html" with campo=form.ieps_tasa %}
+      {% include "djangom/ui/_campo.html" with campo=form.retiene_iva %}
+      {% include "djangom/ui/_campo.html" with campo=form.retiene_isr %}
+    </div>
+  </fieldset>
+
+  <div class="dm-acciones">
+    <button class="dm-btn dm-btn-primario" type="submit">{% if producto %}Guardar cambios{% else %}Dar de alta{% endif %}</button>
+  </div>
+</form>
+{% endblock %}

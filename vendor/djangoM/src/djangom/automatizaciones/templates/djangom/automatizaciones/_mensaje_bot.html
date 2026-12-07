@@ -1,0 +1,15 @@
+{% comment %}Un mensaje de una conversación de bot (vistas_chatbot._vista): quién habla, su texto y las acciones que usó
+el bot en ese turno.{% endcomment %}
+<li class="dm-bot-mensaje" data-rol="{{ m.rol }}"{% if m.motivo %} data-motivo="{{ m.motivo }}"{% endif %}>
+  <p class="dm-bot-quien">{{ m.get_rol_display }}{% if m.autor and m.rol == "humano" %} · {{ m.autor.get_username }}{% endif %} <time datetime="{{ m.fecha|date:'c' }}">{{ m.fecha|date:"H:i" }}</time></p>
+  {% if pasos %}
+  <ul class="dm-bot-pasos">
+    {% for p in pasos %}
+    <li><details><summary><code>{{ p.accion }}</code> <span class="dm-chip" data-tono="{% if p.estado == 'ok' %}bien{% elif p.estado == 'confirmacion' %}aviso{% else %}error{% endif %}">{% if p.estado == 'ok' %}Hecha{% elif p.estado == 'confirmacion' %}Por aprobar{% elif p.estado == 'omitido' %}No se corrió{% else %}Falló{% endif %}</span></summary>
+      <h3>Datos</h3><pre class="dm-autom-json">{{ p.entrada_json }}</pre><h3>Resultado</h3><pre class="dm-autom-json">{{ p.salida_json }}</pre></details>
+      {% if p.error %}<p class="dm-autom-error">{{ p.error }}</p>{% endif %}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  {% if m.texto %}<div class="dm-bot-texto">{{ m.texto|linebreaks }}</div>{% endif %}
+</li>

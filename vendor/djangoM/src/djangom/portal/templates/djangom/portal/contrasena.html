@@ -1,0 +1,11 @@
+{% extends plantilla_base %}
+{% block title %}Poner contraseña{% endblock %}
+{% block encabezado %}Pon tu contraseña{% endblock %}
+{% block contenido %}
+{% for e in errores %}<p class="dm-aviso" data-tono="error" role="alert">{{ e }}</p>{% endfor %}
+<form method="post" class="dm-form">{% csrf_token %}
+  <div class="dm-campo"><label for="contrasena">Contraseña nueva</label><input id="contrasena" name="contrasena" type="password" autocomplete="new-password" required></div>
+  <div class="dm-campo"><label for="confirmar">Repítela</label><input id="confirmar" name="confirmar" type="password" autocomplete="new-password" required></div>
+  <button class="dm-btn dm-btn-primario" type="submit">Guardar</button>
+</form>
+{% endblock %}

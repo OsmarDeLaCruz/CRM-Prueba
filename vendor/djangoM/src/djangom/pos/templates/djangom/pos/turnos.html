@@ -1,0 +1,77 @@
+{% extends plantilla_base %}{% load static %}
+{% comment %}Pantalla de referencia: cajas con su turno abierto y el listado de turnos por caja, estado y periodo.{% endcomment %}
+{% block title %}Punto de venta{% endblock %}
+{% block cabeza %}{{ block.super }}
+<link rel="stylesheet" href="{% static 'djangom/periodo/periodo.css' %}">
+<script src="{% static 'djangom/periodo/periodo.js' %}" defer></script>
+{% endblock %}
+{% block encabezado %}Punto de venta{% endblock %}
+{% block acciones %}
+<a class="dm-btn" href="{% url 'djangom_pos:ventas' %}">Ventas</a>
+{% if puede_administrar %}<a class="dm-btn" href="{% url 'djangom_pos:cajas' %}">Cajas</a>{% endif %}
+{% endblock %}
+{% block contenido %}
+{% if abiertos %}
+<table class="dm-tabla" data-compacta>
+  <thead><tr><th>Caja</th><th>Almacén</th><th>Turno</th><th></th></tr></thead>
+  <tbody>
+  {% for fila in abiertos %}
+    <tr>
+      <td data-movil="titulo">{{ fila.caja.nombre }}</td>
+      <td data-movil="meta">{{ fila.caja.almacen }}</td>
+      <td data-movil="estado">{% if fila.turno %}<span class="dm-chip" data-tono="activo">{{ fila.turno.folio }}</span>{% else %}<span class="dm-chip" data-tono="neutro">Sin turno</span>{% endif %}</td>
+      <td data-movil="accion">
+        {% if fila.turno %}
+          <a class="dm-btn dm-btn-primario dm-btn-chico" href="{% url 'djangom_pos:cobrar' fila.turno.pk %}">Cobrar</a>
+        {% elif puede_editar %}
+          <form autocomplete="off" class="dm-filtros" method="post" action="{% url 'djangom_pos:abrir' %}">{% csrf_token %}
+            <input type="hidden" name="caja" value="{{ fila.caja.pk }}">
+            <div class="dm-campo"><label for="dm-pos-fondo-{{ fila.caja.pk }}">Fondo</label>
+              <input id="dm-pos-fondo-{{ fila.caja.pk }}" name="fondo" inputmode="decimal" value="0" required></div>
+            <button class="dm-btn dm-btn-chico" type="submit">Abrir turno</button>
+          </form>
+        {% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="dm-vacio">Sin cajas activas.{% if puede_administrar %} <a href="{% url 'djangom_pos:caja_nueva' %}">Da de alta la primera</a>.{% endif %}</p>
+{% endif %}
+<h2>Turnos</h2>
+<form class="dm-filtros" method="get" role="search" aria-label="Filtrar los turnos">
+  <div class="dm-campo"><label for="dm-pos-caja">Caja</label>
+    <select id="dm-pos-caja" name="caja" data-autosubmit><option value="">Todas</option>
+      {% for c in cajas %}<option value="{{ c.pk }}"{% if caja_elegida.pk == c.pk %} selected{% endif %}>{{ c.nombre }}</option>{% endfor %}
+    </select></div>
+  <div class="dm-campo"><label for="dm-pos-estado">Estado</label>
+    <select id="dm-pos-estado" name="estado" data-autosubmit><option value="">Todos</option>
+      {% for clave, texto in estados %}<option value="{{ clave }}"{% if estado == clave %} selected{% endif %}>{{ texto }}</option>{% endfor %}
+    </select></div>
+  {% include "djangom/periodo/filtro.html" with etiqueta_periodo="Apertura" %}
+  <button class="dm-btn" type="submit">Filtrar</button>
+</form>
+{% if aviso_periodo %}<p class="dm-aviso" data-tono="aviso" role="status">{{ aviso_periodo }}</p>{% endif %}
+{% if pagina.object_list %}
+<table class="dm-tabla" data-compacta>
+  <thead><tr><th>Folio</th><th>Caja</th><th>Abrió</th><th>Apertura</th><th>Cierre</th><th class="dm-cifra">Fondo</th><th>Estado</th></tr></thead>
+  <tbody>
+  {% for t in pagina.object_list %}
+    <tr>
+      <td data-movil="titulo"><a href="{% url 'djangom_pos:turno' t.pk %}">{{ t.folio }}</a></td>
+      <td data-movil="meta">{{ t.caja.nombre }}</td>
+      <td data-movil="meta">{{ t.abrio|default:"" }}</td>
+      <td data-movil="meta">{{ t.abierto_el|date:"d/m/Y H:i" }}</td>
+      <td>{{ t.cerrado_el|date:"d/m/Y H:i" }}</td>
+      <td class="dm-cifra" data-movil="cifra">${{ t.fondo|floatformat:"2g" }}</td>
+      <td data-movil="estado"><span class="dm-chip" data-tono="{% if t.abierto %}activo{% else %}neutro{% endif %}">{{ t.get_estado_display }}</span></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% include "djangom/ui/_paginacion.html" with pagina=pagina %}
+{% else %}
+<p class="dm-vacio">Sin turnos en este periodo.</p>
+{% endif %}
+{% endblock %}

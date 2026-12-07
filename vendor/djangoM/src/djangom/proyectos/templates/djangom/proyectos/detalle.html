@@ -1,0 +1,83 @@
+{% extends plantilla_base %}
+{% comment %}Detalle de referencia (vistas.detalle): saldo, paquetes, horas que el usuario ve, tareas (djangom.actividades) y bitácora.{% endcomment %}
+{% block title %}{{ p.nombre }}{% endblock %}
+{% block encabezado %}{{ p.nombre }}{% endblock %}
+{% block acciones %}
+{% if puede_registrar %}<a class="dm-btn dm-btn-primario" href="{% url 'djangom_proyectos:horas_nuevas' %}?proyecto={{ p.pk }}">Registrar horas</a>{% endif %}
+{% if puede_cambiar %}<a class="dm-btn" href="{% url 'djangom_proyectos:editar' p.pk %}">Editar</a>{% endif %}
+{% if puede_paquetes %}<a class="dm-btn" href="{% url 'djangom_proyectos:paquete_nuevo' p.pk %}">Agregar paquete</a>{% endif %}
+{% endblock %}
+{% block contenido %}
+<section class="dm-tarjeta">
+  <h2>Datos</h2>
+  <dl class="dm-dl">
+    <dt>Contacto</dt><dd>{{ p.contacto.nombre }}</dd>
+    <dt>Responsable</dt><dd>{% if p.responsable %}{{ p.responsable.get_full_name|default:p.responsable.get_username }}{% else %}Sin responsable{% endif %}</dd>
+    <dt>Estado</dt><dd>{{ p.get_estado_display }}</dd>
+    <dt>Fechas</dt><dd>{{ p.inicio|date:"d/m/Y"|default:"Sin inicio" }} a {{ p.fin|date:"d/m/Y"|default:"sin fin" }}</dd>
+  </dl>
+  {% if puede_cambiar %}
+  <form autocomplete="off" method="post" action="{% url 'djangom_proyectos:estado' p.pk %}" class="dm-filtros">
+    {% csrf_token %}
+    <div class="dm-campo">
+      <label for="dm-proyecto-estado">Cambiar estado</label>
+      <select id="dm-proyecto-estado" name="estado">{% for valor, texto in estados %}<option value="{{ valor }}"{% if p.estado == valor %} selected{% endif %}>{{ texto }}</option>{% endfor %}</select>
+    </div>
+    <button class="dm-btn" type="submit">Cambiar</button>
+  </form>
+  {% endif %}
+</section>
+<section class="dm-tarjeta">
+  <h2>Saldo <span class="dm-chip" data-tono="{{ saldo.tono }}">{{ saldo.estado }}</span></h2>
+  <dl class="dm-dl">
+    <dt>Contratadas</dt><dd>{{ saldo.contratadas }} h</dd>
+    <dt>Consumidas</dt><dd>{{ saldo.consumidas }} h ({{ saldo.porcentaje }} % de lo vigente)</dd>
+    <dt>Disponibles</dt><dd>{{ saldo.disponibles }} h</dd>
+    {% if saldo.excedidas %}<dt>Excedidas</dt><dd>{{ saldo.excedidas }} h</dd>{% endif %}
+    {% if saldo.vencidas %}<dt>Vencidas</dt><dd>{{ saldo.vencidas }} h</dd>{% endif %}
+    {% if saldo.por_iniciar %}<dt>Por iniciar</dt><dd>{{ saldo.por_iniciar }} h</dd>{% endif %}
+    {% if saldo.antes_de_contratar %}<dt>Antes de contratar</dt><dd>{{ saldo.antes_de_contratar }} h, no consumen</dd>{% endif %}
+  </dl>
+  {% if paquetes %}
+  <table class="dm-tabla">
+    <caption>Paquetes</caption>
+    <thead><tr><th scope="col">Vigencia</th><th scope="col">Estado</th><th scope="col" class="dm-cifra">Contratadas</th><th scope="col" class="dm-cifra">Consumidas</th><th scope="col" class="dm-cifra">Restantes</th>{% if puede_paquetes %}<th scope="col">Acciones</th>{% endif %}</tr></thead>
+    <tbody>
+    {% for f in paquetes %}
+      <tr>
+        <td data-etiqueta="Vigencia">{{ f.saldo.inicio|date:"d/m/Y" }} a {{ f.saldo.vence|date:"d/m/Y"|default:"sin vencimiento" }}</td>
+        <td data-etiqueta="Estado">{{ f.saldo.estado_texto }}</td>
+        <td data-etiqueta="Contratadas" class="dm-cifra">{{ f.saldo.contratadas }} h</td>
+        <td data-etiqueta="Consumidas" class="dm-cifra">{{ f.saldo.consumidas }} h</td>
+        <td data-etiqueta="Restantes" class="dm-cifra">{{ f.saldo.restantes }} h</td>
+        {% if puede_paquetes %}<td data-etiqueta="Acciones">
+          <a class="dm-btn dm-btn-chico" href="{% url 'djangom_proyectos:paquete_editar' f.modelo.pk %}">Editar</a>
+          <form autocomplete="off" method="post" action="{% url 'djangom_proyectos:paquete_cancelar' f.modelo.pk %}">{% csrf_token %}
+            <label>Motivo <input name="motivo" required maxlength="500"></label>
+            <button class="dm-btn dm-btn-chico dm-btn-peligro" type="submit">Cancelar paquete</button>
+          </form>
+        </td>{% endif %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p>Sin paquetes contratados.</p>{% endif %}
+  {% if cancelados %}<p>Cancelados: {% for c in cancelados %}{{ c }}{% if not forloop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
+</section>
+<section class="dm-tarjeta">
+  <h2>Horas</h2>
+  {% if horas %}
+  <table class="dm-tabla">
+    <thead><tr><th scope="col">Fecha</th><th scope="col">Persona</th><th scope="col" class="dm-cifra">Horas</th><th scope="col">Descripción</th></tr></thead>
+    <tbody>{% for r in horas %}<tr>
+      <td data-etiqueta="Fecha">{% if puede_registrar %}<a href="{% url 'djangom_proyectos:horas_corregir' r.pk %}">{{ r.fecha|date:"d/m/Y" }}</a>{% else %}{{ r.fecha|date:"d/m/Y" }}{% endif %}</td>
+      <td data-etiqueta="Persona">{{ r.usuario.get_full_name|default:r.usuario.get_username }}</td>
+      <td data-etiqueta="Horas" class="dm-cifra">{{ r.horas }}{% if not r.facturable %} (no facturable){% endif %}</td>
+      <td data-etiqueta="Descripción">{{ r.descripcion }}</td>
+    </tr>{% endfor %}</tbody>
+  </table>
+  {% else %}<p>Sin horas que mostrar.</p>{% endif %}
+</section>
+{% if con_actividades %}{% include "djangom/actividades/del_objeto.html" with objeto=p titulo_actividades="Tareas" %}{% endif %}
+<section class="dm-tarjeta"><h2>Historial</h2>{% include "djangom/auditoria/historial.html" %}</section>
+{% endblock %}

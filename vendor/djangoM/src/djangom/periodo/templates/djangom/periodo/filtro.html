@@ -1,0 +1,32 @@
+{% comment %}
+Selector de periodo: mes específico, trimestre, año, rango o un atajo de calendario. Nunca ventanas móviles.
+Va DENTRO de un <form method="get">. Contexto: `periodo` (djangom.periodo.Periodo; su prefijo da los nombres).
+Mes, trimestre y año son selects armados en el servidor (meses en español, los años de periodo.opciones),
+no <input type="month">, que sale en el idioma del navegador y en Safari es un campo de texto (D19).
+El select de año es uno solo para mes, trimestre y año. periodo.css muestra solo lo del modo en data-actual y
+periodo.js envía el form al cambiar; los dos van en la página:
+  <link rel="stylesheet" href="{% static 'djangom/periodo/periodo.css' %}">
+  <script src="{% static 'djangom/periodo/periodo.js' %}" defer></script>
+Parámetros que produce: periodo=mes&mes=M&anio=YYYY | periodo=trimestre&t=N&anio=YYYY | periodo=anio&anio=YYYY
+| periodo=rango&desde=…&hasta=… (cualquiera de las dos puede ir vacía) | periodo=<atajo>. periodo_de lee todos.
+Las fechas del rango vienen llenas con las del periodo, para que al cambiar a Rango se parta de él; con un
+rango abierto, el extremo que no se dio queda vacío.
+Con `etiqueta_periodo` cambia la etiqueta visible («Periodo» por defecto):
+  {% include "djangom/periodo/filtro.html" with etiqueta_periodo="Fecha del pedido" %}
+{% endcomment %}{% with op=periodo.opciones n=periodo.nombres %}
+<div class="dm-filtro-periodo" data-periodo data-actual="{{ periodo.modo }}">
+  <span class="dm-filtro-periodo-titulo">{{ etiqueta_periodo|default:'Periodo' }}</span>
+  <select name="{{ n.periodo }}" aria-label="Tipo de periodo" data-periodo-tipo>
+    <option value="mes"{% if periodo.modo == 'mes' and not periodo.atajo %} selected{% endif %}>Mes</option>
+    <option value="trimestre"{% if periodo.modo == 'trimestre' %} selected{% endif %}>Trimestre</option>
+    <option value="anio"{% if periodo.modo == 'anio' and not periodo.atajo %} selected{% endif %}>Año</option>
+    <option value="rango"{% if periodo.modo == 'rango' %} selected{% endif %}>Rango</option>
+    <optgroup label="Atajos">{% for valor, texto in periodo.atajos %}<option value="{{ valor }}"{% if periodo.atajo == valor %} selected{% endif %}>{{ texto }}</option>{% endfor %}</optgroup>
+  </select>
+  <span data-modo="mes"><select name="{{ n.mes }}" data-autosubmit aria-label="Mes">{% for o in op.meses %}<option value="{{ o.valor }}"{% if o.on %} selected{% endif %}>{{ o.texto }}</option>{% endfor %}</select></span>
+  <span data-modo="trimestre"><select name="{{ n.t }}" data-autosubmit aria-label="Trimestre">{% for o in op.trimestres %}<option value="{{ o.valor }}"{% if o.on %} selected{% endif %}>{{ o.texto }}</option>{% endfor %}</select></span>
+  <span class="dm-filtro-anio" data-modo="mes trimestre anio"><select name="{{ n.anio }}" data-autosubmit aria-label="Año">{% for o in op.anios %}<option value="{{ o.valor }}"{% if o.on %} selected{% endif %}>{{ o.texto }}</option>{% endfor %}</select></span>
+  <span data-modo="rango"><input type="date" name="{{ n.desde }}" value="{% if periodo.abierto != 'hasta' %}{{ periodo.desde|date:'Y-m-d' }}{% endif %}" min="{{ periodo.piso|date:'Y-m-d' }}" max="{{ periodo.techo|date:'Y-m-d' }}" aria-label="Desde"> – <input type="date" name="{{ n.hasta }}" value="{% if periodo.abierto != 'desde' %}{{ periodo.hasta|date:'Y-m-d' }}{% endif %}" min="{{ periodo.piso|date:'Y-m-d' }}" max="{{ periodo.techo|date:'Y-m-d' }}" aria-label="Hasta"></span>
+</div>
+{% if periodo.aviso %}<span class="dm-periodo-aviso" role="status">{{ periodo.aviso }}</span>{% endif %}
+{% endwith %}

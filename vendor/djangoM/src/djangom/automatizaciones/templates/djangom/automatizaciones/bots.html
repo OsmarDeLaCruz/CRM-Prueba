@@ -1,0 +1,35 @@
+{% extends plantilla_base %}
+{% comment %}Lista de bots (vistas_chatbot.bots): estado, cuenta, conversaciones por atender y accesos a consola,
+conocimiento y configuración según el permiso.{% endcomment %}
+{% block title %}Bots{% endblock %}
+{% block cabeza %}{{ block.super }}{% include "djangom/automatizaciones/_cabeza_bot.html" %}{% endblock %}
+{% block encabezado %}Bots{% endblock %}
+{% block acciones %}{% if puede_administrar %}<a class="dm-btn dm-btn-primario" href="{% url 'djangom_automatizaciones:bot_nuevo' %}">Nuevo bot</a>{% endif %}{% endblock %}
+{% block contenido %}
+{% include "djangom/automatizaciones/_nav.html" %}
+{% if bots %}
+<div class="dm-autom-tabla">
+<table class="dm-tabla">
+  <caption>{{ bots|length }} bot{{ bots|length|pluralize }}</caption>
+  <thead><tr><th scope="col">Nombre</th><th scope="col">Estado</th><th scope="col">Cuenta</th><th scope="col">Por atender</th><th scope="col"><span class="dm-autom-oculto">Acciones</span></th></tr></thead>
+  <tbody>
+  {% for b in bots %}
+    <tr>
+      <td data-etiqueta="Nombre">{% if puede_administrar %}<a href="{% url 'djangom_automatizaciones:bot_editar' b.pk %}">{{ b.nombre }}</a>{% else %}{{ b.nombre }}{% endif %}</td>
+      <td data-etiqueta="Estado"><span class="dm-chip" data-tono="{% if b.activo %}bien{% else %}neutro{% endif %}">{% if b.activo %}Activo{% else %}En pausa{% endif %}</span></td>
+      <td data-etiqueta="Cuenta">{% if b.cuenta %}{{ b.cuenta.get_username }}{% else %}<span class="dm-autom-tenue">Sin cuenta</span>{% endif %}</td>
+      <td data-etiqueta="Por atender">{{ b.conversaciones_humano }}</td>
+      <td data-etiqueta="Acciones"><span class="dm-bot-enlaces">
+        {% if puede_editar %}<a class="dm-btn dm-btn-chico" href="{% url 'djangom_automatizaciones:consola' b.pk %}">Probar<span class="dm-autom-oculto"> «{{ b.nombre }}»</span></a>{% endif %}
+        <a class="dm-btn dm-btn-chico" href="{% url 'djangom_automatizaciones:conocimiento' b.pk %}">Conocimiento<span class="dm-autom-oculto"> de «{{ b.nombre }}»</span></a>
+      </span></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<div class="dm-vacio"><h2>Todavía no hay bots</h2><p>Un bot contesta a tus clientes con lo que sabe de tu negocio y pasa la conversación a una persona cuando hace falta.</p>
+{% if puede_administrar %}<a class="dm-btn dm-btn-primario" href="{% url 'djangom_automatizaciones:bot_nuevo' %}">Nuevo bot</a>{% endif %}</div>
+{% endif %}
+{% endblock %}

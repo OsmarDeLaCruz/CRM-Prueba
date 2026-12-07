@@ -1,0 +1,58 @@
+{% extends plantilla_base %}{% load static djangom_formato djangom_iconos djangom_vistas %}
+{% comment %}Bandeja de solicitudes de compra (vistas_solicitudes.solicitudes): por atender primero, luego urgentes y las más antiguas.{% endcomment %}
+{% block title %}Solicitudes de compra · COEBSA{% endblock %}
+{% block cabeza %}{{ block.super }}
+<link rel="stylesheet" href="{% static 'djangom/documentos/documentos.css' %}">
+{% if periodo %}<link rel="stylesheet" href="{% static 'djangom/periodo/periodo.css' %}"><script src="{% static 'djangom/periodo/periodo.js' %}" defer></script>{% endif %}
+{% endblock %}
+{% block encabezado %}Solicitudes de compra{% endblock %}
+{% block acciones %}
+{% if puede_generar %}<form method="post" action="{% url 'compras:solicitar_minimos' %}" data-confirmar="¿Solicitar lo que falta para los mínimos?" data-confirmar-detalle="Se crea una solicitud con los productos bajo mínimo que no tienen otra abierta." data-confirmar-boton="Solicitar">{% csrf_token %}<button class="dm-btn" type="submit">Solicitar por mínimos</button></form>{% endif %}
+{% if puede_solicitar %}<a class="dm-btn" href="{% url 'compras:solicitud_nueva' %}">Nueva solicitud</a>{% endif %}
+{% if puede_generar %}<a class="dm-btn dm-btn-primario" href="{% url 'compras:generar_oc' %}">Generar orden de compra</a>{% endif %}
+{% endblock %}
+{% block contenido %}
+<p class="co-tenue co-subtitulo">Bandeja de compras: pendientes primero, luego urgentes y las más antiguas.</p>
+{% vistas request %}
+<form class="dm-filtros" id="sc-filtros" method="get" role="search" aria-label="Filtrar solicitudes">
+  <details class="dm-filtros-plegable">
+    <summary>Filtros <span data-filtros-activos></span></summary>
+    <div class="dm-filtros-cuerpo">
+      <div class="dm-campo"><label for="sc-q">Buscar</label><input id="sc-q" type="search" name="q" value="{{ filtros.q }}" placeholder="Folio, producto o cliente" autocomplete="off" data-autosubmit></div>
+      <div class="dm-campo"><label for="sc-estado">Estado</label><select id="sc-estado" name="estado" data-autosubmit><option value="">Todos</option>{% for v, t in estados %}<option value="{{ v }}"{% if filtros.estado == v %} selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+      <div class="dm-campo"><label for="sc-urgencia">Urgencia</label><select id="sc-urgencia" name="urgencia" data-autosubmit><option value="">Toda</option>{% for v, t in urgencias %}<option value="{{ v }}"{% if filtros.urgencia == v %} selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+      <div class="dm-campo"><label for="sc-origen">Origen</label><select id="sc-origen" name="origen" data-autosubmit><option value="">Todos</option>{% for v, t in origenes %}<option value="{{ v }}"{% if filtros.origen == v %} selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+      {% if periodo %}{% include "djangom/periodo/filtro.html" with etiqueta_periodo="Fecha" %}<a class="dm-btn dm-btn-chico" href="?{{ sin_periodo }}">Quitar periodo</a>
+      {% else %}<a class="dm-btn" href="?{{ con_periodo }}">{% icon "calendar-grid" tamano=16 %} Elegir periodo</a>{% endif %}
+      <noscript><button class="dm-btn" type="submit">Filtrar</button></noscript>
+      {% if hay_filtros %}<a class="dm-btn" href="?">Quitar filtros</a>{% endif %}
+    </div>
+  </details>
+</form>
+{% chips_filtros form_chips %}
+{% if aviso_periodo %}<p class="dm-aviso" data-tono="aviso" role="status">{{ aviso_periodo }}</p>{% endif %}
+<div data-dm-resultados="sc-filtros">
+{% if filas %}
+<table class="dm-tabla" data-compacta>
+  <caption class="co-oculto">Solicitudes de compra</caption>
+  <thead><tr><th scope="col">Folio</th><th scope="col">Solicitante</th><th scope="col">Fecha</th><th scope="col">Producto</th><th scope="col">Para</th><th scope="col">Origen</th><th scope="col">Estado</th><th scope="col" class="dm-cifra">Antigüedad</th></tr></thead>
+  <tbody>{% for f in filas %}{% with s=f.s %}
+    <tr>
+      <td data-etiqueta="Folio" data-movil="meta"><a href="{% url 'compras:solicitud_detalle' s.pk %}"><strong>{{ s.folio }}</strong></a></td>
+      <td data-etiqueta="Solicitante">{% if s.solicitante %}{{ s.solicitante.get_full_name|default:s.solicitante.get_username }}{% else %}—{% endif %}</td>
+      <td data-etiqueta="Fecha" data-movil="meta"><time datetime="{{ s.fecha|date:'Y-m-d' }}">{{ s.fecha|fecha_corta }}</time></td>
+      <td data-etiqueta="Producto" data-movil="titulo"><a class="co-fila-titulo" href="{% url 'compras:solicitud_detalle' s.pk %}">{{ f.producto|truncatechars:60 }}</a></td>
+      <td data-etiqueta="Para">{{ f.para }}</td>
+      <td data-etiqueta="Origen" data-movil="meta">{{ s.get_origen_display }}</td>
+      <td data-etiqueta="Estado" data-movil="estado"><span class="dm-documento-chips"><span class="dm-estado" data-tono="{{ f.tono }}">{{ s.get_estado_display }}</span>{% if s.urgencia == "urgente" %}<span class="dm-estado" data-tono="error">Urgente</span>{% endif %}</span></td>
+      <td data-etiqueta="Antigüedad" class="dm-cifra">{% if f.dias is not None %}{{ f.dias }} {{ f.dias|pluralize:"día,días" }}{% else %}—{% endif %}</td>
+    </tr>{% endwith %}{% endfor %}
+  </tbody>
+</table>
+{% include "djangom/ui/_paginacion.html" %}
+{% else %}
+<div class="dm-vacio">{% if hay_filtros %}<h2>Sin resultados</h2><p>Ninguna solicitud coincide con estos filtros.</p><a class="dm-btn" href="{% url 'compras:solicitudes' %}">Quitar filtros</a>
+{% else %}<h2>Sin solicitudes de compra</h2><p>Aparecerán aquí cuando falte material en una cotización o en una orden de trabajo, o cuando alguien las pida.</p>{% if puede_solicitar %}<a class="dm-btn" href="{% url 'compras:solicitud_nueva' %}">Pedir material</a>{% endif %}{% endif %}</div>
+{% endif %}
+</div>
+{% endblock %}

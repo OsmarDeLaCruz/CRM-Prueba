@@ -1,0 +1,58 @@
+{% extends plantilla_base %}{% load static djangom_iconos djangom_opciones %}
+{% comment %}Bandeja de cobranza (vistas.bandeja): los pedidos con saldo por cobrar, del que vence primero al último.
+Filtros por GET: búsqueda, vencimiento (vencidos o un tramo), vendedor, moneda y un periodo opcional de djangom.periodo
+sobre el día del pedido (mes, rango o atajo de calendario; nunca una ventana móvil). Con htmx, el form pide solo
+_bandeja.html.{% endcomment %}
+{% block title %}Cobranza{% endblock %}
+{% block cabeza %}{{ block.super }}
+<link rel="stylesheet" href="{% static 'djangom/pagos/pagos.css' %}">
+{% if periodo %}<link rel="stylesheet" href="{% static 'djangom/periodo/periodo.css' %}">
+<script src="{% static 'djangom/periodo/periodo.js' %}" defer></script>{% endif %}
+{% endblock %}
+{% block encabezado %}Cobranza{% endblock %}
+{% block acciones %}
+{% include "djangom/pagos/_nav.html" %}
+<a class="dm-btn" href="{% url 'djangom_pagos:exportar' %}{% if consulta %}?{{ consulta }}{% endif %}" data-descarga="Generando Excel…">Exportar a Excel</a>
+{% if puede_cobrar %}<a class="dm-btn dm-btn-primario" href="{% url 'djangom_pagos:cobrar' %}{% if cliente_filtrado %}?cliente={{ cliente_filtrado.pk }}{% endif %}">Registrar cobro</a>{% endif %}
+{% endblock %}
+{% block contenido %}
+<form class="dm-filtros" method="get" action="{% url 'djangom_pagos:bandeja' %}" role="search" aria-label="Filtrar la cobranza"
+      hx-get="{% url 'djangom_pagos:bandeja' %}" hx-target="#dm-pagos-resultados" hx-push-url="true">
+  <div class="dm-campo dm-pagos-buscar">
+    <label for="dm-pagos-q">Buscar</label>
+    <input id="dm-pagos-q" type="search" name="q" value="{{ filtros.q }}" placeholder="Pedido, cliente o RFC" autocomplete="off">
+  </div>
+  <div class="dm-campo">
+    <label for="dm-pagos-vencimiento">Vencimiento</label>
+    <select id="dm-pagos-vencimiento" name="vencimiento" data-autosubmit>
+      <option value="">Todos</option>
+      {% for clave, texto in vencimientos.items %}<option value="{{ clave }}"{% if filtros.vencimiento == clave %} selected{% endif %}>{{ texto }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="dm-campo">
+    <label for="dm-pagos-vendedor">Vendedor</label>
+    <select id="dm-pagos-vendedor" name="vendedor" data-autosubmit>
+      <option value="">Todos</option>
+      <option value="yo"{% if filtros.vendedor == "yo" %} selected{% endif %}>Mis clientes</option>
+      {% opciones_usuarios vendedores filtros.vendedor %}
+    </select>
+  </div>
+  <div class="dm-campo">
+    <label for="dm-pagos-moneda">Moneda</label>
+    <select id="dm-pagos-moneda" name="moneda" data-autosubmit>
+      {% for m in monedas %}<option value="{{ m }}"{% if filtros.moneda == m %} selected{% endif %}>{{ m }}</option>{% endfor %}
+    </select>
+  </div>
+  {% if cliente_filtrado %}<input type="hidden" name="cliente" value="{{ cliente_filtrado.pk }}">{% endif %}
+  {% if periodo %}
+  {% include "djangom/periodo/filtro.html" with etiqueta_periodo="Fecha del pedido" %}
+  <a class="dm-btn dm-btn-chico" href="?{{ sin_periodo }}">Quitar periodo</a>
+  {% else %}
+  <a class="dm-btn" href="?{{ con_periodo }}">{% icon "calendar-grid" tamano=16 %} Elegir periodo</a>
+  {% endif %}
+  <button class="dm-btn" type="submit">Filtrar</button>
+</form>
+{% if cliente_filtrado %}<p class="dm-aviso" data-tono="neutro">Solo de {{ cliente_filtrado.nombre }}. <a href="?{{ sin_cliente }}">Ver de todos</a></p>{% endif %}
+{% if aviso_periodo %}<p class="dm-aviso" data-tono="aviso" role="status">{{ aviso_periodo }}</p>{% endif %}
+<div id="dm-pagos-resultados">{% include "djangom/pagos/_bandeja.html" %}</div>
+{% endblock %}

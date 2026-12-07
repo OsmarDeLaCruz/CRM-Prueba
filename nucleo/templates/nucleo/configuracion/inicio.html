@@ -1,0 +1,19 @@
+{% extends plantilla_base %}{% load djangom_iconos djangom_permisos %}
+{% block title %}Configuración · COEBSA{% endblock %}
+{% block encabezado %}Configuración{% endblock %}
+{% block contenido %}
+{% include "nucleo/_migas.html" with actual="Configuración" %}
+<p class="co-tenue co-subtitulo">Razones sociales, parámetros, términos y condiciones, familias, embudo, comisiones y usuarios.</p>
+<ul class="co-accesos co-accesos-config">
+  {% if es_direccion %}<li><a class="dm-tarjeta co-acceso" href="{% url 'configuracion:razones' %}"><span class="co-acceso-icono" aria-hidden="true">{% icon "building" %}</span><span class="co-acceso-nombre">Razones sociales</span><span class="co-tenue">Datos fiscales, logo y prefijo de folios de cada empresa.</span></a></li>{% endif %}
+  <li><a class="dm-tarjeta co-acceso" href="{% url 'configuracion:parametros' %}"><span class="co-acceso-icono" aria-hidden="true">{% icon "config" %}</span><span class="co-acceso-nombre">Parámetros</span><span class="co-tenue">IVA, tipos de cambio, umbrales y vigencias.</span></a></li>
+  <li><a class="dm-tarjeta co-acceso" href="{% url 'configuracion:terminos' %}"><span class="co-acceso-icono" aria-hidden="true">{% icon "documento" %}</span><span class="co-acceso-nombre">Términos y condiciones</span><span class="co-tenue">Machotes que se copian a cada cotización.</span></a></li>
+  <li><a class="dm-tarjeta co-acceso" href="{% url 'configuracion:familias' %}"><span class="co-acceso-icono" aria-hidden="true">{% icon "gift" %}</span><span class="co-acceso-nombre">Familias de productos</span><span class="co-tenue">Sello, impulsor, motor… para productos y partidas.</span></a></li>
+  <li><a class="dm-tarjeta co-acceso" href="{% url 'configuracion:solicitudes_producto' %}"><span class="co-acceso-icono" aria-hidden="true">{% icon "gift" %}</span><span class="co-acceso-nombre">Solicitudes de producto{% if solicitudes_pendientes %} <span class="dm-vista-cuenta">{{ solicitudes_pendientes }}</span>{% endif %}</span><span class="co-tenue">Productos pedidos desde una cotización: Dirección los aprueba o los elimina.</span></a></li>
+  {% if puede_importar %}<li><a class="dm-tarjeta co-acceso" href="{% url 'catalogos:importar' %}"><span class="co-acceso-icono" aria-hidden="true">{% icon "archive" %}</span><span class="co-acceso-nombre">Importar datos</span><span class="co-tenue">Clientes, proveedores y productos desde Excel.</span></a></li>{% endif %}
+  {% url 'comercial:embudo' as url_embudo %}{% if url_embudo %}<li><a class="dm-tarjeta co-acceso" href="{{ url_embudo }}"><span class="co-acceso-icono" aria-hidden="true">{% icon "embudo" %}</span><span class="co-acceso-nombre">Embudo</span><span class="co-tenue">Etapas del CRM, resultados de seguimiento y próximas acciones.</span></a></li>{% endif %}
+  {% url 'finanzas:esquemas' as url_esquemas %}{% if url_esquemas and puede_esquemas %}<li><a class="dm-tarjeta co-acceso" href="{{ url_esquemas }}"><span class="co-acceso-icono" aria-hidden="true">{% icon "award" %}</span><span class="co-acceso-nombre">Esquemas de comisión</span><span class="co-tenue">Porcentajes y tabulador de comisiones por % de utilidad.</span></a></li>{% endif %}
+  {% if puede_usuarios %}<li><a class="dm-tarjeta co-acceso" href="{% url 'configuracion:usuarios' %}"><span class="co-acceso-icono" aria-hidden="true">{% icon "usuarios" %}</span><span class="co-acceso-nombre">Usuarios</span><span class="co-tenue">Alta de cuentas, roles y estado.</span></a></li>{% endif %}
+  {% url 'compras:autorizadores' as url_autorizadores %}{% if url_autorizadores %}<li><a class="dm-tarjeta co-acceso" href="{{ url_autorizadores }}"><span class="co-acceso-icono" aria-hidden="true">{% icon "award" %}</span><span class="co-acceso-nombre">Autorizadores de compras</span><span class="co-tenue">Quién completa la autorización de una orden y hasta qué monto.</span></a></li>{% endif %}
+</ul>
+{% endblock %}

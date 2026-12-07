@@ -1,0 +1,4 @@
+{% comment %}Pestañas del módulo (vistas_reglas.navegacion): solo las que el usuario puede abrir, con lo pendiente.{% endcomment %}
+{% if nav|length > 1 %}<nav class="dm-pestanas dm-autom-nav" aria-label="Secciones de automatizaciones">
+  {% for s in nav %}<a href="{{ s.url }}"{% if s.actual %} aria-current="page"{% endif %}>{{ s.titulo }}{% if s.cuenta %} <span class="dm-chip" data-tono="activo">{{ s.cuenta }}<span class="dm-autom-oculto"> pendientes</span></span>{% endif %}</a>{% endfor %}
+</nav>{% endif %}

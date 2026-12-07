@@ -1,0 +1,110 @@
+{% extends plantilla_base %}{% load static djangom_formato %}
+{% comment %}Kardex de un producto: existencias por almacén, lo apartado y los movimientos del periodo con el saldo corrido
+(en un almacén o en todos: sin almacén, un traspaso entra y sale y no mueve el total). Exportar a Excel.{% endcomment %}
+{% block title %}Kardex · {{ producto.codigo }}{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'djangom/inventario/inventario.css' %}">
+<link rel="stylesheet" href="{% static 'djangom/periodo/periodo.css' %}">
+<script src="{% static 'djangom/periodo/periodo.js' %}" defer></script>{% endblock %}
+{% block encabezado %}{{ producto.nombre }}{% endblock %}
+{% block acciones %}{% include "djangom/inventario/_nav.html" %}
+<a class="dm-btn" href="{% url 'djangom_catalogo:producto' producto.pk %}">Ficha del producto</a>{% endblock %}
+
+{% block contenido %}
+<p class="dm-inv-sub">
+  <span class="dm-inv-codigo">{{ producto.codigo }}</span>
+  <span>{{ producto.unidad_legible }}</span>
+  {% if producto.categoria %}<span>{{ producto.categoria.ruta }}</span>{% endif %}
+  {% if not producto.activo %}<span class="dm-chip" data-tono="neutro">Archivado</span>{% endif %}
+</p>
+
+<dl class="dm-inv-resumen">
+  <div><dt>Existencia</dt><dd>{{ total.existencia|cantidad }}</dd></div>
+  <div><dt>Apartado</dt><dd>{{ total.apartado|cantidad }}</dd></div>
+  <div><dt>Disponible</dt><dd>{{ total.disponible|cantidad }}</dd></div>
+  <div><dt>Valor</dt><dd>{{ total.valor|dinero }}</dd></div>
+</dl>
+
+{% if puede.editar %}<div class="dm-acciones dm-inv-tipos" aria-label="Registrar un movimiento">{% include "djangom/inventario/_tipos.html" with codigo=producto.codigo %}</div>{% endif %}
+
+<div class="dm-inv-columnas">
+  <section class="dm-tarjeta" aria-labelledby="inv-almacenes">
+    <h2 id="inv-almacenes">Por almacén</h2>
+    {% if existencias %}
+    <table class="dm-tabla">
+      <thead><tr><th scope="col">Almacén</th><th scope="col" class="dm-cifra">Existencia</th><th scope="col" class="dm-cifra">Disponible</th><th scope="col" class="dm-cifra">Costo promedio</th></tr></thead>
+      <tbody>
+        {% for e in existencias %}
+        <tr>
+          <td data-etiqueta="Almacén"><a href="?almacen={{ e.almacen.pk }}">{{ e.almacen }}</a></td>
+          <td data-etiqueta="Existencia" class="dm-cifra"><span{% if e.cantidad < 0 %} class="dm-inv-negativo"{% endif %}>{{ e.cantidad|cantidad }}</span></td>
+          <td data-etiqueta="Disponible" class="dm-cifra">{{ e.disponible|cantidad }}</td>
+          <td data-etiqueta="Costo promedio" class="dm-cifra">{{ e.costo_promedio|precio }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}<p class="dm-ayuda">Todavía no tiene movimientos.</p>{% endif %}
+  </section>
+
+  <section class="dm-tarjeta" aria-labelledby="inv-apartado">
+    <h2 id="inv-apartado">Apartado</h2>
+    {% if reservas %}
+    <table class="dm-tabla">
+      <thead><tr><th scope="col">Documento</th><th scope="col">Almacén</th><th scope="col" class="dm-cifra">Cantidad</th></tr></thead>
+      <tbody>
+        {% for r in reservas %}
+        <tr><td data-etiqueta="Documento">{{ r.referencia_texto|default:"—" }}</td><td data-etiqueta="Almacén">{{ r.almacen }}</td><td data-etiqueta="Cantidad" class="dm-cifra">{{ r.cantidad|cantidad }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}<p class="dm-ayuda">Nada apartado para pedidos.</p>{% endif %}
+  </section>
+</div>
+
+<section class="dm-tarjeta" aria-labelledby="inv-kardex">
+  <h2 id="inv-kardex">Movimientos</h2>
+  <form class="dm-filtros" method="get" aria-label="Filtrar el kardex">
+    <div class="dm-campo"><label for="{{ filtro.almacen.id_for_label }}">{{ filtro.almacen.label }}</label>{{ filtro.almacen }}</div>
+    {% include "djangom/periodo/filtro.html" with etiqueta_periodo="Fecha" %}
+    <button class="dm-btn" type="submit">Filtrar</button>
+  </form>
+  {% if periodo.aviso %}<p class="dm-aviso" data-tono="aviso">{{ periodo.aviso }}</p>{% endif %}
+
+  <table class="dm-tabla">
+    <caption>{{ periodo.etiqueta }} · {% if almacen %}{{ almacen }}{% else %}todos los almacenes{% endif %}</caption>
+    <thead>
+      <tr><th scope="col">Fecha</th><th scope="col">Folio</th><th scope="col">Almacén</th><th scope="col">Documento o motivo</th>
+        <th scope="col" class="dm-cifra">Entra</th><th scope="col" class="dm-cifra">Sale</th><th scope="col" class="dm-cifra">Saldo</th>
+        <th scope="col" class="dm-cifra">Costo unitario</th></tr>
+    </thead>
+    <tbody>
+      {% if pagina.number > 1 %}<tr class="dm-inv-saldo"><th scope="row" colspan="6" data-etiqueta="">Saldo anterior</th>
+        <td data-etiqueta="Saldo anterior" class="dm-cifra">{{ inicial|cantidad }}</td><td data-etiqueta=""></td></tr>
+      {% else %}<tr class="dm-inv-saldo"><th scope="row" colspan="6" data-etiqueta="">Saldo inicial</th>
+        <td data-etiqueta="Saldo inicial" class="dm-cifra">{{ inicial|cantidad }}</td><td data-etiqueta=""></td></tr>{% endif %}
+      {% for m in renglones %}
+      <tr data-href="{% url 'djangom_inventario:movimiento' m.pk %}"{% if m.revertido %} data-revertido{% endif %}>
+        <td data-etiqueta="Fecha">{{ m.fecha|fecha_hora }}</td>
+        <td data-etiqueta="Folio"><span><a class="dm-inv-folio" href="{% url 'djangom_inventario:movimiento' m.pk %}">{{ m.folio }}</a>
+          <span class="dm-inv-nombre">{{ m.get_tipo_display }}{% if m.es_reverso %} · reverso de {{ m.revierte.folio }}{% endif %}</span>{% if m.revertido %} <span class="dm-chip" data-tono="neutro">Revertido</span>{% endif %}</span></td>
+        <td data-etiqueta="Almacén">{{ m.lugar }}</td>
+        <td data-etiqueta="Documento o motivo">{{ m.detalle|default:"—" }}</td>
+        <td data-etiqueta="Entra" class="dm-cifra">{% if m.entra %}{{ m.entra|cantidad }}{% endif %}</td>
+        <td data-etiqueta="Sale" class="dm-cifra">{% if m.sale %}{{ m.sale|cantidad }}{% endif %}</td>
+        <td data-etiqueta="Saldo" class="dm-cifra"><span{% if m.saldo < 0 %} class="dm-inv-negativo"{% endif %}>{{ m.saldo|cantidad }}</span></td>
+        <td data-etiqueta="Costo unitario" class="dm-cifra">{{ m.costo_unitario|precio }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="8"><span class="dm-ayuda">Sin movimientos en este periodo.</span></td></tr>
+      {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr class="dm-inv-saldo"><th scope="row" colspan="6" data-etiqueta="">Saldo final</th><td data-etiqueta="Saldo final" class="dm-cifra">{{ final|cantidad }}</td><td data-etiqueta=""></td></tr>
+    </tfoot>
+  </table>
+  {% include "djangom/catalogo/_paginacion.html" %}
+  <div class="dm-acciones dm-inv-pie">
+    <a class="dm-btn dm-btn-chico" href="?{% if query %}{{ query }}&amp;{% endif %}exportar=xlsx" data-descarga="Generando Excel…">Exportar a Excel</a>
+  </div>
+</section>
+{% endblock %}

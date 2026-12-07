@@ -1,0 +1,55 @@
+{% extends plantilla_base %}{% load static %}
+{% comment %}Alta de WhatsApp de referencia (vistas.pantalla): el botón y el estado de cada paso. Ver alta.py.{% endcomment %}
+{% block title %}Alta de WhatsApp{% endblock %}
+{% block cabeza %}{{ block.super }}{% if not faltan %}<script src="{% static 'djangom/meta/alta.js' %}" defer></script>{% endif %}{% endblock %}
+{% block encabezado %}Alta de WhatsApp{% endblock %}
+{% block contenido %}
+{% if faltan %}
+<div class="dm-aviso" role="alert"><strong>Falta configurar el alta.</strong><ul>{% for f in faltan %}<li>{{ f }}</li>{% endfor %}</ul></div>
+{% else %}
+<section class="dm-tarjeta" data-meta-alta data-app="{{ app_id }}" data-config="{{ config_id }}" data-version="{{ version }}" data-sdk="{{ sdk }}">
+  <form autocomplete="off" class="dm-form" method="post" action="{% url 'djangom_meta:alta_recibir' %}">
+    {% csrf_token %}
+    <input type="hidden" name="estado" value="{{ estado }}">
+    <input type="hidden" name="code"><input type="hidden" name="waba_id"><input type="hidden" name="phone_number_id">
+    <input type="hidden" name="business_id"><input type="hidden" name="evento">
+    <div class="dm-campo">
+      <label for="dm-meta-pin">PIN de dos pasos del número</label>
+      <input id="dm-meta-pin" type="password" name="pin" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off">
+      <p class="dm-ayuda">Solo si el número ya tiene uno. Si lo dejas vacío, se genera y se guarda cifrado hasta registrarlo.</p>
+    </div>
+    <div class="dm-acciones"><button class="dm-btn dm-btn-primario" type="button" data-meta-alta-boton disabled>Conectar WhatsApp</button></div>
+    <p class="dm-ayuda" role="status" data-meta-alta-aviso>Cargando el SDK de Facebook…</p>
+  </form>
+</section>
+{% endif %}
+{% if altas %}
+<table class="dm-tabla">
+  <caption>{{ altas|length }} alta{{ altas|length|pluralize }}</caption>
+  <thead><tr><th scope="col">Número</th><th scope="col">Pasos</th><th scope="col">Acción</th></tr></thead>
+  <tbody>
+  {% for a in altas %}
+  <tr>
+    <td data-etiqueta="Número"><span>{{ a.nombre|default:a.phone_number_id }}</span></td>
+    <td data-etiqueta="Pasos">
+      <div>
+        <ul>{% for p in a.pasos %}<li>{{ p.nombre }}: <span class="dm-chip" data-tono="{% if p.estado == 'hecho' %}bien{% elif p.estado == 'fallo' %}error{% else %}neutro{% endif %}">{{ p.estado }}</span></li>{% endfor %}</ul>
+        {% if a.error %}<p class="dm-ayuda" role="alert">{{ a.error }}</p>{% endif %}
+      </div>
+    </td>
+    <td>
+      {% if a.paso != 'completa' %}<div class="dm-acciones">
+      {% if a.paso != 'canje' %}<form autocomplete="off" class="dm-form" method="post" action="{% url 'djangom_meta:alta_reanudar' a.id %}">{% csrf_token %}
+        {% if a.paso == 'registrar' %}<div class="dm-campo"><label for="dm-meta-pin-{{ a.id }}">PIN, si el número ya tiene</label><input id="dm-meta-pin-{{ a.id }}" type="password" name="pin" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off"></div>{% endif %}
+        <button class="dm-btn dm-btn-chico" type="submit">Reanudar</button></form>{% endif %}
+      <form method="post" action="{% url 'djangom_meta:alta_descartar' a.id %}">{% csrf_token %}<button class="dm-btn dm-btn-chico dm-btn-peligro" type="submit" aria-label="Descartar el alta de {{ a.phone_number_id }}">Descartar</button></form>
+      </div>{% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="dm-vacio">Todavía no hay altas.</p>
+{% endif %}
+{% endblock %}

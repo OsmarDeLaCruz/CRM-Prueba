@@ -1,0 +1,12 @@
+
+# Memorias del agente: locales, no se publican
+.agents/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+db.sqlite3
+dist/
+.ruff_cache/
+.claude/worktrees/

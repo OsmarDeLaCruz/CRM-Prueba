@@ -1,0 +1,7 @@
+{% comment %}Botones para registrar un movimiento manual; con `codigo` el formulario llega con el producto puesto.
+En el orden de Tipo.choices, el mismo de las pestañas del formulario.{% endcomment %}{% with p=codigo|urlencode %}
+<a class="dm-btn dm-btn-chico" href="{% url 'djangom_inventario:movimiento_nuevo' 'entrada' %}{% if p %}?producto={{ p }}{% endif %}">Entrada</a>
+<a class="dm-btn dm-btn-chico" href="{% url 'djangom_inventario:movimiento_nuevo' 'salida' %}{% if p %}?producto={{ p }}{% endif %}">Salida</a>
+<a class="dm-btn dm-btn-chico" href="{% url 'djangom_inventario:movimiento_nuevo' 'ajuste' %}{% if p %}?producto={{ p }}{% endif %}">Ajuste</a>
+<a class="dm-btn dm-btn-chico" href="{% url 'djangom_inventario:movimiento_nuevo' 'traspaso' %}{% if p %}?producto={{ p }}{% endif %}">Traspaso</a>
+{% endwith %}

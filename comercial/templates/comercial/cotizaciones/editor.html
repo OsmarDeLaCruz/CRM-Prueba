@@ -1,0 +1,132 @@
+{% extends plantilla_base %}{% load static nucleo_estaticos %}
+{% comment %}Editor de la cotización (vistas_cotizaciones_editor): encabezado, partidas y términos en una sola página.
+djangom/documentos/captura.js agrega, quita y mueve renglones, autocompleta productos y pide el recálculo al servidor;
+cotizaciones.js filtra los contactos por cliente, copia el machote de términos y mantiene `lista` («moneda|tipo de
+cambio») para que la búsqueda dé el precio en la moneda de la cotización. autoguardado.js guarda el borrador cada
+minuto (`data-co-autoguardado`, en segundos). Sin JS se captura igual.{% endcomment %}
+{% block title %}{{ titulo }} · COEBSA{% endblock %}
+{% block cabeza %}{{ block.super }}<script src="{% static_v 'comercial/al_volver.js' %}" defer></script>
+<link rel="stylesheet" href="{% static 'djangom/documentos/documentos.css' %}">
+<link rel="stylesheet" href="{% static_v 'comercial/cotizaciones.css' %}">
+<script src="{% static 'djangom/documentos/captura.js' %}" defer></script>
+<script src="{% static_v 'comercial/lista_visible.js' %}" defer></script>
+<script src="{% static_v 'comercial/conversion_moneda.js' %}" defer></script>
+<script src="{% static_v 'comercial/cotizaciones.js' %}" defer></script>
+<script src="{% static_v 'comercial/autoguardado.js' %}" defer></script>
+{% if form_rapido %}<script src="{% static_v 'comercial/cliente_rapido.js' %}" defer></script>{% endif %}
+{% if url_solicitar_producto %}<script src="{% static_v 'comercial/producto_solicitado.js' %}" defer></script>{% endif %}
+{% endblock %}
+{% block encabezado %}{{ titulo }}{% endblock %}
+{% block contenido %}
+{% if cot %}{% url 'comercial:cotizacion_detalle' cot.pk as volver %}{% else %}{% url 'comercial:cotizaciones' as volver %}{% endif %}
+<form class="dm-documento-captura co-cot-editor" method="post" autocomplete="off" enctype="multipart/form-data" novalidate data-dm-documento-captura data-co-cotizacion data-co-autoguardado="60"
+      data-calcular="{{ url_calcular }}" data-buscar="{{ url_buscar }}" data-co-url-producto="{{ url_producto }}" data-co-tcs="{{ tipos_cambio }}">
+  {% csrf_token %}
+  <datalist id="co-marcas">{% for m in marcas %}<option value="{{ m }}">{% endfor %}</datalist>
+  {{ form.oportunidad }}
+  {% if cot %}<input type="hidden" name="cotizacion" value="{{ cot.pk }}">{% endif %}
+  <input type="hidden" name="ir_acoplamiento" value="" data-co-ir-acoplamiento>
+  <input type="hidden" name="lista" value="{{ form.moneda.value|default:'MXN' }}|{{ form.tipo_cambio.value|default:'' }}" data-co-lista>
+  {% if form.errors or formset.total_error_count %}
+  <div class="dm-aviso" data-tono="error" role="alert" tabindex="-1" data-dm-resumen-errores>
+    <p><strong>Revisa lo marcado.</strong></p>
+    {% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}
+    {% for e in formset.non_form_errors %}<p>{{ e }}</p>{% endfor %}
+    <ul>
+      {% for campo in form.visible_fields %}{% if campo.errors %}<li><a href="#{{ campo.auto_id }}">{{ campo.label }}: {{ campo.errors.0 }}</a></li>{% endif %}{% endfor %}
+      {% for f in formset.forms %}{% if f.errors %}<li><a href="#{{ f.buscar.auto_id }}">Partida {{ forloop.counter }}: {% for c, errores in f.errors.items %}{{ errores.0 }}{% if not forloop.last %} {% endif %}{% endfor %}</a></li>{% endif %}{% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+
+  <section class="dm-tarjeta" aria-labelledby="co-cot-e-cliente">
+    <h2 id="co-cot-e-cliente">Cliente</h2>
+    <div class="dm-form">
+      {% include "djangom/ui/_campo.html" with campo=form.cliente %}
+      {% if form_rapido %}<div class="dm-campo co-cliente-nuevo"><button class="dm-btn" type="button" data-dm-abrir="co-dialogo-cliente">Agregar cliente nuevo…</button></div>{% endif %}
+      <div class="dm-campo" data-dm-campo>
+        <label for="{{ form.persona.auto_id }}">Contacto</label>
+        <select name="{{ form.persona.html_name }}" id="{{ form.persona.auto_id }}" data-co-persona>
+          <option value="">Sin contacto</option>
+          {% for p in personas %}<option value="{{ p.pk }}" data-cliente="{{ p.contacto_id }}"{% if form.persona.value|stringformat:"s" == p.pk|stringformat:"s" %} selected{% endif %}>{{ p.nombre }}{% if p.puesto %} · {{ p.puesto }}{% endif %}</option>{% endfor %}
+        </select>
+        {% if form.persona.errors %}<ul class="dm-errores">{% for e in form.persona.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+      </div>
+      <div class="dm-campo" data-dm-campo>
+        <label for="{{ form.levantamiento.auto_id }}">Levantamiento</label>
+        <select name="{{ form.levantamiento.html_name }}" id="{{ form.levantamiento.auto_id }}" data-co-levantamiento>
+          <option value="">Sin levantamiento</option>
+          {% for l in levantamientos %}<option value="{{ l.pk }}" data-cliente="{{ l.cliente_id }}" data-persona="{{ l.persona_id|default:'' }}"{% if form.levantamiento.value|stringformat:"s" == l.pk|stringformat:"s" %} selected{% endif %}>{{ l.folio }} · {{ l.fecha|date:"d/m/Y" }}{% if l.aplicacion %} · {{ l.aplicacion|truncatechars:40 }}{% endif %} · {{ l.get_estado_display }}</option>{% endfor %}
+        </select>
+        <p class="dm-ayuda">Liga la cotización a un levantamiento del cliente: sus datos técnicos llegan a la ficha de cada equipo.</p>
+        {% if form.levantamiento.errors %}<ul class="dm-errores">{% for e in form.levantamiento.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+      </div>
+      {% include "djangom/ui/_campo.html" with campo=form.atencion_a %}
+      {% include "djangom/ui/_campo.html" with campo=form.vendedor %}
+    </div>
+  </section>
+
+  <section class="dm-tarjeta" aria-labelledby="co-cot-e-condiciones">
+    <h2 id="co-cot-e-condiciones">Condiciones</h2>
+    <div class="dm-form">
+      {% include "djangom/ui/_campo.html" with campo=form.razon_social %}
+      {% include "djangom/ui/_campo.html" with campo=form.fecha %}
+      {% include "djangom/ui/_campo.html" with campo=form.vigencia_dias %}
+      {% include "djangom/ui/_campo.html" with campo=form.moneda %}
+      {% include "djangom/ui/_campo.html" with campo=form.tipo_cambio %}
+      {% include "djangom/ui/_campo.html" with campo=form.descuento_porcentaje %}
+      {% include "djangom/ui/_campo.html" with campo=form.aplica_iva %}
+      {% include "djangom/ui/_campo.html" with campo=form.tasa_iva %}
+      {% include "djangom/ui/_campo.html" with campo=form.condiciones_pago %}
+      {% include "djangom/ui/_campo.html" with campo=form.tiempo_entrega %}
+      {% include "djangom/ui/_campo.html" with campo=form.lugar_entrega %}
+      {% include "djangom/ui/_campo.html" with campo=form.etiquetas %}
+    </div>
+  </section>
+
+  <section class="dm-tarjeta" aria-labelledby="co-cot-e-partidas">
+    <h2 id="co-cot-e-partidas">Partidas</h2>
+    {{ formset.management_form }}
+    <div class="dm-documento-renglones co-cot-renglones" data-dm-documento-renglones>
+      <div class="dm-documento-renglon co-cot-renglon dm-documento-renglon-cabeza" aria-hidden="true">
+        <span></span><span>Producto</span><span>Descripción</span><span class="dm-cifra">Cantidad</span><span class="dm-cifra">Precio unitario</span><span class="dm-cifra">Importe</span><span></span>
+      </div>
+      {% for f, vista in filas %}{% include "comercial/cotizaciones/_partida.html" %}{% endfor %}
+    </div>
+    <template data-dm-documento-vacia>{% with f=formset.empty_form vista=None %}{% include "comercial/cotizaciones/_partida.html" %}{% endwith %}</template>
+    <div class="dm-documento-pie-partidas">
+      <button class="dm-btn dm-btn-chico" type="button" data-dm-documento-agregar hidden>Agregar partida</button>
+      <button class="dm-btn dm-btn-chico" type="button" data-co-agregar-acoplamiento title="Suma una partida de tipo equipo con su propio acoplamiento" hidden>Agregar acoplamiento independiente</button>
+      <noscript><p class="dm-ayuda">Sin JavaScript: escribe el código exacto del producto, o deja «Producto» vacío y escribe la descripción. Guarda para ver los totales.</p></noscript>
+      <div id="dm-documento-totales" class="dm-documento-totales-caja" aria-live="polite">{{ previa.totales }}</div>
+    </div>
+    <p class="dm-ayuda">Deja «Producto» vacío para una partida libre. El acoplamiento (piezas y costo interno, que no se imprimen) de una partida se captura con el botón «Acoplamiento» de su renglón: guarda la cotización y abre sus piezas. «Agregar acoplamiento independiente» suma una partida nueva de tipo equipo, con su propio acoplamiento.</p>
+  </section>
+
+  <section class="dm-tarjeta" aria-labelledby="co-cot-e-terminos">
+    <h2 id="co-cot-e-terminos">Términos y notas</h2>
+    <div class="dm-form">
+      <div class="dm-campo" data-dm-campo>
+        <label for="{{ form.terminos.auto_id }}">Machote de términos</label>
+        <select name="{{ form.terminos.html_name }}" id="{{ form.terminos.auto_id }}" data-co-machote>
+          <option value="">Sin machote</option>
+          {% for m in machotes %}<option value="{{ m.pk }}" data-texto="{{ m.texto }}" data-razon="{{ m.razon_social_id|default:'' }}" data-nombre="{{ m.nombre }}"{% if m.por_defecto %} data-defecto{% endif %}{% if form.terminos.value|stringformat:"s" == m.pk|stringformat:"s" %} selected{% endif %}>{{ m.nombre }} · {{ m.razon_social.nombre_corto|default:"Todas" }}</option>{% endfor %}
+        </select>
+        <p class="dm-ayuda" data-co-machote-vista role="status"></p>
+        {% if form.terminos.errors %}<ul class="dm-errores">{% for e in form.terminos.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+      </div>
+      {% include "djangom/ui/_campo.html" with campo=form.terminos_texto ancho="completo" %}
+      {% include "djangom/ui/_campo.html" with campo=form.notas ancho="completo" %}
+      {% include "djangom/ui/_campo.html" with campo=form.notas_internas ancho="completo" %}
+    </div>
+  </section>
+
+  <div class="dm-acciones dm-documento-guardar">
+    <button class="dm-btn dm-btn-primario" type="submit">Guardar cotización</button>
+    <a class="dm-btn" href="{{ volver }}">Cancelar</a>
+  </div>
+  <p class="dm-ayuda co-autoguardado" data-co-autoguardado-estado role="status">El borrador se guarda solo cada minuto, con cliente y al menos una partida.</p>
+</form>
+{% include "comercial/_cliente_rapido.html" with destino="cliente" %}
+{% include "comercial/_producto_solicitado.html" %}
+{% endblock %}

@@ -1,0 +1,44 @@
+{% extends plantilla_base %}{% load static %}
+{% comment %}Lista de conversaciones de referencia (vistas.lista). Filtros por GET; el periodo es opcional.{% endcomment %}
+{% block title %}Bandeja{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'djangom/bandeja/bandeja.css' %}">
+<link rel="stylesheet" href="{% static 'djangom/periodo/periodo.css' %}">
+<script src="{% static 'djangom/periodo/periodo.js' %}" defer></script>
+<script src="{% static 'djangom/bandeja/bandeja.js' %}" defer></script>{% endblock %}
+{% block encabezado %}Bandeja{% endblock %}
+{% block contenido %}
+<div data-bandeja-cambios="{{ url_cambios }}" data-bandeja-sse="{{ url_sse }}" data-bandeja-cursor="{{ cursor }}" data-bandeja-sondeo="{{ sondeo }}" hidden></div>
+<form class="dm-filtros" method="get" role="search" aria-label="Filtrar conversaciones">
+  <div class="dm-campo">
+    <label for="dm-bandeja-q">Buscar</label>
+    <input id="dm-bandeja-q" type="search" name="q" value="{{ filtros.q }}" placeholder="Persona o mensaje" autocomplete="off">
+  </div>
+  <div class="dm-campo">
+    <label for="dm-bandeja-bandeja">Bandeja</label>
+    <select id="dm-bandeja-bandeja" name="bandeja">
+      <option value="">Todas</option>
+      {% for b in bandejas %}<option value="{{ b.pk }}"{% if filtros.bandeja == b.pk %} selected{% endif %}>{{ b.nombre }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="dm-campo">
+    <label for="dm-bandeja-estado">Estado</label>
+    <select id="dm-bandeja-estado" name="estado">
+      <option value="">Todos</option>
+      {% for clave, nombre in estados %}<option value="{{ clave }}"{% if filtros.estado == clave %} selected{% endif %}>{{ nombre }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="dm-campo">
+    <label for="dm-bandeja-asignado">Atiende</label>
+    <select id="dm-bandeja-asignado" name="asignado">
+      <option value="">Cualquiera</option>
+      <option value="yo"{% if filtros.asignado == "yo" %} selected{% endif %}>Yo</option>
+      <option value="nadie"{% if filtros.asignado == "nadie" %} selected{% endif %}>Sin asignar</option>
+    </select>
+  </div>
+  {% if periodo %}{% include "djangom/periodo/filtro.html" with etiqueta_periodo="Actividad" %}{% endif %}
+  <button class="dm-btn" type="submit">Filtrar</button>
+  {% if not periodo %}<a class="dm-btn" href="?{% if consulta %}{{ consulta }}&amp;{% endif %}periodo=este_mes">Elegir periodo</a>{% endif %}
+  {% if filtros.aviso %}<span role="status">{{ filtros.aviso }}</span>{% endif %}
+</form>
+<div data-bandeja-region>{% include "djangom/bandeja/_filas.html" %}</div>
+{% endblock %}

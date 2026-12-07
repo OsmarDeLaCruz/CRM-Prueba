@@ -1,0 +1,58 @@
+{% load djangom_formato %}<!DOCTYPE html>
+{% comment %}PDF del estado de cuenta de un contacto (recibos.html_cuenta; `e` es saldos.EstadoDeCuenta). Neutro: tokens
+--dm-* de pdf.css, sin recursos de red. Saldo inicial, cargos, abonos y saldo corrido ya vienen calculados.{% endcomment %}
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Estado de cuenta {{ e.contacto.nombre }}</title>
+<style>{{ css }}</style>
+</head>
+<body class="dm-doc">
+<header class="dm-doc-cabeza">
+  {% include "djangom/documentos/_emisor_pdf.html" %}
+  <div class="dm-doc-folio">
+    <p class="dm-doc-tipo">Estado de cuenta</p>
+    <p class="dm-doc-numero">{{ e.desde|fecha_corta }} – {{ e.hasta|fecha_corta }}</p>
+    <dl>
+      <dt>Cuenta</dt><dd>{% if es_cobro %}Por cobrar{% else %}Por pagar{% endif %}</dd>
+      <dt>Moneda</dt><dd>{{ e.moneda }}</dd>
+    </dl>
+  </div>
+</header>
+
+<section class="dm-doc-partes">
+  {% include "djangom/pagos/_contacto_pdf.html" with contacto=e.contacto %}
+  <div class="dm-doc-caja">
+    <p class="dm-doc-titulo">Saldo al {{ e.hasta|fecha_corta }}</p>
+    <p class="dm-doc-cifra">{{ e.saldo_final|dinero:e.moneda }}</p>
+    <p class="dm-doc-tenue">{% if e.saldo_final < 0 %}A favor {% if es_cobro %}del cliente{% else %}nuestro{% endif %}{% elif e.saldo_final > 0 %}{% if es_cobro %}Por cobrar{% else %}Por pagar{% endif %}{% else %}Sin saldo{% endif %}</p>
+  </div>
+</section>
+
+<table class="dm-doc-tabla">
+  <thead><tr><th>Fecha</th><th>Concepto</th><th>Documento</th><th>Recibo</th><th class="dm-doc-num">Cargo</th><th class="dm-doc-num">Abono</th><th class="dm-doc-num">Saldo</th></tr></thead>
+  <tbody>
+    <tr class="dm-doc-inicial"><td class="dm-doc-entero">{{ e.desde|fecha_corta }}</td><td colspan="5">Saldo inicial</td><td class="dm-doc-num">{{ e.saldo_inicial|dinero:e.moneda }}</td></tr>
+  {% for m in e.movimientos %}
+    <tr>
+      <td class="dm-doc-entero">{{ m.fecha|fecha_corta }}</td>
+      <td>{{ m.concepto }}</td>
+      <td class="dm-doc-entero">{{ m.documento }}</td>
+      <td class="dm-doc-entero">{% if m.pago %}{{ m.pago.folio }}{% endif %}</td>
+      <td class="dm-doc-num">{% if m.cargo %}{{ m.cargo|dinero:e.moneda }}{% endif %}</td>
+      <td class="dm-doc-num">{% if m.abono %}{{ m.abono|dinero:e.moneda }}{% endif %}</td>
+      <td class="dm-doc-num">{{ m.saldo|dinero:e.moneda }}</td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="7" class="dm-doc-tenue">Sin movimientos en el periodo.</td></tr>
+  {% endfor %}
+  </tbody>
+  <tfoot>
+    <tr><td colspan="4">Totales del periodo</td><td class="dm-doc-num">{{ e.cargos|dinero:e.moneda }}</td><td class="dm-doc-num">{{ e.abonos|dinero:e.moneda }}</td><td class="dm-doc-num">{{ e.saldo_final|dinero:e.moneda }}</td></tr>
+  </tfoot>
+</table>
+
+{% if emisor.leyenda %}<p class="dm-doc-leyenda">{{ emisor.leyenda }}</p>{% endif %}
+<p class="dm-doc-pie">Este documento no es un comprobante fiscal. Generado el {{ generado|fecha_hora }}.</p>
+</body>
+</html>

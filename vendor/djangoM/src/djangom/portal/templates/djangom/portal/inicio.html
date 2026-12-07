@@ -1,0 +1,7 @@
+{% extends plantilla_base %}
+{% block title %}Inicio{% endblock %}
+{% block encabezado %}Hola{% if cuenta.nombre %}, {{ cuenta.nombre }}{% endif %}{% endblock %}
+{% block contenido %}
+{% for s in secciones %}<p><a class="dm-tarjeta" href="{{ s.url }}">{{ s.nombre }}</a></p>
+{% empty %}<p class="dm-vacio">Todavía no hay nada que mostrar aquí.</p>{% endfor %}
+{% endblock %}

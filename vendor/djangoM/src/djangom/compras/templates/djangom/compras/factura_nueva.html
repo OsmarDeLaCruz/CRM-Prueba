@@ -1,0 +1,63 @@
+{% extends plantilla_base %}{% load static %}
+{% comment %}Alta de la factura del proveedor (vistas_facturas.nueva). Con el XML del CFDI basta: el servidor lo lee, busca
+al proveedor por el RFC del emisor, rechaza un UUID repetido o un CFDI que no es para la empresa y compara el total
+contra lo recibido de las órdenes elegidas (la diferencia es aviso, no error). Sin XML se capturan los datos.{% endcomment %}
+{% block title %}Registrar factura de proveedor{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'djangom/documentos/documentos.css' %}">{% endblock %}
+{% block encabezado %}Registrar factura de proveedor{% endblock %}
+{% block contenido %}
+<form autocomplete="off" class="dm-documento-captura" method="post" enctype="multipart/form-data" novalidate>
+  {% csrf_token %}
+  {% if form.errors %}
+  <div class="dm-aviso" data-tono="error" role="alert" tabindex="-1" data-dm-resumen-errores>
+    <p><strong>Revisa lo marcado.</strong></p>
+    {% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}
+    <ul>{% for campo in form.visible_fields %}{% if campo.errors %}<li><a href="#{{ campo.auto_id }}">{{ campo.label }}: {{ campo.errors.0 }}</a></li>{% endif %}{% endfor %}</ul>
+  </div>
+  {% endif %}
+  <section class="dm-tarjeta" aria-labelledby="dm-compras-f-archivos">
+    <h2 id="dm-compras-f-archivos">Archivos de la factura</h2>
+    <div class="dm-form">
+      {% include "djangom/ui/_campo.html" with campo=form.xml %}
+      {% include "djangom/ui/_campo.html" with campo=form.pdf %}
+      {% include "djangom/ui/_campo.html" with campo=form.proveedor %}
+    </div>
+  </section>
+  <section class="dm-tarjeta" aria-labelledby="dm-compras-f-ordenes">
+    <h2 id="dm-compras-f-ordenes">Órdenes que factura</h2>
+    {% if form.ordenes.field.queryset.exists %}
+    {% include "djangom/ui/_campo.html" with campo=form.ordenes %}
+    {% else %}<p class="dm-documento-tenue">No hay órdenes enviadas o recibidas que puedas ver.</p>{% endif %}
+  </section>
+  <details class="dm-tarjeta dm-documento-plegable"{% if not form.xml.value and form.is_bound %} open{% endif %}>
+    <summary><h2>Captura sin XML</h2></summary>
+    <p class="dm-ayuda">Solo si no tienes el XML: con él, estos datos salen del CFDI.</p>
+    <div class="dm-form">
+      {% include "djangom/ui/_campo.html" with campo=form.serie %}
+      {% include "djangom/ui/_campo.html" with campo=form.folio %}
+      {% include "djangom/ui/_campo.html" with campo=form.uuid %}
+      {% include "djangom/ui/_campo.html" with campo=form.fecha %}
+      {% include "djangom/ui/_campo.html" with campo=form.moneda %}
+      {% include "djangom/ui/_campo.html" with campo=form.tipo_cambio %}
+      {% include "djangom/ui/_campo.html" with campo=form.subtotal %}
+      {% include "djangom/ui/_campo.html" with campo=form.descuento %}
+      {% include "djangom/ui/_campo.html" with campo=form.traslados %}
+      {% include "djangom/ui/_campo.html" with campo=form.retenciones %}
+      {% include "djangom/ui/_campo.html" with campo=form.total %}
+      {% include "djangom/ui/_campo.html" with campo=form.metodo_pago %}
+      {% include "djangom/ui/_campo.html" with campo=form.forma_pago %}
+    </div>
+  </details>
+  <section class="dm-tarjeta" aria-labelledby="dm-compras-f-pago">
+    <h2 id="dm-compras-f-pago">Pago</h2>
+    <div class="dm-form">
+      {% include "djangom/ui/_campo.html" with campo=form.vencimiento %}
+      {% include "djangom/ui/_campo.html" with campo=form.notas %}
+    </div>
+  </section>
+  <div class="dm-acciones dm-documento-guardar">
+    <button class="dm-btn dm-btn-primario" type="submit">Registrar factura</button>
+    <a class="dm-btn" href="{% url 'djangom_compras:facturas' %}">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

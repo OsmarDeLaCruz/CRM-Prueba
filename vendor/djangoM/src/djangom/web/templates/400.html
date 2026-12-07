@@ -1,0 +1,7 @@
+{% extends "500.html" %}
+{% comment %}Petición que Django no acepta (un Host que no es el del sitio, datos mal formados): sin esta página salía
+«Bad Request (400)» en inglés. Se pinta igual que la 500, sin contexto ni base.{% endcomment %}
+{% block titulo %}No se pudo abrir{% endblock %}
+{% block encabezado %}No se pudo abrir{% endblock %}
+{% block lead %}No pudimos abrir esa dirección.{% endblock %}
+{% block texto %}Llegó incompleta o con un dato que no es válido. Entra desde el inicio y vuelve a intentarlo.{% endblock %}

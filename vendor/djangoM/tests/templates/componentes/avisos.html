@@ -1,0 +1,51 @@
+{% extends "componentes/_base.html" %}
+{% comment %}Catálogo: avisos (tests/componentes/avisos.py, docs/componentes/avisos.md). Los de las secciones «tonos»,
+«acción» y «largo» van en la página para verlos quietos; los de verdad los crea djangomUi.avisar en la región viva
+(body > .dm-toasts, abajo a la derecha). data-caso es solo para las pruebas.{% endcomment %}
+
+{% block muestra %}
+<section class="cat-estado" data-estado="tonos">
+  <h2>Tonos: bien, aviso, error e info</h2>
+  <p>El tono lo dice el punto de color. Éxito e info se van solos; aviso y error se quedan hasta la ×.</p>
+  <div class="dm-toast" data-tono="bien"><span class="dm-toast-texto">Se guardó el registro.</span><button type="button" class="dm-toast-x" aria-label="Cerrar aviso">×</button></div>
+  <div class="dm-toast" data-tono="aviso"><span class="dm-toast-texto">Faltan datos de contacto.</span><button type="button" class="dm-toast-x" aria-label="Cerrar aviso">×</button></div>
+  <div class="dm-toast" data-tono="error"><span class="dm-toast-texto">No se pudo enviar el correo.</span><button type="button" class="dm-toast-x" aria-label="Cerrar aviso">×</button></div>
+  <div class="dm-toast" data-tono="info"><span class="dm-toast-texto">Hay una versión nueva.</span><button type="button" class="dm-toast-x" aria-label="Cerrar aviso">×</button></div>
+</section>
+
+<section class="cat-estado" data-estado="accion">
+  <h2>Con acción (Deshacer, Recargar)</h2>
+  <div class="dm-toast" data-tono="bien"><span class="dm-toast-texto">Se movió la tarjeta a Entregado.</span><button type="button" class="dm-toast-accion">Deshacer</button><button type="button" class="dm-toast-x" aria-label="Cerrar aviso">×</button></div>
+  <div class="dm-toast" data-tono="aviso"><span class="dm-toast-texto">Entró otra persona en otra pestaña.</span><button type="button" class="dm-toast-accion">Recargar</button><button type="button" class="dm-toast-x" aria-label="Cerrar aviso">×</button></div>
+</section>
+
+<section class="cat-estado" data-estado="largo">
+  <h2>Caso largo</h2>
+  <div class="dm-toast" data-tono="error" data-caso="largo" data-texto="{{ largo }}"><span class="dm-toast-texto">{{ largo }}</span><button type="button" class="dm-toast-x" aria-label="Cerrar aviso">×</button></div>
+</section>
+
+<section class="cat-estado" data-estado="disparadores">
+  <h2>Disparadores reales</h2>
+  <p>Un form por fetch: el mensaje del servidor sale como aviso flotante abajo a la derecha (en el teléfono, a lo ancho).
+  Los de error y los que llevan acción los crea el código con djangomUi.avisar (un error de validación va en el form).</p>
+  <form class="cat-fila" method="post" action="{% url 'avisos_bien' %}" data-dm-form="quedar">
+    {% csrf_token %}<button class="dm-btn dm-btn-primario" type="submit" data-caso="bien">Guardar</button>
+  </form>
+</section>
+
+<section class="cat-estado" data-estado="dialogo">
+  <h2>Dentro de un diálogo</h2>
+  <p>Con un modal abierto lo de fuera queda inerte: el aviso va dentro del diálogo y al cerrarlo vuelve a la página.</p>
+  <div class="cat-fila"><button class="dm-btn" type="button" data-dm-abrir="avisos-dialogo" data-caso="abrir-dialogo">Abrir diálogo</button></div>
+  <dialog class="dm-dialogo" id="avisos-dialogo">
+    <h2>Guardar sin cerrar</h2>
+    <form method="post" action="{% url 'avisos_bien' %}" data-dm-form="quedar">
+      {% csrf_token %}
+      <div class="dm-confirmar-pie">
+        <button class="dm-btn" type="button" data-dm-cerrar>Cerrar</button>
+        <button class="dm-btn dm-btn-primario" type="submit" data-caso="bien-dialogo">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+</section>
+{% endblock %}

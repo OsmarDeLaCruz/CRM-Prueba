@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+db.sqlite3
+*.sqlite3.respaldo
+.cache-django/
+media/
+staticfiles/
+correos/
+.env
+.ruff_cache/

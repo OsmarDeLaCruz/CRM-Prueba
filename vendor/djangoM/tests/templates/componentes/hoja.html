@@ -1,0 +1,11 @@
+{% extends "componentes/_base.html" %}
+{% comment %}Catálogo: hoja de edición por celda (tests/componentes/hoja.py, docs/componentes/hoja.md). La hoja viva va
+en viva/ con su propia página (hoja.html no tiene gancho de plantilla y pide sesión).{% endcomment %}
+
+{% block muestra %}
+<section class="cat-estado cat-ancho" data-estado="viva">
+  <h2>Hoja viva</h2>
+  <p>Reposo, foco, edición, guardando, destello, error junto a la celda, solo lectura, masivo, caso largo y teléfono de solo lectura viven en la hoja real, que pide sesión.</p>
+  <div class="cat-fila"><a class="dm-btn dm-btn-primario" href="viva/" data-caso="viva">Abrir la hoja viva</a></div>
+</section>
+{% endblock %}

@@ -1,0 +1,49 @@
+{% extends plantilla_base %}{% load static %}
+{% comment %}Detalle de referencia: filtros, barra de periodo, indicadores, gráfica, tabla paginada y descargas.
+Con filtros inválidos solo pinta los errores: no hay filas de otra consulta ni qué descargar.{% endcomment %}
+{% block title %}{{ reporte.titulo }}{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'djangom/graficas/graficas.css' %}">
+<link rel="stylesheet" href="{% static 'djangom/periodo/periodo.css' %}">
+<script src="{% static 'djangom/periodo/periodo.js' %}" defer></script>{% endblock %}
+{% block encabezado %}{{ reporte.titulo }}{% endblock %}
+{% block acciones %}{% if not invalido %}
+  <a class="dm-btn" href="?{% if consulta %}{{ consulta }}&amp;{% endif %}formato=xlsx">Excel</a>
+  <a class="dm-btn" href="?{% if consulta %}{{ consulta }}&amp;{% endif %}formato=pdf">PDF</a>
+{% endif %}{% endblock %}
+{% block contenido %}
+<p><a href="{% url 'djangom_reportes:catalogo' %}">Todos los reportes</a></p>
+{% if reporte.descripcion %}<p class="dm-ayuda">{{ reporte.descripcion }}</p>{% endif %}
+{% if periodo %}{% include "djangom/periodo/barra.html" %}{% endif %}
+{% if form.fields %}
+<form class="dm-filtros" method="get" aria-label="Filtros del reporte">
+  {% if periodo %}{% for k, v in periodo.parametros %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}{% endif %}
+  {% for campo in form %}<div class="dm-campo">
+    {{ campo.label_tag }}{{ campo }}
+    {% if campo.errors %}<div class="dm-errores" role="alert">{{ campo.errors|join:" " }}</div>{% endif %}
+  </div>{% endfor %}
+  <button class="dm-btn" type="submit">Filtrar</button>
+</form>
+{% endif %}
+{% if invalido %}
+<p class="dm-aviso" role="alert">Corrige los filtros para ver el reporte.</p>
+{% else %}
+{% for a in avisos %}<p class="dm-aviso" role="status">{{ a }}</p>{% endfor %}
+{% if indicadores %}<section class="dm-tarjeta" aria-label="Indicadores">
+  {% if ctx.texto_comparacion %}<p class="dm-ayuda">Comparación: {{ ctx.texto_comparacion }}.</p>{% endif %}
+  <dl class="dm-dl">
+    {% for i in indicadores %}<div><dt>{{ i.titulo }}</dt><dd>{{ i.texto }}{% if i.texto_cambio %} ({{ i.texto_cambio }} contra {{ i.texto_anterior }}){% endif %}{% if i.nota %} <span class="dm-ayuda">{{ i.nota }}</span>{% endif %}</dd></div>{% endfor %}
+  </dl>
+</section>{% endif %}
+{% if grafica_svg %}<section class="dm-tarjeta">{{ grafica_svg }}{% if grafica.nota %}<p class="dm-ayuda">{{ grafica.nota }}</p>{% endif %}</section>{% endif %}
+{% if renglones %}
+<table class="dm-tabla">
+  <caption class="dm-sr-only">{{ reporte.titulo }}</caption>
+  <thead><tr>{% for c in columnas %}<th scope="col"{% if c.numerica %} class="dm-cifra"{% endif %}>{{ c.titulo }}</th>{% endfor %}</tr></thead>
+  <tbody>{% for fila in renglones %}<tr>{% for celda in fila %}<td data-etiqueta="{{ celda.titulo }}"{% if celda.cifra %} class="dm-cifra"{% endif %}>{{ celda.texto }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+</table>
+{% include "djangom/ui/_paginacion.html" %}
+{% else %}
+<p class="dm-vacio">Sin datos con estos filtros.</p>
+{% endif %}
+{% endif %}
+{% endblock %}

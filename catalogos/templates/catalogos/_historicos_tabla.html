@@ -1,0 +1,19 @@
+{% load djangom_formato %}{% if tipo == "cotizaciones" %}{% if filas %}<table class="dm-tabla" data-compacta><thead><tr><th scope="col">Folio</th><th scope="col">Fecha</th>{% if con_cliente %}<th scope="col">Cliente</th>{% endif %}<th scope="col">Empresa</th><th scope="col">Vendedor</th><th scope="col">Estado</th><th scope="col" class="dm-cifra">Total</th></tr></thead><tbody>
+{% for c in filas %}<tr>
+  <td data-etiqueta="Folio" data-movil="meta">{{ c.folio }}</td>
+  <td data-etiqueta="Fecha" data-movil="meta">{{ c.fecha|fecha_corta|default:"—" }}</td>
+  {% if con_cliente %}<td data-etiqueta="Cliente" data-movil="titulo">{% if c.cliente %}<a href="{% url 'catalogos:cliente_detalle' c.cliente_id %}?pestana=historicos">{{ c.cliente.nombre }}</a>{% else %}{{ c.cliente_texto }}{% endif %}</td>{% endif %}
+  <td data-etiqueta="Empresa">{{ c.razon_social.nombre_corto }}</td>
+  <td data-etiqueta="Vendedor">{{ c.vendedor_texto|default:"—" }}</td>
+  <td data-etiqueta="Estado" data-movil="estado"><span class="dm-chip" data-tono="neutro">{{ c.get_estado_display }}</span></td>
+  <td data-etiqueta="Total" class="dm-cifra" data-movil="cifra">{{ c.total|dinero:c.moneda }}</td></tr>{% endfor %}
+</tbody></table>{% else %}<p class="co-tenue">{{ vacio }}</p>{% endif %}
+{% else %}{% if filas %}<table class="dm-tabla" data-compacta><thead><tr><th scope="col">Folio</th><th scope="col">Fecha</th>{% if con_cliente %}<th scope="col">Cliente</th>{% endif %}<th scope="col">Serie</th><th scope="col">Bomba</th><th scope="col">Motor</th><th scope="col">Sello</th><th scope="col">Cople</th><th scope="col">Recorte</th><th scope="col">Vendedor</th></tr></thead><tbody>
+{% for o in filas %}<tr>
+  <td data-etiqueta="Folio" data-movil="meta">{{ o.folio }}</td>
+  <td data-etiqueta="Fecha" data-movil="meta">{{ o.fecha|fecha_corta|default:"—" }}</td>
+  {% if con_cliente %}<td data-etiqueta="Cliente" data-movil="titulo">{% if o.cliente %}<a href="{% url 'catalogos:cliente_detalle' o.cliente_id %}?pestana=historicos">{{ o.cliente.nombre }}</a>{% else %}{{ o.cliente_texto|default:"—" }}{% endif %}</td>{% endif %}
+  <td data-etiqueta="Serie">{{ o.numero_serie|default:"—" }}</td><td data-etiqueta="Bomba">{{ o.bomba|default:"—" }}</td><td data-etiqueta="Motor">{{ o.motor|default:"—" }}</td>
+  <td data-etiqueta="Sello">{{ o.sello|default:"—" }}</td><td data-etiqueta="Cople">{{ o.cople|default:"—" }}</td>
+  <td data-etiqueta="Recorte">{{ o.recorte|default:"—" }}</td><td data-etiqueta="Vendedor">{{ o.vendedor_texto|default:"—" }}</td></tr>{% endfor %}
+</tbody></table>{% else %}<p class="co-tenue">{{ vacio }}</p>{% endif %}{% endif %}

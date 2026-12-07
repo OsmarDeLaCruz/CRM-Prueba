@@ -1,0 +1,26 @@
+{% comment %}
+Historial de un objeto como línea de tiempo: «Ana cambió Etapa de Prospecto a Cliente · 3 oct 2026 10:41».
+Contexto: `registros` (djangom.auditoria.historial(objeto), o cualquier queryset de Registro con select_related de
+content_type y usuario: así no hace una consulta por registro). Nombres de campo del verbose_name, valores de
+choices con su etiqueta, fechas en la hora local. Necesita su CSS en la página:
+  <link rel="stylesheet" href="{% static 'djangom/auditoria/auditoria.css' %}">
+Con `titulo_historial` se pone un encabezado; con `vacio_historial` cambia el texto sin registros.
+{% endcomment %}<section class="dm-auditoria"{% if titulo_historial %} aria-labelledby="dm-auditoria-titulo"{% endif %}>
+  {% if titulo_historial %}<h2 class="dm-auditoria-titulo" id="dm-auditoria-titulo">{{ titulo_historial }}</h2>{% endif %}
+  <ol class="dm-auditoria-lista">
+  {% for r in registros %}{% with lineas=r.lineas %}
+    <li class="dm-auditoria-evento" data-evento="{{ r.evento }}">
+      <p class="dm-auditoria-frase"><span class="dm-auditoria-quien">{{ r.quien }}</span>
+      {% if r.es_cambio and lineas|length == 1 %}{% with l=lineas.0 %}{% if l.verbo == 'fijo' %}fijó <strong>{{ l.etiqueta }}</strong> en <em>{{ l.despues }}</em>{% elif l.verbo == 'quito' %}quitó <strong>{{ l.etiqueta }}</strong> (era <em>{{ l.antes }}</em>){% else %}cambió <strong>{{ l.etiqueta }}</strong> de <em>{{ l.antes }}</em> a <em>{{ l.despues }}</em>{% endif %}{% endwith %}
+      {% elif r.es_cambio and lineas %}cambió {{ lineas|length }} campos
+      {% else %}{{ r.frase }}{% endif %} <span class="dm-auditoria-fecha"><span class="dm-auditoria-sep" aria-hidden="true">· </span><time class="dm-auditoria-cuando" datetime="{{ r.fecha|date:'c' }}">{{ r.cuando }}</time></span></p>
+      {% if lineas and not r.es_cambio or lineas|length > 1 %}<ul class="dm-auditoria-cambios">
+        {% for l in lineas %}<li><span class="dm-auditoria-campo">{{ l.etiqueta }}:</span> {% if r.evento == 'creado' %}<em>{{ l.despues|default:'—' }}</em>{% else %}<em>{{ l.antes|default:'—' }}</em> <span aria-label="a">→</span> <em>{{ l.despues|default:'—' }}</em>{% endif %}</li>{% endfor %}
+      </ul>{% endif %}
+      {% if r.nota %}<p class="dm-auditoria-nota">{{ r.nota|linebreaksbr }}</p>{% endif %}
+    </li>
+  {% endwith %}{% empty %}
+    <li class="dm-auditoria-vacio">{{ vacio_historial|default:'Sin movimientos registrados.' }}</li>
+  {% endfor %}
+  </ol>
+</section>

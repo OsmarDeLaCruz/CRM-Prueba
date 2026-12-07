@@ -1,0 +1,10 @@
+{% load static %}{% comment %}{% firma_campo form.campo %}: etiqueta, widget, errores y ayuda, con su CSS y su JS. Cargarlos dos
+veces no hace nada: firma.js se guarda en window.djangomFirma.{% endcomment %}
+<link rel="stylesheet" href="{% static 'djangom/firmas/firmas.css' %}">
+<script src="{% static 'djangom/firmas/firma.js' %}" defer></script>
+<div class="dm-campo dm-firma-campo" data-ancho="completo"{% if campo.errors %} data-error{% endif %} role="group" aria-labelledby="{{ campo.auto_id }}-etiqueta">
+  <span class="dm-firma-etiqueta" id="{{ campo.auto_id }}-etiqueta">{{ campo.label }}</span>
+  {{ campo }}
+  {% if campo.help_text %}<p class="dm-firma-ayuda">{{ campo.help_text }}</p>{% endif %}
+  {% for error in campo.errors %}<p class="dm-firma-error" role="alert">{{ error }}</p>{% endfor %}
+</div>

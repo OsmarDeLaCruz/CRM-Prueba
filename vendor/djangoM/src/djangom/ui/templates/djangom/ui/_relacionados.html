@@ -1,0 +1,17 @@
+{% comment %}Tarjeta de registros relacionados (djangom.ui.registro.Relacionado): título con cuenta, las primeras
+rel.limite filas y «Ver todas» si hay más o si el proyecto da la liga.
+Uso: {% load djangom_registro %}{% relacionados rel %}  o  {% include "djangom/ui/_relacionados.html" with rel=rel %}{% endcomment %}
+<section class="dm-relacionados">
+  <h3 class="dm-rel-titulo">{% if rel.icono %}<span class="dm-rel-icono" aria-hidden="true">{{ rel.icono }}</span>{% endif %}<span>{{ rel.titulo }}</span> <span class="dm-cuenta">{{ rel.cuenta }}</span></h3>
+  {% if rel.filas %}
+  <ul class="dm-rel-filas">
+    {% for f in rel.visibles %}<li>
+      <div class="dm-rel-linea">{% if f.url %}<a class="dm-rel-folio" href="{{ f.url }}">{{ f.folio }}</a>{% else %}<span class="dm-rel-folio">{{ f.folio }}</span>{% endif %}{% if f.estado_texto %}<span class="dm-estado" data-tono="{{ f.estado_tono|default:'neutro' }}">{{ f.estado_texto }}</span>{% endif %}</div>
+      {% if f.detalle %}<p class="dm-rel-detalle">{{ f.detalle }}</p>{% endif %}
+    </li>{% endfor %}
+  </ul>
+  {% else %}
+  <p class="dm-rel-vacio">{{ rel.vacio }}</p>
+  {% endif %}
+  {% if rel.ver_todas %}<a class="dm-rel-pie" href="{{ rel.ver_todas }}">{{ rel.texto_ver_todas }}<span class="dm-reg-sr"> ({{ rel.cuenta }})</span> <span aria-hidden="true">→</span></a>{% endif %}
+</section>

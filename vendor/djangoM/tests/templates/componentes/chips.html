@@ -1,0 +1,50 @@
+{% extends "componentes/_base.html" %}{% load djangom_formato %}
+{% comment %}Catálogo: chips (tests/componentes/chips.py, docs/componentes/chips.md). data-caso y data-estado son solo del
+catálogo.{% endcomment %}
+
+{% block muestra %}
+<section class="cat-estado" data-estado="tonos">
+  <h2>Estado por tono (.dm-estado) y su alias .dm-chip</h2>
+  <div class="cat-fila">{% for t in tonos %}<span class="dm-estado" data-tono="{{ t }}" data-caso="estado-{{ t }}">{{ t|capfirst }}</span>{% endfor %}</div>
+  <div class="cat-fila">{% for t in tonos %}<span class="dm-chip" data-tono="{{ t }}" data-caso="chip-{{ t }}">{{ t|capfirst }}</span>{% endfor %}<span class="dm-chip" data-tono="activo" data-caso="chip-activo">Activo</span></div>
+</section>
+
+<section class="cat-estado" data-estado="enlace">
+  <h2>Estado que es enlace (hover y foco)</h2>
+  <div class="cat-fila">
+    <a href="#estado-enlace" data-caso="enlace-antes">Ver pedidos</a>
+    <a class="dm-estado" data-tono="aviso" href="#estado-enlace" data-caso="enlace">3 por surtir</a>
+  </div>
+</section>
+
+<section class="cat-estado" data-estado="cuenta">
+  <h2>Cuenta (de 0 a cuatro dígitos)</h2>
+  <div class="cat-fila">{% for n in cuentas %}<span>Pedidos <span class="dm-cuenta" data-caso="cuenta-{{ n }}">{{ n }}</span></span>{% endfor %}</div>
+</section>
+
+<section class="cat-estado" data-estado="tecla">
+  <h2>Tecla de atajo</h2>
+  <p>Busca con <kbd>/</kbd>, abre la paleta con <kbd>⌘</kbd> <kbd>K</kbd> o <span class="dm-kbd">Esc</span> para cerrar.</p>
+</section>
+
+<section class="cat-estado" data-estado="cuando">
+  <h2>Fecha relativa: |cuando (urgencia) y |hace</h2>
+  <ul>{% for u, f in fechas %}<li>{{ u|capfirst }}: {{ f|cuando }}</li>{% endfor %}</ul>
+  <p data-caso="hace">Último contacto: {{ pasada|hace }}</p>
+  <p><span class="dm-errores" data-caso="error-tinta">Tinta de error de referencia</span></p>
+</section>
+
+<section class="cat-estado" data-estado="vacio">
+  <h2>Vacío: sin fecha</h2>
+  <p data-caso="sin-fecha">Vence: {{ None|cuando|default:"—" }}</p>
+</section>
+
+<section class="cat-estado" data-estado="largo">
+  <h2>Caso largo: se corta con «…» y el title lo lleva completo</h2>
+  <div class="cat-fila" style="max-width: 240px"><span class="dm-estado" data-tono="info" title="{{ largo }}" data-caso="largo">{{ largo }}</span></div>
+  <p>Como lo escriben los CRM: el texto suelto dentro del span, sin title ni envoltorio, y a veces un enlace dentro.</p>
+  <div class="cat-fila" style="max-width: 240px"><span class="dm-chip" data-tono="aviso" data-caso="corto-texto">Pendiente de autorización de compras y de tesorería</span></div>
+  <div class="cat-fila" style="max-width: 240px"><span class="dm-chip" data-tono="neutro" data-caso="corto-enlace">Reverso del movimiento <a href="#">MOV-2026-000123-ajuste-por-diferencia</a></span></div>
+  <div class="cat-fila" style="max-width: 240px"><span class="dm-chip" data-tono="info" title="Texto de la plantilla" data-caso="con-title">Un chip cortado con un title que ya puso la plantilla</span></div>
+</section>
+{% endblock %}

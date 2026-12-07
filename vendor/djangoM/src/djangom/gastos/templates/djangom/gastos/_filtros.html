@@ -1,0 +1,17 @@
+{% comment %}Filtros comunes del listado y del reporte: van dentro de form.dm-filtros.{% endcomment %}
+<div class="dm-campo">
+  <label for="dm-gastos-estado">Estado</label>
+  <select id="dm-gastos-estado" name="estado"><option value="">{{ texto_todos|default:"Todos" }}</option>{% for valor, texto in estados %}<option value="{{ valor }}"{% if filtros.estado == valor %} selected{% endif %}>{{ texto }}</option>{% endfor %}</select>
+</div>
+<div class="dm-campo">
+  <label for="dm-gastos-categoria">Categoría</label>
+  <select id="dm-gastos-categoria" name="categoria"><option value="">Todas</option>{% for c in categorias %}<option value="{{ c.pk }}"{% if filtros.categoria == c.pk %} selected{% endif %}>{{ c.nombre }}</option>{% endfor %}</select>
+</div>
+<div class="dm-campo">
+  <label for="dm-gastos-persona">Persona</label>
+  <select id="dm-gastos-persona" name="persona"><option value="">Todas</option>{% for p in personas %}<option value="{{ p.id }}"{% if filtros.persona == p.id %} selected{% endif %}>{{ p.nombre }}</option>{% endfor %}</select>
+</div>
+<div class="dm-campo">
+  <label for="dm-gastos-forma">Forma de pago</label>
+  <select id="dm-gastos-forma" name="forma_pago"><option value="">Todas</option>{% for valor, texto in formas_pago %}<option value="{{ valor }}"{% if filtros.forma_pago == valor %} selected{% endif %}>{{ texto }}</option>{% endfor %}</select>
+</div>

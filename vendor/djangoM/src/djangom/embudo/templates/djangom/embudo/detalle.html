@@ -1,0 +1,125 @@
+{% extends plantilla_base %}{% load static djangom_embudo djangom_formato %}
+{% comment %}Detalle de una oportunidad (vistas.detalle): datos, cifras, etapa con su línea de tiempo y las acciones
+(mover, ganar, perder en un <dialog> con el motivo, reabrir, «Crear cotización» si está configurado y el usuario tiene su permiso, «Quitar documento»), actividades y
+documentos si sus módulos están instalados, e historial. Las cifras salen del modelo (probabilidad_efectiva,
+monto_ponderado), nunca de una cuenta en la plantilla.{% endcomment %}
+{% block title %}{{ o.titulo }}{% endblock %}
+{% block cabeza %}{{ block.super }}
+<link rel="stylesheet" href="{% static 'djangom/embudo/embudo.css' %}">
+<link rel="stylesheet" href="{% static 'djangom/auditoria/auditoria.css' %}">
+{% if con_adjuntos %}<link rel="stylesheet" href="{% static 'djangom/adjuntos/adjuntos.css' %}">
+<script src="{% static 'djangom/adjuntos/adjuntos.js' %}" defer></script>{% endif %}
+{% endblock %}
+{% block encabezado %}{{ o.titulo }}{% endblock %}
+{% block acciones %}
+{% if puede_editar %}
+<a class="dm-btn" href="{% url 'djangom_embudo:editar' o.pk %}">Editar</a>
+{% if o.etapa.abierta %}
+<form method="post" action="{% url 'djangom_embudo:ganar' o.pk %}" data-confirmar="¿Marcar «{{ o.titulo }}» como ganada?" data-confirmar-detalle="Se cierra hoy con {{ o.monto|dinero:o.moneda }}." data-confirmar-boton="Ganada">{% csrf_token %}<button class="dm-btn dm-btn-primario" type="submit">Ganada</button></form>
+<button class="dm-btn dm-btn-peligro" type="button" data-dm-abrir="dm-dialogo-perder">Perdida</button>
+{% else %}
+<button class="dm-btn" type="button" data-dm-abrir="dm-dialogo-reabrir">Reabrir</button>
+{% endif %}
+{% if crear_documento %}<form method="post" action="{% url 'djangom_embudo:crear_documento' o.pk %}">{% csrf_token %}<button class="dm-btn" type="submit">{{ texto_documento }}</button></form>{% endif %}
+{% endif %}
+{% endblock %}
+{% block contenido %}
+<p class="dm-embudo-chips">
+  <span class="dm-chip" data-tono="{{ o.etapa.tono }}">{{ o.etapa.nombre }}</span>
+  {% if o.atrasada %}<span class="dm-chip" data-tono="aviso">Cierre atrasado</span>{% endif %}
+  {% if o.etapa.perdida and o.motivo_perdida %}<span class="dm-chip" data-tono="neutro">{{ o.motivo_perdida }}</span>{% endif %}
+</p>
+
+<div class="dm-embudo-rejilla">
+  <section class="dm-tarjeta" aria-labelledby="dm-embudo-cifras">
+    <h2 id="dm-embudo-cifras">Cifras</h2>
+    <dl class="dm-dl">
+      <dt>Monto estimado</dt><dd class="dm-embudo-num">{{ o.monto|dinero:o.moneda }}</dd>
+      <dt>Probabilidad</dt><dd class="dm-embudo-num">{{ o.probabilidad_efectiva }} %{% if o.etapa.abierta %} <span class="dm-embudo-tenue">({% if o.probabilidad_propia %}escrita a mano; la etapa da {{ o.etapa.probabilidad }} %{% else %}de la etapa{% endif %})</span>{% endif %}</dd>
+      <dt>Ponderado</dt><dd class="dm-embudo-num">{{ o.monto_ponderado|dinero:o.moneda }}</dd>
+      <dt>Cierre estimado</dt><dd>{{ o.cierre_estimado|fecha_corta|default:"—" }}</dd>
+      {% if o.fecha_cierre %}<dt>{% if o.etapa.ganada %}Ganada el{% else %}Perdida el{% endif %}</dt><dd>{{ o.fecha_cierre|fecha_corta }}</dd>{% endif %}
+      {% if o.etapa.perdida %}<dt>Motivo</dt><dd>{{ o.motivo_perdida|default:"—" }}{% if o.nota_perdida %}<br><span class="dm-embudo-tenue">{{ o.nota_perdida|linebreaksbr }}</span>{% endif %}</dd>{% endif %}
+      {% if o.documento_id %}<dt>Documento</dt><dd class="dm-embudo-documento"><span>{% with d=o.documento %}{% if d.get_absolute_url %}<a href="{{ d.get_absolute_url }}">{{ d }}</a>{% else %}{{ d|default:"(ya no existe)" }}{% endif %}{% endwith %}</span>
+        {% if puede_editar %}<form method="post" action="{% url 'djangom_embudo:quitar_documento' o.pk %}" data-confirmar="¿Quitar el documento de esta oportunidad?" data-confirmar-detalle="El documento no se borra: solo deja de estar enlazado y podrás crear otro." data-confirmar-boton="Quitar documento" data-confirmar-peligro>{% csrf_token %}<button class="dm-btn dm-btn-chico dm-btn-peligro" type="submit">Quitar documento</button></form>{% endif %}</dd>{% endif %}
+    </dl>
+  </section>
+  <section class="dm-tarjeta" aria-labelledby="dm-embudo-datos">
+    <h2 id="dm-embudo-datos">Datos</h2>
+    <dl class="dm-dl">
+      <dt>Contacto</dt><dd>{% if puede_ver_contacto %}<a href="{% url 'djangom_contactos:detalle' o.contacto_id %}">{{ o.contacto.nombre }}</a>{% else %}{{ o.contacto.nombre }}{% endif %}</dd>
+      {% if o.persona %}<dt>Persona</dt><dd>{{ o.persona.nombre }}{% if o.persona.puesto %} · {{ o.persona.puesto }}{% endif %}</dd>{% endif %}
+      <dt>Responsable</dt><dd>{% if o.responsable %}{{ o.responsable.get_full_name|default:o.responsable.get_username }}{% else %}Sin responsable{% endif %}</dd>
+      <dt>Origen</dt><dd>{{ o.get_origen_display|default:"—" }}</dd>
+      <dt>Alta</dt><dd><time datetime="{{ o.creado|date:'c' }}">{{ o.creado|fecha_corta }}</time></dd>
+      {% if o.notas %}<dt>Notas</dt><dd>{{ o.notas|linebreaksbr }}</dd>{% endif %}
+    </dl>
+  </section>
+</div>
+
+<section class="dm-tarjeta" id="etapas" aria-labelledby="dm-embudo-etapas">
+  <div class="dm-embudo-titulo">
+    <h2 id="dm-embudo-etapas">Etapas</h2>
+    {% if puede_editar and o.etapa.abierta %}
+    <form class="dm-embudo-mover" method="post" action="{% url 'djangom_embudo:mover' o.pk %}">
+      {% csrf_token %}
+      <label for="{{ form_mover.etapa.id_for_label }}">Pasar a</label>
+      {{ form_mover.etapa }}
+      <button class="dm-btn dm-btn-chico" type="submit">Mover</button>
+    </form>
+    {% endif %}
+  </div>
+  <ol class="dm-embudo-linea">
+    {% for paso in linea %}
+    <li{% if paso.actual %} aria-current="step"{% endif %}>
+      <span class="dm-chip" data-tono="{{ paso.etapa.tono|default:'neutro' }}">{{ paso.etapa.nombre|default:"Etapa borrada" }}</span>
+      <span>{{ paso.desde|fecha_corta }}{% if paso.hasta %} al {{ paso.hasta|fecha_corta }}{% endif %} · {{ paso.dias|dias }}{% if paso.actual and o.etapa.abierta %} hasta hoy{% endif %}</span>
+      <span class="dm-embudo-tenue">{{ paso.quien }}</span>
+    </li>
+    {% empty %}<li class="dm-embudo-tenue">Sin pasos registrados.</li>
+    {% endfor %}
+  </ol>
+</section>
+
+{% if con_actividades %}{% include "djangom/actividades/del_objeto.html" with objeto=o %}{% endif %}
+{% if con_adjuntos %}{% include "djangom/adjuntos/del_objeto.html" with objeto=o %}{% endif %}
+
+<div class="dm-tarjeta" id="historial">
+  {% include "djangom/auditoria/historial.html" with registros=registros titulo_historial="Historial" %}
+</div>
+
+{% if puede_editar %}
+{% if o.etapa.abierta %}
+<dialog class="dm-dialogo" id="dm-dialogo-perder" aria-labelledby="dm-embudo-perder-t">
+  <h2 id="dm-embudo-perder-t">Perder «{{ o.titulo }}»</h2>
+  <form autocomplete="off" class="dm-form" method="post" action="{% url 'djangom_embudo:perder' o.pk %}" data-dm-form>
+    {% csrf_token %}
+    {% include "djangom/ui/_campo.html" with campo=form_perder.motivo ancho="completo" %}
+    {% include "djangom/ui/_campo.html" with campo=form_perder.nota ancho="completo" %}
+    <div class="dm-acciones">
+      <button class="dm-btn dm-btn-peligro" type="submit">Marcar como perdida</button>
+      <button class="dm-btn" type="button" data-dm-cerrar>Cancelar</button>
+    </div>
+  </form>
+</dialog>
+{% else %}
+<dialog class="dm-dialogo" id="dm-dialogo-reabrir" aria-labelledby="dm-embudo-reabrir-t">
+  <h2 id="dm-embudo-reabrir-t">Reabrir «{{ o.titulo }}»</h2>
+  <form autocomplete="off" class="dm-form" method="post" action="{% url 'djangom_embudo:reabrir' o.pk %}" data-dm-form>
+    {% csrf_token %}
+    <div class="dm-campo" data-ancho="completo">
+      <label for="dm-embudo-reabrir-etapa">Vuelve a la etapa</label>
+      <select id="dm-embudo-reabrir-etapa" name="etapa">
+        {% for e in form_mover.fields.etapa.queryset %}<option value="{{ e.pk }}"{% if ultima_abierta and e.pk == ultima_abierta.pk %} selected{% endif %}>{{ e.nombre }}</option>{% endfor %}
+      </select>
+      <p class="dm-ayuda">Se quitan la fecha de cierre{% if o.etapa.perdida %} y el motivo de la pérdida{% endif %}; quedan en el historial.</p>
+    </div>
+    <div class="dm-acciones">
+      <button class="dm-btn dm-btn-primario" type="submit">Reabrir</button>
+      <button class="dm-btn" type="button" data-dm-cerrar>Cancelar</button>
+    </div>
+  </form>
+</dialog>
+{% endif %}
+{% endif %}
+{% endblock %}

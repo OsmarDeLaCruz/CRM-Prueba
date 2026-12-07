@@ -1,0 +1,248 @@
+/* Marca de COEBSA sobre djangom.ui. El riel, la barra superior y la paleta son de djangoM (riel.css, paleta.css): aquí
+   solo lo que va dentro de la barra (pendientes, empresa, cuenta), el monograma con el color de la empresa
+   (nucleo.color) y las piezas propias de las pantallas. Esta hoja carga después de las de djangoM: a igual
+   especificidad gana ella, así que no toca clases dm-* salvo donde se dice. Bordes y sombras con tokens. */
+.co-oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* Absoluto dentro de una tabla con scroll se saldría del contenedor y ensancharía toda la página. */
+:is(th, td):has(> .co-oculto) { position: relative; }
+.co-tenue { color: var(--dm-tenue); }
+.co-subtitulo { margin: 0; }
+.co-separado { margin-top: 16px; }
+.co-en-linea { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.co-en-linea form { margin: 0; }
+
+/* Monograma del riel en el color de la empresa activa (--co-monograma-fondo, AA con letra blanca). Sin empresa con
+   color queda el de djangoM. Más específico a propósito: pisa .dm-riel-monograma de riel.css. */
+.dm-riel .dm-riel-monograma { background: var(--co-monograma-fondo, var(--dm-riel-seleccion)); color: #fff; }
+
+/* Barra superior: pendientes, empresa activa y cuenta, a la derecha de la paleta. Controles fantasma de 36 px. */
+.co-desplegable { position: relative; }
+.co-desplegable summary { display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-width: var(--dm-control); height: var(--dm-control); padding: 0 8px; border-radius: var(--dm-radio-chico);
+  color: var(--dm-tenue); list-style: none; cursor: pointer; }
+.co-desplegable summary::-webkit-details-marker { display: none; }
+.co-desplegable summary svg { width: 18px; height: 18px; }
+@media (hover: hover) { .co-desplegable summary:hover { background: var(--dm-hover); color: var(--dm-tinta); } }
+.co-desplegable[open] summary { background: var(--dm-seleccion); color: var(--dm-tinta); }
+.co-desplegable summary:focus-visible { outline: 2px solid var(--dm-primario); outline-offset: 2px; }
+.co-contador { font-variant-numeric: tabular-nums; font-size: var(--dm-texto-xs); font-weight: 650; }
+.co-con-pendientes .co-contador { min-width: 18px; padding: 1px 5px; border-radius: 999px; background: var(--dm-error-fondo);
+  color: var(--dm-error-tinta); text-align: center; }
+.co-cuenta summary { padding: 0; }
+.co-avatar { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%;
+  background: var(--dm-neutro-fondo); color: var(--dm-tinta); font-size: var(--dm-texto-xs); font-weight: 650; }
+.co-empresa { display: flex; align-items: center; gap: 6px; margin: 0; }
+.co-empresa select { box-sizing: border-box; max-width: 200px; height: var(--dm-control); padding: 0 28px 0 10px;
+  border: 0; border-radius: var(--dm-radio-chico); background-color: var(--dm-superficie); box-shadow: var(--dm-sombra-1);
+  color: var(--dm-tinta); font: 500 var(--dm-texto-sm)/1.2 var(--dm-fuente); cursor: pointer; }
+.co-empresa select:focus-visible { outline: 2px solid var(--dm-primario); outline-offset: 2px; }
+.co-js .co-empresa-boton { display: none; }
+.co-panel { position: absolute; z-index: 50; top: calc(100% + 6px); right: 0; min-width: 220px; padding: 12px;
+  border-radius: var(--dm-radio); background: var(--dm-superficie); box-shadow: var(--dm-sombra-2); }
+.co-avisos .co-panel { min-width: 260px; }
+.co-panel p { margin: 0 0 6px; }
+.co-panel-titulo { font-weight: 600; }
+.co-panel ul { display: grid; gap: 2px; margin: 8px 0 0; padding: 8px 0 0; border-top: 1px solid var(--dm-linea); list-style: none; }
+.co-panel form { margin: 0; }
+.co-panel a, .co-panel button { display: flex; align-items: center; width: 100%; min-height: 36px; padding: 6px 8px;
+  border: 0; border-radius: var(--dm-radio-chico); background: none; color: var(--dm-tinta); font: inherit;
+  text-align: left; text-decoration: none; cursor: pointer; }
+@media (hover: hover) { .co-panel a:hover, .co-panel button:hover { background: var(--dm-hover); } }
+.co-aviso-n { margin-right: 4px; font-weight: 650; font-variant-numeric: tabular-nums; }
+@media (max-width: 899.98px) {
+  .co-empresa select { max-width: 112px; font-size: 16px; }
+  .co-panel { position: fixed; top: calc(var(--dm-barra-alto) * 2); right: 8px; left: 8px; min-width: 0; }
+}
+/* Con cuatro controles a la derecha, en un teléfono solo cabe la pantalla actual: el área no tiene enlace y se va.
+   Pisa a propósito la regla de riel.css que deja las dos últimas migas. */
+.co-empresa-panel { display: none; }
+@media (max-width: 599.98px) {
+  .co-empresa-barra { display: none; }
+  .co-empresa-panel { display: flex; margin: 4px 0 8px; }
+  .co-empresa-panel select { flex: 1; max-width: none; }
+  .dm-barra-superior .dm-migas li:not(:last-child) { display: none; }
+  .dm-barra-superior .dm-migas li:last-child::before { content: none; }
+  .dm-barra-superior { gap: 8px; padding-inline: 12px; }
+}
+@media (pointer: coarse) {
+  .co-desplegable summary, .co-empresa select { min-width: 44px; height: 44px; }
+  .co-panel a, .co-panel button { min-height: 44px; }
+}
+
+/* Migas dentro del contenido (las pantallas que aún las pintan; la barra superior ya da área › pantalla). */
+.co-migas ol { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; color: var(--dm-tenue);
+  font-size: var(--dm-texto-sm); list-style: none; }
+.co-migas li + li::before { content: "›"; margin-right: 4px; }
+.co-migas a { color: inherit; }
+
+/* Accesos de Configuración y páginas en construcción. */
+.co-seccion { margin: 0 0 12px; font-size: var(--dm-texto-md); font-weight: 650; letter-spacing: -.01em; }
+.co-accesos { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
+.dm-cuerpo .co-acceso { display: grid; align-content: start; gap: 4px; height: 100%; margin: 0; color: var(--dm-tinta); text-decoration: none; }
+@media (hover: hover) { .dm-cuerpo .co-acceso:hover { box-shadow: var(--dm-sombra-2); } }
+.co-acceso:focus-visible { outline: 2px solid var(--dm-primario); outline-offset: 2px; }
+.co-acceso-icono { display: inline-grid; place-items: center; width: 36px; height: 36px; margin-bottom: 8px; border-radius: var(--dm-radio);
+  background: var(--dm-activo-fondo); color: var(--dm-activo-tinta); }
+.co-acceso-icono svg { width: 18px; height: 18px; }
+.co-acceso-nombre { font-weight: 600; }
+.co-acceso .co-tenue { font-size: var(--dm-texto-sm); }
+.co-construccion-icono svg { width: 32px; height: 32px; color: var(--dm-apagado); }
+.co-logo-chico { display: block; max-width: 120px; height: 28px; width: auto; object-fit: contain; }
+.co-logo-actual img { max-width: 240px; height: 56px; width: auto; object-fit: contain; }
+.co-campos { display: contents; }
+.co-campos[disabled] { display: block; margin: 0; padding: 0; border: 0; }
+.co-contrasena { padding: 4px 8px; border-radius: 6px; background: var(--dm-activo-fondo); color: var(--dm-activo-tinta);
+  font: 600 18px/1.4 ui-monospace, Menlo, monospace; letter-spacing: .05em; user-select: all; }
+
+/* Inicio: saludo con la fecha, cifras que enlazan a su lista filtrada y accesos por área con su atajo. */
+.co-saludo { margin: -12px 0 28px; color: var(--dm-tenue); font-size: var(--dm-texto-sm); }
+.co-bloque { margin-bottom: 32px; }
+.co-cifras { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); }
+.co-cifra { margin: 0; border-radius: var(--dm-radio); background: var(--dm-superficie); box-shadow: var(--dm-sombra-1); }
+.co-cifra > :is(a, div) { box-sizing: border-box; display: grid; align-content: start; gap: 6px; height: 100%;
+  padding: 16px 18px; border-radius: inherit; color: var(--dm-tinta); text-decoration: none; }
+@media (hover: hover) { .co-cifra:has(> a) { transition: box-shadow var(--dm-rapido, 150ms) var(--dm-curva, ease-out); }
+  .co-cifra:has(> a:hover) { box-shadow: var(--dm-sombra-2); } }
+.co-cifra > a:focus-visible { outline: 2px solid var(--dm-primario); outline-offset: 2px; }
+.co-cifra-titulo { color: var(--dm-tenue); font-size: var(--dm-texto-sm); font-weight: 500; }
+.co-cifra-valor { overflow: hidden; font-size: var(--dm-texto-xl); font-weight: 650; letter-spacing: -.022em; line-height: 1.15;
+  white-space: nowrap; text-overflow: ellipsis; }
+.co-cifra-pie { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.co-cifra-nota { color: var(--dm-tenue); font-size: var(--dm-texto-xs); }
+.co-accesos-grupos { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); }
+.co-accesos-grupo h3 { color: var(--dm-tenue); }
+.co-accesos-grupo ul { display: grid; gap: 2px; margin: 0 -8px; padding: 0; list-style: none; }
+.co-accesos-grupo a { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 0 8px;
+  border-radius: var(--dm-radio-chico); color: var(--dm-tinta); text-decoration: none; }
+.co-accesos-grupo a svg { flex: none; width: 18px; height: 18px; color: var(--dm-tenue); }
+.co-accesos-grupo a > span:first-of-type { flex: 1; min-width: 0; }
+@media (hover: hover) { .co-accesos-grupo a:hover { background: var(--dm-hover); } }
+.co-atajo { display: inline-flex; gap: 2px; opacity: .8; }
+@media (pointer: coarse) { .co-accesos-grupo a { min-height: 44px; } .co-atajo { display: none; } }
+
+/* Página de búsqueda (/buscar/). */
+.co-busqueda-grupo { margin-bottom: 16px; }
+/* Título de una fila de tabla que repite el enlace del folio: en el teléfono hace tocable toda la tarjeta compacta; en
+   escritorio se lee como texto. */
+a.co-fila-titulo { color: inherit; text-decoration: none; }
+@media (hover: hover) { a.co-fila-titulo:hover { text-decoration: underline; } }
+
+/* Color por empresa: el punto acompaña al nombre (nunca lo sustituye); el anillo lo deja ver si el color es claro. */
+.co-punto { display: inline-block; flex: none; width: 10px; height: 10px; border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgb(16 24 40 / .2); }
+.co-color-controles { display: flex; align-items: center; gap: 8px; }
+.co-color-controles input[type="color"] { flex: none; width: 44px; height: var(--dm-control); padding: 2px;
+  border: 0; border-radius: var(--dm-radio-chico); background: var(--dm-superficie); box-shadow: var(--dm-sombra-1); cursor: pointer; }
+.co-color-controles input[data-co-color-hex] { width: 9em; font-variant-numeric: tabular-nums; text-transform: uppercase; }
+.co-color-muestra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 0; }
+.co-color-muestra .dm-btn { pointer-events: none; }
+
+/* La barra superior de djangoM es traslúcida y deja leer el formulario que pasa por debajo: aquí va sólida. */
+.dm-barra-superior { background: var(--dm-superficie); backdrop-filter: none; }
+
+/* Lista del buscador de productos (captura.js): djangoM la ancla a la altura de un control, pero con el rótulo visible
+   (tableta y teléfono) eso la monta sobre el campo; y a 375 px su ancho mínimo la sacaba de la pantalla. */
+@media screen and (max-width: 1100px) {
+  .dm-documento-combo .dm-documento-opciones { top: 100%; }
+}
+@media screen and (max-width: 760px) {
+  .dm-documento-combo .dm-documento-opciones { width: 100%; max-width: none; }
+}
+
+/* Interruptor deslizable (permisos y empresas de un usuario): la misma casilla con otra cara, así el formulario, el
+   teclado y los lectores de pantalla no cambian. Con colores forzados vuelve a ser una casilla. */
+input[type="checkbox"].co-interruptor { appearance: none; position: relative; flex: none; width: 36px; height: 20px;
+  margin: 0; border-radius: 999px; background: var(--dm-linea-fuerte); vertical-align: middle; cursor: pointer;
+  transition: background-color 150ms ease; }
+input[type="checkbox"].co-interruptor::before { content: ""; position: absolute; top: 2px; left: 2px; width: 16px;
+  height: 16px; border-radius: 50%; background: #fff; box-shadow: var(--dm-sombra-1); transition: transform 150ms ease; }
+input[type="checkbox"].co-interruptor:checked { background: var(--dm-primario); }
+input[type="checkbox"].co-interruptor:checked::before { transform: translateX(16px); }
+input[type="checkbox"].co-interruptor:focus-visible { outline: 2px solid var(--dm-primario); outline-offset: 2px; }
+input[type="checkbox"].co-interruptor:disabled { opacity: .5; cursor: not-allowed; }
+@media (prefers-reduced-motion: reduce) {
+  input[type="checkbox"].co-interruptor, input[type="checkbox"].co-interruptor::before { transition: none; }
+}
+.co-permisos-aviso { color: var(--dm-aviso-tinta); font-weight: 600; align-self: center; }
+.co-permisos-aviso[hidden] { display: none; }
+.co-permisos-rol { color: var(--dm-aviso-tinta); font-weight: 600; }
+.co-permisos-rol[hidden] { display: none; }
+@media (forced-colors: active) {
+  input[type="checkbox"].co-interruptor { appearance: auto; width: 18px; height: 18px; }
+  input[type="checkbox"].co-interruptor::before { content: none; }
+}
+
+/* Barra lateral fija o suelta (pedido de COEBSA, 2026-11-06, 2026-11-13 y 2026-11-16). En pantallas anchas la barra queda
+   fija: el riel de djangoM abierto con sus rótulos y el contenido se recorre. Pisa a propósito riel.css, que lo deja
+   colapsado por defecto; de 900 a 1199 px sigue colapsado (abierto dejaría menos de 960 px al contenido) y en el teléfono
+   sigue el cajón con «Menú». Suelta (botón junto al nombre de la empresa, clase co-riel-suelto), no se pisa nada: queda el
+   riel de djangoM tal cual, de íconos (la marca de la empresa y las opciones), que se abre con rótulos encima del
+   contenido al pasar el cursor o con el foco, y desde ahí el mismo botón la vuelve a fijar. */
+@media (min-width: 1200px) {
+  html:not(.co-riel-suelto) .dm-cuerpo:has(> .dm-riel) { padding-left: var(--dm-riel-ancho); }
+  html:not(.co-riel-suelto) .dm-riel, html:not(.co-riel-suelto) .dm-riel:is(:hover, :has(:focus-visible)) {
+    clip-path: none; box-shadow: none; transition: none; }
+  html:not(.co-riel-suelto) .dm-riel :is(.dm-riel-marca-nombre, .dm-riel-rotulo, .dm-riel-usuario-datos,
+    .dm-riel-seccion-titulo) { opacity: 1; transition: none; }
+  html:not(.co-riel-suelto) .dm-riel .dm-riel-seccion::before { opacity: 0; }
+  html:not(.co-riel-suelto) .dm-riel li a[aria-current="page"] { background: var(--dm-riel-seleccion); }
+}
+/* Recién soltada con el cursor encima: sigue cerrada hasta que el cursor salga de la barra (nucleo.js, co-riel-soltando).
+   Gana a `.dm-riel:hover` de riel.css por especificidad. */
+@media (min-width: 1200px) {
+  html.co-riel-suelto.co-riel-soltando .dm-riel:hover {
+    clip-path: inset(0 calc(var(--dm-riel-ancho) - var(--dm-riel-cerrado)) 0 0); box-shadow: none; transition-delay: 0ms; }
+  html.co-riel-suelto.co-riel-soltando .dm-riel:hover .dm-riel-seccion::before { opacity: 1; }
+  html.co-riel-suelto.co-riel-soltando .dm-riel:hover :is(.dm-riel-marca-nombre, .dm-riel-rotulo, .dm-riel-usuario-datos,
+    .dm-riel-seccion-titulo) { opacity: 0; transition-delay: 0ms; }
+}
+/* El botón que la suelta o la fija, dentro de la barra junto a la marca. Solo donde la barra puede ser fija; en el riel
+   de íconos queda recortado y aparece al abrirse con el cursor. */
+.co-riel-fijar { display: none; }
+@media (min-width: 1200px) {
+  .dm-riel-tope { display: flex; align-items: center; gap: 4px; }
+  .co-riel-fijar { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 28px; height: 28px;
+    margin-left: auto; margin-right: 12px; padding: 0; border: 0; border-radius: var(--dm-radio-chico);
+    background: transparent; color: inherit; opacity: .7; cursor: pointer; }
+  .co-riel-fijar:is(:hover, :focus-visible) { opacity: 1; background: var(--dm-riel-seleccion); }
+  .co-riel-fijar[aria-pressed="true"] { opacity: 1; }
+}
+
+/* Foto que se amplía al pasar el cursor o al enfocarla (cotización, productos, imágenes genéricas). La grande es un
+   segundo <img> que solo aparece entonces, centrado en la ventana (fijo: dentro de una tabla con scroll, una caja
+   absoluta se recortaría): sin JavaScript y sin mover la tabla. Con el dedo no hay cursor: se abre al tocarla (foco)
+   y se cierra al tocar fuera. */
+.co-mini { display: block; width: 44px; height: 44px; object-fit: contain; border: 1px solid var(--dm-linea);
+  border-radius: var(--dm-radio-chico); background: var(--dm-superficie); }
+.co-previa { max-width: min(320px, 100%); max-height: 320px; object-fit: contain; border: 1px solid var(--dm-linea);
+  border-radius: var(--dm-radio); background: var(--dm-superficie); }
+.co-zoom { position: relative; display: inline-block; border-radius: var(--dm-radio-chico); cursor: zoom-in; }
+.co-zoom:focus-visible { outline: 2px solid var(--dm-primario); outline-offset: 2px; }
+.co-zoom-grande { display: none; position: fixed; z-index: 60; top: 50%; left: 50%; width: min(420px, 80vw);
+  height: min(420px, 80vh); transform: translate(-50%, -50%); object-fit: contain; padding: 8px;
+  border-radius: var(--dm-radio); background: var(--dm-superficie); box-shadow: var(--dm-sombra-2);
+  pointer-events: none; }
+.co-zoom:is(:hover, :focus, :focus-within) .co-zoom-grande { display: block; }
+
+/* Color de fondo de la cuenta (menú de cuenta): muestras redondas con el tono que se verá. */
+.co-panel .co-fondo { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--dm-linea); }
+.co-fondo-titulo { font-size: var(--dm-texto-sm); color: var(--dm-tenue); }
+.co-muestras { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.co-panel .co-muestra { width: 28px; min-height: 28px; height: 28px; padding: 0; justify-content: center; border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--dm-linea-fuerte); font-size: var(--dm-texto-xs); font-weight: 650; color: var(--dm-tenue); }
+.co-panel .co-muestra-auto { background: var(--dm-fondo); }
+.co-panel .co-muestra[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--dm-superficie), 0 0 0 4px var(--dm-primario); }
+.co-fondo-otro { display: flex; align-items: center; gap: 6px; }
+.co-fondo-otro input[type="color"] { width: 36px; height: 32px; padding: 0; border: 0; background: none; cursor: pointer; }
+.co-panel .co-fondo-usar { min-height: 32px; width: auto; padding: 4px 8px; font-size: var(--dm-texto-sm); }
+
+.co-prob-etapa { display: inline-flex; align-items: center; gap: var(--dm-esp-1, .25rem); justify-content: flex-end; }
+.co-prob-campo { width: 4.5rem; text-align: right; }
+
+/* Botón del modo oscuro en el menú de cuenta (nucleo/_tema.html). */
+.co-tema { margin: .25rem 0 .5rem; }
+.co-tema-boton { width: 100%; padding: .4rem .6rem; border: 1px solid var(--dm-linea-fuerte); border-radius: var(--dm-radio-chico);
+  background: var(--dm-superficie); color: var(--dm-tinta); font: inherit; cursor: pointer; text-align: left; }
+.co-tema-boton:is(:hover, :focus-visible) { background: var(--dm-hover); }

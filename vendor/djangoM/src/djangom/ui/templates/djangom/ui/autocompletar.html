@@ -1,0 +1,7 @@
+{% comment %}Widget djangom.ui.widgets.Autocompletar: el campo de texto (combobox ARIA, lo maneja autocompletar.js), su
+lista y el hidden con el id, que es lo que viaja con `name`. La etiqueta del field apunta al campo de texto.{% endcomment %}<div class="dm-autocompletar">
+  <input type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="{{ widget.attrs.id }}_lista" autocomplete="off" value="{{ widget.texto }}" data-dm-autocompletar="{{ widget.url }}" data-dm-autocompletar-valor="{{ widget.attrs.id }}_valor"{% if widget.crear %} data-dm-autocompletar-crear="{{ widget.crear }}"{% endif %}{% include "django/forms/widgets/attrs.html" %}>
+  <input type="hidden" name="{{ widget.name }}" id="{{ widget.attrs.id }}_valor" value="{{ widget.value }}" data-dm-inicial="{{ widget.value }}" data-dm-control="{{ widget.attrs.id }}">
+  <ul class="dm-autocompletar-lista" id="{{ widget.attrs.id }}_lista" role="listbox" aria-label="Resultados" hidden></ul>
+  <span class="dm-autocompletar-estado" role="status" aria-live="polite" data-dm-autocompletar-estado></span>
+</div>

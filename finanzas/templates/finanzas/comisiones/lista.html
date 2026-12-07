@@ -1,0 +1,54 @@
+{% extends plantilla_base %}{% load djangom_formato djangom_vistas djangom_seleccion %}
+{% block title %}Comisiones · COEBSA{% endblock %}
+{% block cabeza %}{{ block.super }}{% include "finanzas/_cabeza.html" %}{% endblock %}
+{% block encabezado %}Comisiones{% endblock %}
+{% block acciones %}<a class="dm-btn" href="?{% if consulta %}{{ consulta }}&amp;{% endif %}formato=xlsx">Exportar a Excel</a>{% if es_admin %}<a class="dm-btn" href="{% url 'finanzas:esquemas' %}">Esquemas</a>{% endif %}{% endblock %}
+{% block contenido %}
+{% vistas request %}
+<form class="dm-filtros" id="fi-comisiones-filtros" method="get" role="search" aria-label="Filtrar comisiones">
+  <details class="dm-filtros-plegable">
+    <summary>Filtros <span data-filtros-activos></span></summary>
+    <div class="dm-filtros-cuerpo">
+      {% include "djangom/periodo/filtro.html" with etiqueta_periodo="Periodo" %}
+      {% if es_admin %}<div class="dm-campo"><label for="campo-vendedor">Vendedor</label><select data-autosubmit id="campo-vendedor" name="vendedor"><option value="">Todos</option>{% for v in vendedores %}<option value="{{ v.pk }}"{% if vendedor == v.pk|stringformat:"s" %} selected{% endif %}>{{ v.get_full_name|default:v.username }}</option>{% endfor %}</select></div>{% endif %}
+      <noscript><button class="dm-btn" type="submit">Filtrar</button></noscript>
+      {% if hay_filtros %}<a class="dm-btn" href="?">Quitar filtros</a>{% endif %}
+    </div>
+  </details>
+</form>
+{% chips_filtros form_filtros %}
+<div data-dm-resultados="fi-comisiones-filtros">
+<div class="fi-cifras">
+  <section class="dm-tarjeta"><p class="fi-cifra-titulo">Comisiones de {{ periodo.etiqueta }}</p><p class="fi-cifra-valor">{{ totales.comision|default:0|dinero }}</p><p class="fi-cifra-nota">{{ totales.n }} venta{{ totales.n|pluralize }} · base {{ totales.base|default:0|dinero }}</p></section>
+  {% if mes_cerrable %}<section class="dm-tarjeta"><p class="fi-cifra-titulo">Cierre del mes</p>
+    {% if mes_cerrable.cerrado %}<p class="fi-cifra-valor">Cerrado</p><p class="fi-cifra-nota">El {{ mes_cerrable.cerrado.cerrado_en|fecha_corta }}: {{ mes_cerrable.cerrado.comisiones }} comision{{ mes_cerrable.cerrado.comisiones|pluralize:"es" }} confirmada{{ mes_cerrable.cerrado.comisiones|pluralize }}.</p>
+    {% elif mes_cerrable.terminado %}<form method="post" action="{% url 'finanzas:comisiones_cerrar' %}">{% csrf_token %}<input type="hidden" name="periodo" value="{{ mes_cerrable.periodo|date:'Y-m-d' }}"><button class="dm-btn dm-btn-primario" type="submit" data-confirmar="¿Cerrar {{ periodo.etiqueta }}? Las comisiones calculadas pasan a confirmadas y el mes ya no admite comisiones nuevas.">Cerrar periodo</button></form>
+    {% else %}<p class="fi-cifra-valor">Abierto</p><button class="dm-btn" type="button" disabled aria-describedby="fi-cierre-nota">Cerrar periodo</button><p class="fi-cifra-nota" id="fi-cierre-nota">Se puede cerrar cuando termine el mes: elige un mes anterior para cerrarlo.</p>{% endif %}
+  </section>{% endif %}
+</div>
+{% if es_admin and por_vendedor|length > 1 %}<table class="dm-tabla" data-compacta>
+  <caption class="co-oculto">Totales por vendedor</caption>
+  <thead><tr><th scope="col">Vendedor</th><th scope="col" class="dm-cifra">Ventas</th><th scope="col" class="dm-cifra">Comisión</th></tr></thead>
+  <tbody>{% for v in por_vendedor %}<tr><td data-etiqueta="Vendedor" data-movil="titulo">{% if v.vendedor__first_name %}{{ v.vendedor__first_name }} {{ v.vendedor__last_name }}{% else %}{{ v.vendedor__username }}{% endif %}</td><td data-etiqueta="Ventas" class="dm-cifra">{{ v.n }}</td><td data-etiqueta="Comisión" class="dm-cifra" data-movil="cifra">{{ v.comision|dinero }}</td></tr>{% endfor %}</tbody>
+</table>{% endif %}
+<h2 class="co-seccion">Detalle</h2>
+{% if pagina.object_list %}<table class="dm-tabla" data-compacta data-dm-seleccion="sel-comisiones">
+  <thead><tr><th scope="col" class="dm-seleccion-marca"><input type="checkbox" aria-label="Elegir todas las comisiones de la página"></th><th scope="col">Venta</th><th scope="col">Cliente</th><th scope="col">Vendedor</th><th scope="col">Base</th><th scope="col" class="dm-cifra">Monto base</th><th scope="col" class="dm-cifra">%</th><th scope="col" class="dm-cifra">Comisión</th><th scope="col">Estado</th>{% if es_admin %}<th scope="col"><span class="co-oculto">Acciones</span></th>{% endif %}</tr></thead>
+  <tbody>{% for c in pagina %}<tr>
+    <td class="dm-seleccion-marca"><input type="checkbox" name="ids" value="{{ c.pk }}" form="sel-comisiones" aria-label="Elegir la comisión de {{ c.costo_venta.documento_folio }}"></td>
+    <td data-etiqueta="Venta" data-movil="meta">{% if ve_costos %}<a href="{% url 'finanzas:costo_detalle' c.costo_venta_id %}">{{ c.costo_venta.documento_folio }}</a>{% else %}{{ c.costo_venta.documento_folio }}{% endif %}<br><span class="co-tenue">{{ c.periodo|fecha_corta }}</span></td>
+    <td data-etiqueta="Cliente" data-movil="titulo"><a class="co-fila-titulo" href="{% url 'finanzas:costo_detalle' c.costo_venta_id %}">{{ c.costo_venta.cliente.nombre }}</a></td>
+    <td data-etiqueta="Vendedor" data-movil="meta">{{ c.vendedor.get_full_name|default:c.vendedor.username }}</td>
+    <td data-etiqueta="Base">{{ c.get_base_calculo_display }}</td>
+    <td data-etiqueta="Monto base" class="dm-cifra">{{ c.monto_base|dinero }}</td>
+    <td data-etiqueta="%" class="dm-cifra">{{ c.porcentaje_aplicado|cantidad }} %</td>
+    <td data-etiqueta="Comisión" class="dm-cifra" data-movil="cifra">{{ c.monto_comision|dinero }}</td>
+    <td data-etiqueta="Estado" data-movil="estado"><span class="dm-estado" data-tono="{% if c.estado == 'pagada' %}bien{% elif c.estado == 'confirmada' %}activo{% else %}neutro{% endif %}">{{ c.get_estado_display }}</span></td>
+    {% if es_admin %}<td data-etiqueta="Acciones" data-movil="accion">{% if c.estado == "confirmada" %}<form method="post" action="{% url 'finanzas:comision_pagar' c.pk %}">{% csrf_token %}<button class="dm-btn dm-btn-chico" type="submit" data-confirmar="¿Marcar como pagada la comisión de {{ c.costo_venta.documento_folio }} ({{ c.monto_comision|dinero }})?">Marcar pagada</button></form>{% endif %}</td>{% endif %}
+  </tr>{% endfor %}</tbody>
+</table>
+{% barra_seleccion "sel-comisiones" etiqueta="Acciones con las comisiones elegidas" %}<button class="dm-btn" formaction="?{% if consulta %}{{ consulta }}&amp;{% endif %}formato=xlsx">Exportar las elegidas</button>{% endbarra_seleccion %}
+{% include "djangom/ui/_paginacion.html" %}
+{% else %}<div class="dm-vacio"><h2>Sin comisiones en {{ periodo.etiqueta }}</h2><p>Las comisiones salen de las ventas costeadas del periodo.</p>{% if hay_filtros %}<a class="dm-btn" href="{% url 'finanzas:comisiones' %}">Ver el mes en curso</a>{% endif %}</div>{% endif %}
+</div>
+{% endblock %}

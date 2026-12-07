@@ -1,0 +1,10 @@
+{% extends plantilla_base|default:"djangom/base.html" %}{% load static %}
+{% block title %}Documentos de {{ objeto }}{% endblock %}
+{% block cabeza %}{{ block.super }}
+<link rel="stylesheet" href="{% static 'djangom/adjuntos/adjuntos.css' %}">
+<script src="{% static 'djangom/adjuntos/adjuntos.js' %}" defer></script>
+{% endblock %}
+{% block encabezado %}<div class="dm-encabezado"><h1>Documentos de {{ objeto }}</h1></div>{% endblock %}
+{% block contenido %}
+{% include "djangom/adjuntos/del_objeto.html" with objeto=objeto titulo_adjuntos="Expediente" %}
+{% endblock %}

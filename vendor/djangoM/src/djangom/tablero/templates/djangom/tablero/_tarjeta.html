@@ -1,0 +1,6 @@
+{% comment %}Una tarjeta (t: Tarjeta, objeto: t.objeto). El contenido es la plantilla del proyecto; «Mover a…» va después,
+fuera de un enlace (un botón dentro de un <a> no es válido). Fija: sin arrastre ni botón (Creativo N14).{% endcomment %}
+<article class="dm-tablero-tarjeta" role="listitem" data-dm-tarjeta="{{ objeto.pk }}" data-dm-titulo="{{ t.titulo }}"{% if t.fija %} data-dm-fija{% endif %}>
+  {% include tablero.plantilla_tarjeta %}
+  {% if not t.fija %}<div class="dm-tablero-pie"><button type="button" class="dm-btn dm-btn-chico dm-tablero-mover" data-dm-mover aria-label="Mover «{{ t.titulo }}» a otra columna">Mover a…</button></div>{% endif %}
+</article>

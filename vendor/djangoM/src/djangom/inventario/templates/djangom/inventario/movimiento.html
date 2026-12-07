@@ -1,0 +1,49 @@
+{% extends plantilla_base %}{% load static djangom_formato %}
+{% comment %}Un movimiento del kardex: sus datos, su reverso (o lo que revierte), revertirlo con confirmación e historial.
+Un movimiento no se edita: se corrige con un reverso.{% endcomment %}
+{% block title %}{{ mov.folio }}{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'djangom/inventario/inventario.css' %}">
+<link rel="stylesheet" href="{% static 'djangom/auditoria/auditoria.css' %}">{% endblock %}
+{% block encabezado %}{{ mov.get_tipo_display }} {{ mov.folio }}{% endblock %}
+{% block acciones %}<a class="dm-btn" href="{% url 'djangom_inventario:kardex' mov.producto_id %}">Kardex del producto</a>{% endblock %}
+
+{% block contenido %}
+<p class="dm-inv-sub">
+  {% if mov.es_reverso %}<span class="dm-chip" data-tono="aviso">Reverso de <a href="{% url 'djangom_inventario:movimiento' mov.revierte_id %}">{{ mov.revierte.folio }}</a></span>{% endif %}
+  {% if reverso %}<span class="dm-chip" data-tono="neutro">Revertido con <a href="{% url 'djangom_inventario:movimiento' reverso.pk %}">{{ reverso.folio }}</a></span>{% endif %}
+</p>
+<section class="dm-tarjeta">
+  <dl class="dm-dl">
+    <dt>Producto</dt><dd><a href="{% url 'djangom_inventario:kardex' mov.producto_id %}">{{ mov.producto.codigo }}</a> · {{ mov.producto.nombre }}</dd>
+    <dt>Almacén</dt><dd>{{ mov.lugar }}</dd>
+    <dt>Cantidad</dt><dd class="dm-cifra">{% if mov.origen_id and not mov.destino_id %}−{% endif %}{{ mov.cantidad|cantidad }} {{ mov.producto.unidad_legible }}</dd>
+    <dt>Costo unitario</dt><dd class="dm-cifra">{{ mov.costo_unitario|precio }}</dd>
+    <dt>Importe</dt><dd class="dm-cifra">{{ mov.importe|dinero }}</dd>
+    <dt>Fecha</dt><dd>{{ mov.fecha|fecha_hora }}</dd>
+    <dt>Documento</dt><dd>{{ mov.referencia_texto|default:"—" }}</dd>
+    <dt>Motivo</dt><dd>{{ mov.motivo|default:"—" }}</dd>
+    <dt>Registró</dt><dd>{% if mov.usuario %}{{ mov.usuario.get_full_name|default:mov.usuario.get_username }}{% else %}El sistema{% endif %}</dd>
+  </dl>
+</section>
+
+{% if puede.administrar and not mov.es_reverso and not reverso %}
+<section class="dm-tarjeta" aria-labelledby="inv-revertir">
+  <h2 id="inv-revertir">Revertir</h2>
+  {% if de_documento %}
+  <p class="dm-ayuda">{{ mov.folio }} {{ de_documento }}</p>
+  {% else %}
+  <p class="dm-ayuda">Agrega el movimiento contrario, al mismo costo; este queda en el kardex marcado como revertido.</p>
+  <form autocomplete="off" class="dm-form" method="post" action="{% url 'djangom_inventario:movimiento_revertir' mov.pk %}" novalidate data-dm-form
+    data-confirmar="¿Revertir {{ mov.folio }}?" data-confirmar-detalle="Se registra el movimiento contrario de {{ mov.cantidad|cantidad }} {{ mov.producto.unidad_legible }} de {{ mov.producto.codigo }}. No se puede deshacer." data-confirmar-boton="Revertir" data-confirmar-peligro>
+    {% csrf_token %}
+    {% include "djangom/ui/_campo.html" with campo=form.motivo ancho="completo" %}
+    <div class="dm-acciones"><button class="dm-btn dm-btn-peligro" type="submit">Revertir movimiento</button></div>
+  </form>
+  {% endif %}
+</section>
+{% endif %}
+
+<section class="dm-tarjeta">
+  {% include "djangom/auditoria/historial.html" with titulo_historial="Historial" %}
+</section>
+{% endblock %}

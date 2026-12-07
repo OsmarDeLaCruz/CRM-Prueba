@@ -1,0 +1,11 @@
+{% extends plantilla_base %}
+{% block title %}{{ solicitud.asunto }}{% endblock %}
+{% block encabezado %}{{ solicitud.asunto }}{% endblock %}
+{% block contenido %}
+<dl class="dm-dl"><dt>Contacto</dt><dd>{{ solicitud.contacto.nombre }}</dd><dt>Estado</dt><dd>{{ solicitud.get_estado_display }}</dd><dt>Detalle</dt><dd>{{ solicitud.detalle|linebreaksbr }}</dd></dl>
+<form autocomplete="off" method="post" action="{% url 'djangom_portal_crm:atender' solicitud.pk %}" class="dm-form">{% csrf_token %}
+  <div class="dm-campo"><label for="estado">Estado</label><select id="estado" name="estado">{% for v, t in opciones %}<option value="{{ v }}"{% if v == solicitud.estado %} selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+  <div class="dm-campo"><label for="respuesta">Respuesta (la ve el cliente)</label><textarea id="respuesta" name="respuesta" rows="3" maxlength="5000">{{ solicitud.respuesta }}</textarea></div>
+  <button class="dm-btn dm-btn-primario" type="submit">Guardar</button>
+</form>
+{% endblock %}

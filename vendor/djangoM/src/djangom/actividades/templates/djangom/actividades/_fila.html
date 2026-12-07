@@ -1,0 +1,36 @@
+{% load djangom_actividades djangom_iconos %}{% comment %}
+Una actividad en una lista (agenda, del_objeto, detalle). Contexto: `a` (Actividad), `hoy`, `puede_editar`,
+`url_aqui` (a dónde vuelve cada acción), `sin_objeto` (no repetir el objeto en su propia ficha) y
+`con_responsable` (mostrar a cargo de quién).
+El círculo marca la actividad como hecha con un clic (POST sin campos); «Completar…» abre el diálogo con resultado y
+siguiente paso. Los enlaces con data-dm-dialogo abren su formulario en un <dialog> (actividades.js) o en página.
+{% endcomment %}<li class="dm-actividad" data-estado="{{ a.estado }}" data-tono="{{ a.tono }}">
+  {% if a.pendiente and puede_editar %}
+  <form class="dm-actividad-marca" method="post" action="{% url 'djangom_actividades:completar' a.pk %}">
+    {% csrf_token %}<input type="hidden" name="next" value="{{ url_aqui }}">
+    <button class="dm-actividad-hecha" type="submit" title="Marcar como hecha" aria-label="Marcar como hecha: {{ a.titulo }}">{% icon "check" tamano=16 %}</button>
+  </form>
+  {% else %}
+  <span class="dm-actividad-marca dm-actividad-estado" aria-hidden="true">{% if a.estado == "hecha" %}{% icon "check" tamano=16 %}{% elif a.estado == "cancelada" %}{% icon "x" tamano=16 %}{% endif %}</span>
+  {% endif %}
+  <div class="dm-actividad-cuerpo">
+    <p class="dm-actividad-titulo"><a href="{% url 'djangom_actividades:detalle' a.pk %}">{{ a.titulo }}</a>{% if not a.pendiente %} <span class="dm-chip" data-tono="{{ a.tono }}">{{ a.get_estado_display }}</span>{% endif %}</p>
+    <p class="dm-actividad-meta">
+      <span class="dm-actividad-tipo">{{ a.get_tipo_display }}</span>
+      <span class="dm-actividad-sep" aria-hidden="true">·</span>
+      <span class="dm-actividad-cuando">{{ a|cuando:hoy }}</span>
+      {% if a.objeto_texto and not sin_objeto %}<span class="dm-actividad-sep" aria-hidden="true">·</span>
+      {% with url=a.url_objeto %}{% if url %}<a class="dm-actividad-objeto" href="{{ url }}">{{ a.objeto_texto }}</a>{% else %}<span class="dm-actividad-objeto">{{ a.objeto_texto }}</span>{% endif %}{% endwith %}{% endif %}
+      {% if con_responsable %}<span class="dm-actividad-sep" aria-hidden="true">·</span>
+      <span class="dm-actividad-responsable">{{ a.responsable|nombre|default:"Sin responsable" }}</span>{% endif %}
+    </p>
+    {% if a.resultado and not a.pendiente %}<p class="dm-actividad-resultado">{{ a.resultado|truncatechars:240 }}</p>{% endif %}
+  </div>
+  {% if a.pendiente and puede_editar %}
+  <div class="dm-actividad-acciones">
+    <a class="dm-btn dm-btn-chico" href="{% url 'djangom_actividades:completar' a.pk %}?next={{ url_aqui|urlencode }}" data-dm-dialogo title="Completar con resultado y siguiente paso">{% icon "tareas" tamano=16 %}<span class="dm-actividad-etq">Completar…</span></a>
+    <a class="dm-btn dm-btn-chico" href="{% url 'djangom_actividades:reprogramar' a.pk %}?next={{ url_aqui|urlencode }}" data-dm-dialogo title="Mover a otra fecha">{% icon "clock" tamano=16 %}<span class="dm-actividad-etq">Mover</span></a>
+    <a class="dm-btn dm-btn-chico" href="{% url 'djangom_actividades:editar' a.pk %}?next={{ url_aqui|urlencode }}" data-dm-dialogo title="Editar">{% icon "edit" tamano=16 %}<span class="dm-actividad-etq">Editar</span></a>
+  </div>
+  {% endif %}
+</li>

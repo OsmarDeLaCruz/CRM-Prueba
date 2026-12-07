@@ -1,0 +1,15 @@
+<style>
+@page { size: letter; margin: 14mm 12mm 16mm; @bottom-left { content: "{{ pie }}"; font-size: 7.5pt; color: #666; } @bottom-right { content: "Página " counter(page) " de " counter(pages); font-size: 7.5pt; color: #666; } }
+.op-pdf h2 { font-size: 9.5pt; margin: 10px 0 4px; padding: 3px 6px; background: #f1f3f5; text-transform: uppercase; letter-spacing: .03em; }
+.op-pdf > dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px 10px; margin: 0; font-size: 8.5pt; }
+.op-pdf > dl div { break-inside: avoid; } .op-pdf > dl dt { color: #555; font-size: 7.5pt; } .op-pdf > dl dd { margin: 0 0 3px; }
+.op-pdf .op-largo { grid-column: 1 / 4; }  /* WeasyPrint no resuelve -1 y deja la fila en una columna angosta. */
+.op-pdf ul { font-size: 8.5pt; margin: 2px 0 4px 16px; padding: 0; }
+.op-pdf .op-descargo, .op-pdf .op-pagare { font-size: 7.5pt; color: #333; text-align: justify; }
+.op-pdf .op-firmas { display: flex; gap: 24px; margin-top: 14px; break-inside: avoid; }
+.op-pdf .op-firma { flex: 1; text-align: center; font-size: 8pt; }
+.op-pdf .op-firma img { height: 52px; } .op-pdf .op-raya { border-top: 1px solid #222; margin-top: 4px; padding-top: 3px; min-height: 12px; }
+.op-pdf .op-fotos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.op-pdf .op-fotos figure { margin: 0; break-inside: avoid; font-size: 7.5pt; } .op-pdf .op-fotos img { width: 100%; max-height: 70mm; object-fit: contain; }
+.op-pdf .op-cajas { display: flex; gap: 8px; margin-top: 6px; } .op-pdf .op-cajas > div { flex: 1; border: 1px solid #ccc; padding: 4px 6px; font-size: 8.5pt; min-height: 28px; }
+</style>

@@ -1,0 +1,83 @@
+{% extends plantilla_base %}{% load static djangom_automatizaciones %}
+{% comment %}Detalle de una regla (vistas_reglas.detalle) con su historial: filtro de estado y de periodo (mes, trimestre, año,
+rango o un atajo de calendario; nunca «últimos N días»), paginado.{% endcomment %}
+{% block title %}{{ regla.nombre }}{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'djangom/automatizaciones/automatizaciones.css' %}">
+{% if periodo %}<link rel="stylesheet" href="{% static 'djangom/periodo/periodo.css' %}"><script src="{% static 'djangom/periodo/periodo.js' %}" defer></script>{% endif %}{% endblock %}
+{% block encabezado %}{{ regla.nombre }}{% endblock %}
+{% block acciones %}{% if puede_administrar %}
+<a class="dm-btn" href="{% url 'djangom_automatizaciones:editar' regla.pk %}">Editar</a>
+<form method="post" action="{% if regla.activa %}{% url 'djangom_automatizaciones:pausar' regla.pk %}{% else %}{% url 'djangom_automatizaciones:activar' regla.pk %}{% endif %}">{% csrf_token %}
+  <button class="dm-btn{% if not regla.activa %} dm-btn-primario{% endif %}" type="submit">{% if regla.activa %}Pausar{% else %}Activar{% endif %}</button>
+</form>
+{% endif %}{% endblock %}
+{% block contenido %}
+{% include "djangom/automatizaciones/_nav.html" %}
+<div class="dm-autom-rejilla">
+  <section class="dm-tarjeta" aria-labelledby="dm-autom-t-resumen">
+    <h2 id="dm-autom-t-resumen">Resumen</h2>
+    <dl class="dm-dl">
+      <div><dt>Estado</dt><dd><span class="dm-chip" data-tono="{% if regla.activa %}bien{% else %}neutro{% endif %}">{% if regla.activa %}Activa{% else %}En pausa{% endif %}</span></dd></div>
+      <div><dt>Cuando</dt><dd>{{ texto_disparador }}</dd></div>
+      {% if filtro.1 %}<div><dt>Solo si</dt><dd>{% if filtro.0 %}se cumple{% if filtro.0 == "todas" %}n todas{% else %} alguna{% endif %}: {% endif %}<ul class="dm-autom-renglones">{% for c in filtro.1 %}<li><code>{{ c }}</code></li>{% endfor %}</ul></dd></div>{% endif %}
+      <div><dt>Condiciones</dt><dd>{% if condiciones %}{% if modo_condiciones %}se cumple{% if modo_condiciones == "todas" %}n todas{% else %} alguna{% endif %}: {% endif %}<ul class="dm-autom-renglones">{% for c in condiciones %}<li><code>{{ c }}</code></li>{% endfor %}</ul>{% else %}Ninguna: corre siempre{% endif %}</dd></div>
+      <div><dt>Corre como</dt><dd>{% if regla.cuenta %}{{ regla.cuenta.get_username }}{% else %}<span class="dm-autom-tenue">Sin cuenta de servicio</span>{% endif %}</dd></div>
+      <div><dt>Versión</dt><dd>{{ regla.version }} · {{ regla.modificada|date:"j M Y, H:i" }}</dd></div>
+    </dl>
+    {% if puede_administrar and es_webhook or puede_administrar and tiene_saliente %}
+    <form class="dm-autom-rotar" method="post" action="{% url 'djangom_automatizaciones:rotar' regla.pk %}">{% csrf_token %}
+      {% if es_webhook %}<button class="dm-btn dm-btn-chico" type="submit" name="que" value="entrante">Rotar URL y secreto del webhook</button>{% endif %}
+      {% if tiene_saliente %}<button class="dm-btn dm-btn-chico" type="submit" name="que" value="saliente">Rotar el secreto del webhook saliente</button>{% endif %}
+    </form>
+    {% endif %}
+  </section>
+  <section class="dm-tarjeta" aria-labelledby="dm-autom-t-pasos">
+    <h2 id="dm-autom-t-pasos">Pasos</h2>
+    {% if regla.flujo %}<p>Flujo en Python <code>{{ regla.flujo }}</code>: sus pasos están en el código.</p>
+    {% else %}<ol class="dm-autom-resumen-pasos">{% for tipo, texto in pasos %}<li><strong>{{ tipo }}</strong>{% if texto %} <span class="dm-autom-tenue">{{ texto }}</span>{% endif %}</li>{% endfor %}</ol>{% endif %}
+  </section>
+</div>
+
+<section class="dm-autom-historial" aria-labelledby="dm-autom-t-historial">
+  <h2 id="dm-autom-t-historial">Historial</h2>
+  <form class="dm-filtros" method="get" aria-label="Filtrar el historial">
+    <div class="dm-campo">
+      <label for="dm-autom-h-estado">Estado</label>
+      <select id="dm-autom-h-estado" name="estado" data-autosubmit>
+        <option value="">Todos</option>
+        {% for clave, texto in estados %}<option value="{{ clave }}"{% if estado == clave %} selected{% endif %}>{{ texto }}</option>{% endfor %}
+      </select>
+    </div>
+    {% if periodo %}
+    {% include "djangom/periodo/filtro.html" with etiqueta_periodo="Fecha del disparo" %}
+    <a class="dm-btn dm-btn-chico" href="?{{ sin_periodo }}">Quitar periodo</a>
+    {% else %}
+    <a class="dm-btn" href="?{{ con_periodo }}">Elegir periodo</a>
+    {% endif %}
+    <button class="dm-btn" type="submit">Filtrar</button>
+  </form>
+  {% if aviso_periodo %}<p class="dm-aviso" data-tono="aviso" role="status">{{ aviso_periodo }}</p>{% endif %}
+  {% if ejecuciones %}
+  <div class="dm-autom-tabla">
+  <table class="dm-tabla">
+    <caption>{{ pagina.paginator.count }} ejecuci{{ pagina.paginator.count|pluralize:"ón,ones" }}{% if periodo %} · {{ periodo.etiqueta }}{% endif %}</caption>
+    <thead><tr><th scope="col">Ejecución</th><th scope="col">Estado</th><th scope="col">Disparo</th><th scope="col">Terminó</th><th scope="col">Error</th></tr></thead>
+    <tbody>
+    {% for e in ejecuciones %}{% url 'djangom_automatizaciones:ejecucion' e.pk as url %}
+      <tr data-href="{{ url }}">
+        <td data-etiqueta="Ejecución"><a href="{{ url }}">#{{ e.pk }}</a></td>
+        <td data-etiqueta="Estado"><span class="dm-chip" data-tono="{{ e.estado|tono }}">{{ e.get_estado_display }}</span></td>
+        <td data-etiqueta="Disparo">{{ e.creada|date:"j M Y, H:i" }}</td>
+        <td data-etiqueta="Terminó">{% if e.terminada %}{{ e.terminada|date:"j M Y, H:i" }}{% else %}<span class="dm-autom-tenue">—</span>{% endif %}</td>
+        <td data-etiqueta="Error">{% if e.error %}<span class="dm-autom-error">{{ e.error|truncatechars:120 }}</span>{% else %}<span class="dm-autom-tenue">—</span>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% include "djangom/ui/_paginacion.html" %}
+  {% else %}
+  <div class="dm-vacio"><h2>Sin ejecuciones</h2><p>{% if estado or periodo %}Ninguna coincide con estos filtros.{% else %}La regla todavía no se ha disparado.{% endif %}</p></div>
+  {% endif %}
+</section>
+{% endblock %}

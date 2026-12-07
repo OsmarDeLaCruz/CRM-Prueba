@@ -1,0 +1,54 @@
+{% extends plantilla_base %}{% load static %}
+{% comment %}Lista de oportunidades (djangom.embudo.vistas.lista). Filtros por GET; cada select se envía al cambiar
+(data-autosubmit). El periodo de cierre (djangom.periodo, prefijo «cierre») es opcional: sin él, cualquier fecha.
+A una petición de htmx, la vista responde solo _resultados.html.{% endcomment %}
+{% block title %}Oportunidades{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'djangom/embudo/embudo.css' %}">
+<link rel="stylesheet" href="{% static 'djangom/periodo/periodo.css' %}">
+<script src="{% static 'djangom/periodo/periodo.js' %}" defer></script>{% endblock %}
+{% block encabezado %}Oportunidades{% endblock %}
+{% block acciones %}
+<a class="dm-btn" href="{% url 'djangom_embudo:exportar' %}{% if consulta %}?{{ consulta }}{% endif %}" data-descarga="Generando Excel…">Exportar a Excel</a>
+{% if puede_administrar %}<a class="dm-btn" href="{% url 'djangom_embudo:importar' %}">Importar</a>{% endif %}
+{% if puede_editar %}<a class="dm-btn dm-btn-primario" href="{% url 'djangom_embudo:nueva' %}">Nueva oportunidad</a>{% endif %}
+{% endblock %}
+{% block contenido %}
+<div class="dm-embudo-barra">{% include "djangom/embudo/_pestanas.html" with responsable=filtros.responsable %}</div>
+<form class="dm-filtros" method="get" action="{% url 'djangom_embudo:lista' %}" role="search" aria-label="Filtrar oportunidades"
+      hx-get="{% url 'djangom_embudo:lista' %}" hx-target="#dm-embudo-resultados" hx-push-url="true">
+  <div class="dm-campo dm-embudo-buscar">
+    <label for="dm-embudo-q">Buscar</label>
+    <input id="dm-embudo-q" type="search" name="q" value="{{ filtros.q }}" placeholder="Oportunidad, contacto o notas" autocomplete="off">
+  </div>
+  <div class="dm-campo">
+    <label for="dm-embudo-estado">Estado</label>
+    <select id="dm-embudo-estado" name="estado" data-autosubmit>
+      {% for clave, nombre in estados.items %}<option value="{{ clave }}"{% if filtros.estado == clave %} selected{% endif %}>{{ nombre }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="dm-campo">
+    <label for="dm-embudo-etapa">Etapa</label>
+    <select id="dm-embudo-etapa" name="etapa" data-autosubmit>
+      <option value="">Todas</option>
+      {% for e in etapas %}<option value="{{ e.pk }}"{% if filtros.etapa == e.pk %} selected{% endif %}>{{ e.nombre }}</option>{% endfor %}
+    </select>
+  </div>
+  {% include "djangom/embudo/_responsable.html" with responsable=filtros.responsable %}
+  <div class="dm-campo">
+    <label for="dm-embudo-origen">Origen</label>
+    <select id="dm-embudo-origen" name="origen" data-autosubmit>
+      <option value="">Todos</option>
+      {% for clave, nombre in origenes %}<option value="{{ clave }}"{% if filtros.origen == clave %} selected{% endif %}>{{ nombre }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="dm-embudo-cierre">
+    {% if periodo %}{% include "djangom/periodo/filtro.html" with etiqueta_periodo="Cierre" %}
+    <a class="dm-btn dm-btn-chico" href="?{{ sin_periodo }}">Cualquier fecha</a>
+    {% else %}<span class="dm-embudo-tenue">Cierre: cualquier fecha</span>
+    <a class="dm-btn dm-btn-chico" href="?{% if sin_periodo %}{{ sin_periodo }}&amp;{% endif %}cierre_periodo=este_mes">Elegir periodo</a>{% endif %}
+    {% if filtros.aviso %}<span class="dm-periodo-aviso" role="status">{{ filtros.aviso }}</span>{% endif %}
+  </div>
+  <button class="dm-btn" type="submit">Filtrar</button>
+</form>
+<div id="dm-embudo-resultados">{% include "djangom/embudo/_resultados.html" %}</div>
+{% endblock %}

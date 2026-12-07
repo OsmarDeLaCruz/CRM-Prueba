@@ -1,0 +1,9 @@
+# Traducciones del proyecto que Django aún no trae.
+# Django 6.1 pone «- Select an option -» como opción vacía de los select y su catálogo en español no la tiene.
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: es\n"
+
+msgid "- Select an option -"
+msgstr "Elige una opción"

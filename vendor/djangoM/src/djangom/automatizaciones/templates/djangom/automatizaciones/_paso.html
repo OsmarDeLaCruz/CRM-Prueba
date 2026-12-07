@@ -1,0 +1,86 @@
+{% load djangom_automatizaciones %}{% comment %}Un paso del formulario de reglas (`p`, de formulario.paso_nuevo / paso_del_post / paso_de_json). Su orden es
+el del `paso` oculto en el POST: subir, bajar y quitar los hace automatizaciones.js sin recargar y, sin JS, el
+servidor (`_op`). También es la plantilla que clona el JS, con la clave «__k__».{% endcomment %}{% with pre=p.pre %}<li class="dm-autom-paso" id="dm-autom-{{ pre }}" data-autom-paso data-tipo="{{ p.tipo }}" tabindex="-1">
+  <input type="hidden" name="paso" value="{{ p.clave }}"><input type="hidden" name="{{ pre }}-tipo" value="{{ p.tipo }}">
+  <div class="dm-autom-paso-cabeza">
+    <h3><span data-autom-numero>{{ forloop.counter }}</span>. {{ p.etiqueta }}</h3>
+    <div class="dm-autom-mover">
+      <button type="submit" class="dm-btn dm-btn-chico" name="_op" value="subir:{{ p.clave }}" data-autom-op="subir">Subir<span class="dm-autom-oculto"> el paso</span></button>
+      <button type="submit" class="dm-btn dm-btn-chico" name="_op" value="bajar:{{ p.clave }}" data-autom-op="bajar">Bajar<span class="dm-autom-oculto"> el paso</span></button>
+      <button type="submit" class="dm-btn dm-btn-chico dm-btn-peligro" name="_op" value="quitar:{{ p.clave }}" data-autom-op="quitar">Quitar<span class="dm-autom-oculto"> el paso</span></button>
+    </div>
+  </div>
+  {% include "djangom/automatizaciones/_errores.html" with nombre=pre %}
+  <div class="dm-form">
+  {% if p.tipo == "accion" %}
+    {% with n=pre|add:"-accion" %}<div class="dm-campo" data-ancho="completo">
+      <label for="dm-autom-{{ n }}">Acción</label>
+      <select id="dm-autom-{{ n }}" name="{{ n }}" data-autom-refrescar>
+        <option value="">Elige una acción</option>
+        {% if p.fuera %}<option value="{{ p.accion }}" selected>{{ p.accion }} (la cuenta no la puede correr)</option>{% endif %}
+        {% for grupo, opciones in grupos %}<optgroup label="{{ grupo }}">{% for nombre, resumen in opciones %}<option value="{{ nombre }}"{% if nombre == p.accion %} selected{% endif %}>{{ nombre }}{% if resumen %} · {{ resumen|truncatechars:60 }}{% endif %}</option>{% endfor %}</optgroup>{% endfor %}
+      </select>
+      {% if not cuenta_elegida %}<p class="dm-ayuda">Elige primero la cuenta de servicio: el catálogo es lo que ella puede hacer.</p>{% endif %}
+      <button type="submit" class="dm-btn dm-btn-chico dm-autom-refrescar" name="_op" value="refrescar" data-autom-sin-js>Mostrar sus datos</button>
+      {% include "djangom/automatizaciones/_errores.html" with nombre=n %}
+    </div>{% endwith %}
+    {% for c in p.campos %}{% include "djangom/automatizaciones/_dato.html" %}{% endfor %}
+    {% if p.campos %}<p class="dm-ayuda">Cada dato acepta variables como <code>{% verbatim %}{{evento.salida.id}}{% endverbatim %}</code> o <code>{% verbatim %}{{pasos.0.salida.id}}{% endverbatim %}</code>. Vacío, la acción usa su valor por defecto.</p>{% endif %}
+  {% elif p.tipo == "condicion" %}
+    {% include "djangom/automatizaciones/_lista.html" with l=p.lista titulo="Sigue solo si" ayuda="Si no se cumple, la ejecución termina aquí." %}
+    {% with n=pre|add:"-motivo" %}{% include "djangom/automatizaciones/_texto.html" with nombre=n etiqueta="Motivo si no se cumple" valor=p.motivo ancho="completo" ayuda="" %}{% endwith %}
+  {% elif p.tipo == "esperar" %}
+    {% with n=pre|add:"-modo" %}<div class="dm-campo">
+      <label for="dm-autom-{{ n }}">Esperar</label>
+      <select id="dm-autom-{{ n }}" name="{{ n }}" data-autom-esperar><option value="duracion"{% if p.modo != "hasta" %} selected{% endif %}>Un tiempo</option><option value="hasta"{% if p.modo == "hasta" %} selected{% endif %}>Hasta una fecha</option></select>
+    </div>{% endwith %}
+    {% with n=pre|add:"-dias" %}{% include "djangom/automatizaciones/_texto.html" with nombre=n etiqueta="Días" valor=p.dias tipo="number" solo="duracion" ayuda="" %}{% endwith %}
+    {% with n=pre|add:"-horas" %}{% include "djangom/automatizaciones/_texto.html" with nombre=n etiqueta="Horas" valor=p.horas tipo="number" solo="duracion" ayuda="" %}{% endwith %}
+    {% with n=pre|add:"-minutos" %}{% include "djangom/automatizaciones/_texto.html" with nombre=n etiqueta="Minutos" valor=p.minutos tipo="number" solo="duracion" ayuda="" %}{% endwith %}
+    {% with n=pre|add:"-hasta" %}{% include "djangom/automatizaciones/_texto.html" with nombre=n etiqueta="Hasta" valor=p.hasta solo="hasta" ph="2026-11-05T10:00 o una variable" ayuda="Una fecha ISO o una variable como {{objeto.vence}}." %}{% endwith %}
+  {% elif p.tipo == "aprobacion" or p.tipo == "notificar" %}
+    {% with n=pre|add:"-usuarios" %}<div class="dm-campo">
+      <label for="dm-autom-{{ n }}">{% if p.tipo == "aprobacion" %}Aprueban{% else %}Para{% endif %}</label>
+      <select id="dm-autom-{{ n }}" name="{{ n }}" multiple size="4">{% for u in personas %}<option value="{{ u.pk }}"{% if u.pk|stringformat:"s" in p.usuarios %} selected{% endif %}>{{ u.get_full_name|default:u.get_username }}</option>{% endfor %}</select>
+      {% include "djangom/automatizaciones/_errores.html" with nombre=n %}
+    </div>{% endwith %}
+    {% with n=pre|add:"-rol" %}<div class="dm-campo">
+      <label for="dm-autom-{{ n }}">O quienes tengan el rol</label>
+      <select id="dm-autom-{{ n }}" name="{{ n }}"><option value="">Ningún rol</option>{% for clave, nombre in roles %}<option value="{{ clave }}"{% if clave == p.rol %} selected{% endif %}>{{ nombre }}</option>{% endfor %}</select>
+      {% include "djangom/automatizaciones/_errores.html" with nombre=n %}
+    </div>{% endwith %}
+    {% with n=pre|add:"-titulo" %}{% include "djangom/automatizaciones/_texto.html" with nombre=n etiqueta="Título" valor=p.titulo ancho="completo" ayuda="" %}{% endwith %}
+    {% with n=pre|add:"-texto" %}{% include "djangom/automatizaciones/_texto.html" with nombre=n etiqueta="Texto" valor=p.texto area=3 ayuda="Título y texto aceptan variables." %}{% endwith %}
+    {% if p.tipo == "aprobacion" %}
+    {% with n=pre|add:"-caduca_horas" %}{% include "djangom/automatizaciones/_texto.html" with nombre=n etiqueta="Caduca en (horas)" valor=p.caduca_horas tipo="number" ayuda="" %}{% endwith %}
+    {% with n=pre|add:"-al_caducar" %}<div class="dm-campo">
+      <label for="dm-autom-{{ n }}">Si nadie decide</label>
+      <select id="dm-autom-{{ n }}" name="{{ n }}"><option value="rechazar"{% if p.al_caducar != "continuar" %} selected{% endif %}>Se rechaza</option><option value="continuar"{% if p.al_caducar == "continuar" %} selected{% endif %}>Sigue la regla</option></select>
+    </div>{% endwith %}
+    {% else %}
+    {% with n=pre|add:"-enlace" %}{% include "djangom/automatizaciones/_texto.html" with nombre=n etiqueta="Enlace" valor=p.enlace ph="/ventas/7/" ayuda="Una ruta del CRM o una URL https." %}{% endwith %}
+    {% with n=pre|add:"-correo" %}<div class="dm-campo"><label><input type="checkbox" name="{{ n }}" value="1"{% if p.correo %} checked{% endif %}> También por correo</label></div>{% endwith %}
+    {% endif %}
+  {% elif p.tipo == "webhook" %}
+    {% with n=pre|add:"-url" %}{% include "djangom/automatizaciones/_texto.html" with nombre=n etiqueta="URL" valor=p.url ancho="completo" ph="https://n8n.ejemplo.mx/webhook/x" ayuda="https y pública; no lleva variables. El POST va firmado con X-Djangom-Firma." %}{% endwith %}
+    {% with n=pre|add:"-cuerpo" %}{% include "djangom/automatizaciones/_texto.html" with nombre=n etiqueta="Cuerpo (JSON)" valor=p.cuerpo area=4 mono=True ayuda="Un objeto JSON; sus textos aceptan variables." %}{% endwith %}
+    {% if regla and regla.saliente_secreto %}<p><button type="submit" class="dm-btn dm-btn-chico" name="que" value="saliente" formaction="{% url 'djangom_automatizaciones:rotar' regla.pk %}" formnovalidate>Rotar el secreto de firma</button></p>{% endif %}
+  {% elif p.tipo == "ia" %}
+    {% with n=pre|add:"-tarea" %}<div class="dm-campo">
+      <label for="dm-autom-{{ n }}">Tarea</label>
+      <select id="dm-autom-{{ n }}" name="{{ n }}" data-autom-ia><option value="clasificar"{% if p.tarea == "clasificar" %} selected{% endif %}>Clasificar</option><option value="redactar"{% if p.tarea == "redactar" %} selected{% endif %}>Redactar</option><option value="extraer"{% if p.tarea == "extraer" %} selected{% endif %}>Extraer</option></select>
+      {% include "djangom/automatizaciones/_errores.html" with nombre=n %}
+    </div>{% endwith %}
+    {% with n=pre|add:"-modelo" %}<div class="dm-campo">
+      <label for="dm-autom-{{ n }}">Modelo</label>
+      <select id="dm-autom-{{ n }}" name="{{ n }}"><option value="rapido"{% if p.modelo != "potente" %} selected{% endif %}>Rápido</option><option value="potente"{% if p.modelo == "potente" %} selected{% endif %}>Potente</option></select>
+    </div>{% endwith %}
+    {% with n=pre|add:"-variable" %}{% include "djangom/automatizaciones/_texto.html" with nombre=n etiqueta="Guardar en la variable" valor=p.variable mono=True ph="urgencia" ayuda="Los pasos siguientes la leen como ia.<nombre>, entre llaves dobles." %}{% endwith %}
+    {% with n=pre|add:"-max_tokens" %}{% include "djangom/automatizaciones/_texto.html" with nombre=n etiqueta="Tope de tokens" valor=p.max_tokens tipo="number" ph="1024" ayuda="" %}{% endwith %}
+    {% with n=pre|add:"-instrucciones" %}{% include "djangom/automatizaciones/_texto.html" with nombre=n etiqueta="Instrucciones" valor=p.instrucciones area=3 ayuda="Sin variables: los datos van en «Entrada»." %}{% endwith %}
+    {% with n=pre|add:"-entrada" %}{% include "djangom/automatizaciones/_texto.html" with nombre=n etiqueta="Entrada" valor=p.entrada ancho="completo" ph="{{evento.salida.notas}}" ayuda="" %}{% endwith %}
+    {% with n=pre|add:"-opciones" %}{% include "djangom/automatizaciones/_texto.html" with nombre=n etiqueta="Opciones (una por renglón)" valor=p.opciones area=3 solo="clasificar" ayuda="" %}{% endwith %}
+    {% with n=pre|add:"-campos" %}{% include "djangom/automatizaciones/_texto.html" with nombre=n etiqueta="Campos (nombre: texto, numero o fecha)" valor=p.campos area=3 mono=True solo="extraer" ayuda="" %}{% endwith %}
+  {% endif %}
+  </div>
+</li>{% endwith %}

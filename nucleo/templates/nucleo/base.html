@@ -1,0 +1,44 @@
+{% extends "djangom/base.html" %}{% load static djangom_iconos djangom_menu djangom_paleta nucleo_marco nucleo_estaticos %}
+{% comment %}Marco de COEBSA sobre djangom/base.html (DJANGOM["PLANTILLA_BASE"]), armado por nucleo.contexto.marco:
+- Riel de djangoM (_riel.html): desde 1200 px fijo y abierto con rótulos por default, y cada cuenta lo suelta (vuelve
+  al riel colapsado que se abre al pasar) con el botón del riel (nucleo.js); de 900 a 1199 px colapsado y en el
+  teléfono cajón con «Menú». Entradas filtradas por permisos y con atajo g+letra (nucleo.marco.MENU), en una sección
+  por área y Configuración al pie; la marca es la empresa activa (su logo si lo tiene) o COEBSA. Sin bloque de usuario: la cuenta está en la barra superior.
+- Barra superior de djangoM: migas área › pantalla (más `miga` del contexto de la vista en una ficha: nucleo_marco) y a
+  la derecha la paleta (⌘K), los pendientes, la empresa activa y la cuenta. Externos (portal): solo la cuenta.
+Sin colores propios: los tokens --dm-* de djangoM, salvo con una empresa activa con color (nucleo.color: su :root) y el fondo (empresa, «Todas» o el de la cuenta).{% endcomment %}
+{% block title %}COEBSA{% endblock %}
+{% block cabeza %}<link rel="icon" href="{% static 'nucleo/favicon.svg' %}" type="image/svg+xml">
+<link rel="stylesheet" href="{% static_v 'nucleo/nucleo.css' %}">
+<script src="{% static 'nucleo/vendor/htmx.min.js' %}" defer></script>
+<script src="{% static_v 'nucleo/nucleo.js' %}" defer></script>
+{% if marco %}<style>:root:root { {{ marco.estilo }} }</style>{% endif %}{% endblock %}
+{% block navegacion %}{% if marco %}{% with m=marco.menu empresa=marco.empresa %}
+{% include "djangom/ui/_riel.html" with menu=m.riel pie=m.pie marca=marco.marca usuario=False etiqueta="Principal" %}
+{% migas_del_marco as migas %}
+{% barra_superior migas %}
+  {% if m.inicio %}{% paleta_disparador %}
+  {# En «Cambiar contraseña» no: con contraseña temporal, la petición htmx al cargar recibe un HX-Redirect a esta misma página y la recarga sin fin. #}
+  {% if request.resolver_match.view_name != "cambiar_contrasena" %}<details class="co-desplegable co-avisos" hx-get="{% url 'avisos' %}" hx-trigger="load, every 300s" hx-swap="innerHTML">
+    <summary aria-label="Pendientes">{% icon "bell" %}<span class="co-contador" hidden></span></summary>
+    <div class="co-panel"><p class="co-panel-titulo">Pendientes</p><p class="co-tenue">Cargando…</p></div>
+  </details>{% endif %}
+  {% include "nucleo/_empresa.html" with clase="co-empresa-barra" id_campo="co-empresa" %}{% endif %}
+  <details class="co-desplegable co-cuenta">
+    <summary aria-label="Cuenta de {{ request.user.get_full_name|default:request.user.get_username }}"><span class="co-avatar" aria-hidden="true">{{ request.user.first_name|default:request.user.get_username|slice:":1"|upper }}</span></summary>
+    <div class="co-panel">
+      <p class="co-panel-titulo">{{ request.user.get_full_name|default:request.user.get_username }}</p>
+      {% if permisos.rol %}<p class="co-tenue">{{ permisos.rol }}</p>{% endif %}
+      {% if m.inicio %}{% include "nucleo/_empresa.html" with clase="co-empresa-panel" id_campo="co-empresa-panel" %}{% endif %}
+      {% include "nucleo/_tema.html" %}
+      {% include "nucleo/_fondo.html" %}
+      <ul>
+        <li><a href="{% url 'cambiar_contrasena' %}">Cambiar contraseña</a></li>
+        {% if request.user.is_superuser %}<li><a href="{% url 'admin:index' %}">Admin de Django</a></li>{% endif %}
+        <li><form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">Salir</button></form></li>
+      </ul>
+    </div>
+  </details>
+{% endbarra_superior %}
+{% endwith %}{% endif %}{% endblock %}
+{% block final %}{% if marco.menu.inicio %}{% paleta %}{% endif %}{% endblock %}

@@ -1,0 +1,48 @@
+{% extends plantilla_base %}{% load static djangom_formato %}
+{% comment %}Generar órdenes desde solicitudes (vistas_solicitudes.generar_oc): una orden en borrador por razón social y proveedor.{% endcomment %}
+{% block title %}Generar orden de compra · COEBSA{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'djangom/documentos/documentos.css' %}">{% endblock %}
+{% block encabezado %}Generar orden de compra{% endblock %}
+{% block contenido %}
+{% url 'compras:solicitudes' as lista_url %}{% include "abasto/compras/_migas.html" with lista="Solicitudes de compra" actual="Generar orden" %}
+<p class="co-tenue co-subtitulo">Marca las solicitudes autorizadas a comprar. Las del mismo proveedor y razón social se juntan en una sola orden.</p>
+<form class="dm-filtros" method="get" aria-label="Filtrar solicitudes">
+  <details class="dm-filtros-plegable">
+    <summary>Filtros <span data-filtros-activos></span></summary>
+    <div class="dm-filtros-cuerpo">
+      <div class="dm-campo"><label for="go-sugerido">Proveedor sugerido</label><select id="go-sugerido" name="sugerido" data-autosubmit><option value="">Todos</option><option value="sin"{% if sugerido == "sin" %} selected{% endif %}>Sin proveedor sugerido</option>{% for p in sugeridos %}<option value="{{ p.pk }}"{% if sugerido == p.pk|stringformat:"s" %} selected{% endif %}>{{ p.nombre }}</option>{% endfor %}</select></div>
+      <div class="dm-campo"><label for="go-urgencia">Urgencia</label><select id="go-urgencia" name="urgencia" data-autosubmit><option value="">Toda</option>{% for v, t in urgencias %}<option value="{{ v }}"{% if urgencia == v %} selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+      <noscript><button class="dm-btn" type="submit">Filtrar</button></noscript>
+      {% if hay_filtros %}<a class="dm-btn" href="?">Quitar filtros</a>{% endif %}
+    </div>
+  </details>
+</form>
+{% if error %}<p class="dm-aviso" data-tono="error" role="alert">{{ error }}</p>{% endif %}
+{% if filas %}
+<form method="post">
+  {% csrf_token %}
+  <table class="dm-tabla" data-compacta>
+    <caption class="co-oculto">Solicitudes autorizadas</caption>
+    <thead><tr><th scope="col"><span class="co-oculto">Marcar</span></th><th scope="col">Folio</th><th scope="col">Producto</th><th scope="col" class="dm-cifra">Por ordenar</th><th scope="col">Proveedor sugerido</th><th scope="col">Para</th><th scope="col">Fecha</th><th scope="col">Estado</th></tr></thead>
+    <tbody>{% for f in filas %}{% with s=f.s %}<tr>
+      <td data-etiqueta="Marcar" data-movil="accion"><input type="checkbox" name="solicitudes" value="{{ s.pk }}" id="go-s{{ s.pk }}" aria-label="Marcar {{ s.folio }}"{% if s.pk in marcadas %} checked{% endif %}></td>
+      <td data-etiqueta="Folio" data-movil="meta"><a href="{% url 'compras:solicitud_detalle' s.pk %}">{{ s.folio }}</a> <span class="co-tenue">{{ s.razon_social.nombre_corto }}</span></td>
+      <td data-etiqueta="Producto" data-movil="titulo"><label for="go-s{{ s.pk }}">{{ f.producto|truncatechars:60 }}</label></td>
+      <td data-etiqueta="Por ordenar" class="dm-cifra" data-movil="cifra">{{ f.pendiente|cantidad }}</td>
+      <td data-etiqueta="Proveedor sugerido">{{ s.proveedor_sugerido.nombre|default:"—" }}</td>
+      <td data-etiqueta="Para">{{ f.para }}</td>
+      <td data-etiqueta="Fecha" data-movil="meta">{{ s.fecha|fecha_corta }}</td>
+      <td data-etiqueta="Estado" data-movil="estado"><span class="dm-documento-chips"><span class="dm-chip" data-tono="{{ f.tono }}">{{ s.get_estado_display }}</span>{% if s.urgencia == "urgente" %}<span class="dm-chip" data-tono="error">Urgente</span>{% endif %}</span></td>
+    </tr>{% endwith %}{% endfor %}</tbody>
+  </table>
+  <div class="dm-form co-separado">
+    <div class="dm-campo"><label for="go-proveedor">Proveedor de la orden</label>
+      <select id="go-proveedor" name="proveedor"><option value="">El sugerido de cada solicitud</option>{% for p in proveedores %}<option value="{{ p.pk }}"{% if elegido == p.pk %} selected{% endif %}>{{ p.nombre }}</option>{% endfor %}</select>
+      <p class="dm-ayuda">Se usa en las solicitudes sin proveedor sugerido.</p></div>
+  </div>
+  <div class="dm-acciones"><button class="dm-btn dm-btn-primario" type="submit">Generar en borrador</button><a class="dm-btn" href="{% url 'compras:solicitudes' %}">Cancelar</a></div>
+</form>
+{% else %}
+<div class="dm-vacio"><h2>Nada por ordenar</h2><p>No hay solicitudes autorizadas{% if sugerido or urgencia %} con estos filtros{% endif %}. Una solicitud se autoriza desde su detalle.</p></div>
+{% endif %}
+{% endblock %}

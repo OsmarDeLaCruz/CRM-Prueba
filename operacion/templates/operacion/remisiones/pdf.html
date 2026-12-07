@@ -1,0 +1,40 @@
+{% load djangom_formato nucleo_formato %}<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Remisión {{ r.folio }}</title><style>{{ css }}</style>
+{% include "operacion/_pdf_estilo.html" with pie=r.razon_social.nombre %}</head>
+<body class="dm-doc op-pdf{% if r.estado == 'cancelada' %} dm-doc-cancelada{% endif %}">
+{% if r.estado == "cancelada" %}<div class="dm-doc-sello" aria-hidden="true">Cancelada</div>{% endif %}
+<header class="dm-doc-cabeza">
+  {% include "djangom/documentos/_emisor_pdf.html" %}
+  <div class="dm-doc-folio">
+    <p class="dm-doc-tipo">Remisión</p><p class="dm-doc-numero">{{ r.folio }}</p>
+    <dl><dt>Fecha</dt><dd>{{ r.fecha|fecha_corta }}</dd><dt>Tipo</dt><dd>{{ r.get_tipo_display }}</dd>
+    {% if r.fecha_limite_devolucion %}<dt>Devolver a más tardar</dt><dd>{{ r.fecha_limite_devolucion|fecha_corta }}</dd>{% endif %}
+    <dt>Moneda</dt><dd>{{ r.moneda }}{% if r.moneda != "MXN" %} · TC {{ r.tipo_cambio|cantidad }}{% endif %}</dd></dl>
+  </div>
+</header>
+<section class="dm-doc-partes">
+  <div class="dm-doc-caja"><p class="dm-doc-titulo">Cliente</p><p class="dm-doc-fuerte">{{ r.cliente.razon_social|default:r.cliente.nombre }}</p>
+    {% if r.cliente.rfc %}<p>RFC {{ r.cliente.rfc }}</p>{% endif %}{% if r.cliente.telefono %}<p>{{ r.cliente.telefono|telefono_legible }}</p>{% endif %}</div>
+  <div class="dm-doc-caja"><p class="dm-doc-titulo">Entregar en</p><p>{{ r.entregar_en|default:"Por definir"|linebreaksbr }}</p>
+    {% if r.oc_cliente %}<p class="dm-doc-titulo dm-doc-separado">Orden de compra</p><p>{{ r.oc_cliente }}</p>{% endif %}
+    {% if r.vendedor %}<p class="dm-doc-titulo dm-doc-separado">Vendedor</p><p>{{ r.vendedor.get_full_name|default:r.vendedor.get_username }}</p>{% endif %}</div>
+</section>
+<table class="dm-doc-tabla"><thead><tr><th class="dm-doc-num">Cant.</th><th>Descripción</th>{% if r.mostrar_precios %}<th class="dm-doc-num">Precio unitario</th><th class="dm-doc-num">Importe</th>{% endif %}</tr></thead>
+<tbody>{% for p in partidas %}<tr><td class="dm-doc-num">{{ p.cantidad|cantidad }}</td><td>{% if p.codigo %}{{ p.codigo }} — {% endif %}{{ p.descripcion|linebreaksbr }}{% if p.numeros_serie %}<br>Serie{{ p.numeros_serie|pluralize }}: {{ p.numeros_serie|join:", " }}{% endif %}{% if p.cantidad_devuelta %}<br><em>Devuelto: {{ p.cantidad_devuelta|cantidad }}</em>{% endif %}</td>
+{% if r.mostrar_precios %}<td class="dm-doc-num">{{ p.precio_unitario|precio:r.moneda }}</td><td class="dm-doc-num">{{ p.importe|dinero:r.moneda }}</td>{% endif %}</tr>{% endfor %}</tbody></table>
+{% if r.mostrar_precios %}<section class="dm-doc-cierre">
+  <div class="dm-doc-letra"><p class="dm-doc-titulo">Importe con letra</p><p><em>{{ con_letra }}</em></p></div>
+  <table class="dm-doc-totales">
+    <tr><th>Subtotal</th><td>{{ r.subtotal|dinero:r.moneda }}</td></tr>
+    {% if r.aplica_iva %}<tr><th>IVA {{ r.tasa_iva|cantidad }} %</th><td>{{ r.iva|dinero:r.moneda }}</td></tr>{% endif %}
+    <tr class="dm-doc-total"><th>Total</th><td>{{ r.total|dinero:r.moneda }}</td></tr>
+  </table>
+</section>{% endif %}
+<div class="op-cajas"><div><strong>Observaciones</strong><br>{{ r.observaciones|truncatechars:300|linebreaksbr }}</div><div><strong>Factura</strong><br>{{ r.factura|default:"" }}</div></div>
+{% if pagare %}<p class="op-pagare">Debo(emos) y pagaré(mos) incondicionalmente a la orden de {{ r.razon_social.nombre }}, en Guadalajara, Jalisco, el valor de la mercancía aquí descrita{% if r.mostrar_precios %} por {{ r.total|dinero:r.moneda }}{% endif %}, si no es devuelta en las condiciones en que se entregó a más tardar el {{ r.fecha_limite_devolucion|fecha_corta }}. Este pagaré es mercantil y se rige por el artículo 173 de la Ley General de Títulos y Operaciones de Crédito; causará intereses moratorios a razón del 3% mensual sobre el saldo insoluto.</p>{% endif %}
+<div class="op-firmas">
+  {% if cedula %}<div class="op-firma"><img src="{{ cedula }}" alt="" style="height:26mm"></div>{% endif %}
+  <div class="op-firma">{% if firma %}<img src="{{ firma }}" alt="">{% endif %}<div class="op-raya">{{ r.recibido_por }}</div><p>Nombre completo y firma de conformidad</p></div>
+  <div class="op-firma"><div class="op-raya" style="margin-top:52px"></div><p>Autorizó</p></div>
+</div>
+</body></html>

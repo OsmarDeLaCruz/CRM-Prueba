@@ -1,0 +1,32 @@
+<section class="dm-tarjeta" id="personas" aria-labelledby="cat-personas">
+  <div class="cat-titulo">
+    <h2 id="cat-personas">Personas de contacto</h2>
+    {% if puede_editar %}<button class="dm-btn dm-btn-chico" type="button" data-dm-abrir="cat-dialogo-persona" data-dm-llenar="{{ llenar_persona_nueva }}">Agregar persona</button>{% endif %}
+  </div>
+  {% if personas %}
+  <table class="dm-tabla" data-compacta>
+    <thead><tr><th scope="col">Nombre</th><th scope="col">Puesto</th><th scope="col">Teléfono</th><th scope="col">Correo</th>{% if puede_editar %}<th scope="col"><span class="co-oculto">Acciones</span></th>{% endif %}</tr></thead>
+    <tbody>{% for p, llenar in personas %}
+      <tr>
+        <td data-etiqueta="Nombre" data-movil="titulo"><strong>{{ p.nombre }}</strong>{% if p.principal %} <span class="dm-chip" data-tono="activo">Principal</span>{% endif %}</td>
+        <td data-etiqueta="Puesto">{{ p.puesto|default:"—" }}</td>
+        <td data-etiqueta="Teléfono" data-movil="meta">{% if p.telefono %}<a href="tel:+{{ p.telefono }}">{{ p.telefono_legible }}</a>{% else %}—{% endif %}</td>
+        <td data-etiqueta="Correo" data-movil="meta">{% if p.correo %}<a href="mailto:{{ p.correo }}">{{ p.correo }}</a>{% else %}—{% endif %}</td>
+        {% if puede_editar %}<td data-etiqueta="Acciones" data-movil="accion"><div class="co-en-linea">
+          <button class="dm-btn dm-btn-chico" type="button" data-dm-abrir="cat-dialogo-persona" data-dm-llenar="{{ llenar }}">Editar</button>
+          <form method="post" action="{% url 'catalogos:persona_quitar' p.pk %}" data-confirmar="¿Quitar a {{ p.nombre }}?" data-confirmar-boton="Quitar" data-confirmar-peligro>{% csrf_token %}<button class="dm-btn dm-btn-chico dm-btn-peligro" type="submit">Quitar</button></form>
+        </div></td>{% endif %}
+      </tr>{% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="co-tenue">Sin personas de contacto.</p>{% endif %}
+</section>
+{% if puede_editar %}<dialog class="dm-dialogo" id="cat-dialogo-persona">
+  <h2 data-dm-hueco="titulo">Nueva persona de contacto</h2>
+  <form class="dm-form" method="post" action="{% url 'catalogos:persona_nueva' contacto.pk %}" data-dm-form>
+    {% csrf_token %}
+    {% for campo in form_persona.visible_fields %}{% include "djangom/ui/_campo.html" with campo=campo %}{% endfor %}
+    <p class="dm-ayuda">Al agregar una persona, el correo y el teléfono son obligatorios.</p>
+    <div class="dm-acciones"><button class="dm-btn dm-btn-primario" type="submit">Guardar</button><button class="dm-btn" type="button" data-dm-cerrar>Cancelar</button></div>
+  </form>
+</dialog>{% endif %}

@@ -1,0 +1,1 @@
+{% if sin_costo %}<div class="dm-aviso" data-tono="aviso" role="status"><p><strong>Partidas sin costo.</strong> No se puede mandar a firma hasta capturarlo.</p><ul>{% for p in sin_costo %}<li>{{ p.descripcion|truncatechars:80 }}</li>{% endfor %}</ul></div>{% endif %}

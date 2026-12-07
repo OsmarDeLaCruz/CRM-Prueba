@@ -1,0 +1,48 @@
+{% extends plantilla_base %}
+{% comment %}Detalle de referencia (vistas.detalle): cómo se calculó una fila, su reversa, su pago y su bitácora.{% endcomment %}
+{% block title %}{{ c }}{% endblock %}
+{% block encabezado %}{{ c }}{% endblock %}
+{% block acciones %}<a class="dm-btn" href="{% url 'djangom_comisiones:lista' %}?mes={{ c.periodo|date:'Y-m' }}">Volver</a>{% endblock %}
+{% block contenido %}
+<section class="dm-tarjeta">
+  <dl class="dm-dl">
+    <dt>Tipo</dt><dd>{{ c.get_tipo_display }}{% if c.revertida %} (revertida por <a href="{{ c.reverso.get_absolute_url }}">{{ c.reverso.pk }}</a>){% endif %}</dd>
+    {% if c.revierte %}<dt>Revierte</dt><dd><a href="{{ c.revierte.get_absolute_url }}">{{ c.revierte }}</a></dd>{% endif %}
+    <dt>Comisionista</dt><dd>{{ c.comisionista.get_full_name|default:c.comisionista.get_username }}</dd>
+    <dt>Mes</dt><dd>{{ c.periodo|date:"m/Y" }}</dd>
+    <dt>Fecha</dt><dd>{{ c.fecha|date:"d/m/Y" }}</dd>
+    {% if c.regla %}<dt>Regla</dt><dd>{{ c.regla }}</dd>{% endif %}
+    <dt>Base</dt><dd class="dm-cifra">{{ c.base }}</dd>
+    {% if c.porcentaje is not None %}<dt>Porcentaje</dt><dd class="dm-cifra">{{ c.porcentaje }}</dd>{% endif %}
+    <dt>Comisión</dt><dd class="dm-cifra">{{ c.monto }}</dd>
+    {% if c.motivo %}<dt>Motivo</dt><dd>{{ c.motivo }}</dd>{% endif %}
+    <dt>Pago</dt><dd>{% if c.pagada %}{{ c.pagada_el|date:"d/m/Y" }}, {{ c.referencia_pago }}{% if c.pago_id %}, recibo {{ c.pago.folio }}{% endif %}{% else %}Sin pagar{% endif %}</dd>
+  </dl>
+</section>
+{% if administra and puede_pagar and c.pago_id %}
+<form autocomplete="off" class="dm-tarjeta" method="post" action="{% url 'djangom_comisiones:revertir_pago' c.pk %}">
+  {% csrf_token %}
+  <h2>Revertir el pago</h2>
+  <p>Todas las comisiones de este pago vuelven a sin pagar.</p>
+  <div class="dm-form"><div class="dm-campo"><label for="dm-comision-revertir-pago">Motivo</label><input id="dm-comision-revertir-pago" name="motivo" required maxlength="500"></div></div>
+  <div class="dm-acciones"><button class="dm-btn dm-btn-peligro" type="submit">Revertir</button></div>
+</form>
+{% endif %}
+{% if administra and c.pagada and not c.pago_id %}
+<form autocomplete="off" class="dm-tarjeta" method="post" action="{% url 'djangom_comisiones:desmarcar' c.pk %}">
+  {% csrf_token %}
+  <h2>Quitar la marca de pago</h2>
+  <div class="dm-form"><div class="dm-campo"><label for="dm-comision-desmarcar">Motivo</label><input id="dm-comision-desmarcar" name="motivo" required maxlength="500"></div></div>
+  <div class="dm-acciones"><button class="dm-btn dm-btn-peligro" type="submit">Quitar</button></div>
+</form>
+{% endif %}
+{% if administra and c.tipo == "ajuste" and not c.revertida %}
+<form autocomplete="off" class="dm-tarjeta" method="post" action="{% url 'djangom_comisiones:ajuste_revertir' c.pk %}">
+  {% csrf_token %}
+  <h2>Revertir este ajuste</h2>
+  <div class="dm-form"><div class="dm-campo"><label for="dm-comision-revertir">Motivo</label><input id="dm-comision-revertir" name="motivo" required maxlength="500"></div></div>
+  <div class="dm-acciones"><button class="dm-btn dm-btn-peligro" type="submit">Revertir</button></div>
+</form>
+{% endif %}
+{% if registros %}<section class="dm-tarjeta"><h2>Historial</h2>{% include "djangom/auditoria/historial.html" %}</section>{% endif %}
+{% endblock %}

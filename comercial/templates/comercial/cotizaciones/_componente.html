@@ -1,0 +1,58 @@
+{% load djangom_formato %}{% comment %}Fila del acoplamiento con los data-dm-documento-* que exige captura.js, como _partida.html. captura.js también
+exige subir, bajar, unidad y precio_unitario: aquí no aplican (las piezas no se reordenan y su costo no es el precio de
+venta), así que van ocultos y el precio no se lee en el servidor. Dos líneas: foto, código, descripción, cantidad, costo,
+moneda e importe; abajo marca, tipo, compra y quitar (el tiempo de entrega es uno solo, el de la partida). Foto: la propia de la pieza si la tiene; si no, la del
+producto (que subir una aquí nunca modifica) y, sin ninguna, el icono de agregar foto. acoplamiento.js la cambia, y llena
+marca, costo y moneda al elegir producto.{% endcomment %}
+<div class="dm-documento-renglon co-acop-renglon{% if f.errors %} dm-documento-con-error{% endif %}" data-dm-documento-renglon data-prefijo="{{ f.prefix }}"{% if f.DELETE.value %} hidden{% endif %}>
+  {{ f.producto }}{{ f.imagen_actual }}{{ f.notas.as_hidden }}<input type="hidden" name="{{ f.prefix }}-precio_unitario"><span hidden>{{ f.DELETE }}<button type="button" data-dm-documento-subir></button><button type="button" data-dm-documento-bajar></button><span data-dm-documento-unidad></span></span>
+  {% if f.quitar_imagen.value %}{% firstof f.foto_producto "" as foto %}{% else %}{% firstof f.foto_propia f.foto_producto "" as foto %}{% endif %}
+  <div class="co-acop-foto" data-co-acop-foto-caja>
+    <label class="co-acop-foto-etq" title="Clic para cargar otra foto (la del producto no cambia)">
+      <span class="co-zoom" tabindex="0" data-co-acop-zoom{% if not foto %} hidden style="display:none"{% endif %}><img class="co-mini" data-co-acop-mini{% if foto %} src="{{ foto }}"{% endif %} alt="Foto de la pieza"><img class="co-zoom-grande" data-co-acop-grande{% if foto %} src="{{ foto }}"{% endif %} alt="Foto ampliada de la pieza"></span>
+      <span class="co-mini co-acop-sinfoto" data-co-acop-sinfoto{% if foto %} hidden style="display:none"{% endif %}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Agregar foto"><path d="M13 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><circle cx="9" cy="10" r="1.5"/><path d="m4 17 5-5 4 4 2-2 5 4"/><path d="M18 2v6M15 5h6"/></svg></span>
+      {{ f.imagen }}
+    </label>
+    <label class="co-acop-foto-quitar" data-co-acop-quitar-caja{% if not f.foto_propia or f.quitar_imagen.value %} hidden{% endif %} data-producto="{{ f.foto_producto }}">{{ f.quitar_imagen }} Del producto</label>
+    {% if f.imagen.errors %}<ul class="dm-errores">{% for e in f.imagen.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  </div>
+  <div class="dm-campo dm-documento-combo" data-dm-campo>
+    <label class="dm-documento-etiqueta" for="{{ f.buscar.auto_id }}">Código</label>
+    {{ f.buscar }}
+    <ul class="dm-documento-opciones" role="listbox" id="{{ f.prefix }}-opciones" hidden></ul>
+    {% if f.producto.errors or f.buscar.errors %}<ul class="dm-errores">{% for e in f.producto.errors %}<li>{{ e }}</li>{% endfor %}{% for e in f.buscar.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  </div>
+  <div class="dm-campo dm-documento-descripcion" data-dm-campo>
+    <label class="dm-documento-etiqueta" for="{{ f.descripcion.auto_id }}">Descripción</label>
+    {{ f.descripcion }}
+    {% if f.descripcion.errors %}<ul class="dm-errores">{% for e in f.descripcion.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  </div>
+  <div class="dm-campo dm-documento-numero" data-dm-campo>
+    <label class="dm-documento-etiqueta" for="{{ f.cantidad.auto_id }}">Cantidad</label>
+    {{ f.cantidad }}
+    {% if f.cantidad.errors %}<ul class="dm-errores">{% for e in f.cantidad.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  </div>
+  <div class="dm-campo dm-documento-numero" data-dm-campo>
+    <label class="dm-documento-etiqueta" for="{{ f.costo_unitario.auto_id }}">Costo unitario</label>
+    {{ f.costo_unitario }}
+    {% if f.costo_unitario.errors %}<ul class="dm-errores">{% for e in f.costo_unitario.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  </div>
+  <div class="dm-campo co-acop-moneda" data-dm-campo>
+    <label class="dm-documento-etiqueta" for="{{ f.moneda.auto_id }}">Moneda</label>
+    {{ f.moneda }}
+  </div>
+  <div class="dm-documento-importe co-acop-importe">
+    <span class="dm-documento-etiqueta" aria-hidden="true">Importe</span>
+    <output class="dm-cifra" data-co-acop-importe>{% if f.importe is not None %}{{ f.importe|dinero:f.moneda.value }}{% else %}—{% endif %}</output>
+  </div>
+  <div class="co-acop-extra">
+    <div class="dm-campo" data-dm-campo><label class="dm-documento-etiqueta" for="{{ f.marca.auto_id }}">Marca</label>{{ f.marca }}</div>
+    <div class="dm-campo" data-dm-campo><label class="dm-documento-etiqueta" for="{{ f.tipo.auto_id }}">Tipo</label>{{ f.tipo }}{% if f.tipo.errors %}<ul class="dm-errores">{% for e in f.tipo.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}</div>
+    <label class="co-acop-compra" for="{{ f.requiere_compra.auto_id }}">{{ f.requiere_compra }} <span class="co-acop-compra-texto">Requiere compra</span></label>
+    {% if editable %}<div class="dm-documento-quitar">
+      <button type="button" class="dm-btn dm-btn-chico dm-btn-peligro" data-dm-documento-quitar hidden>Quitar</button>
+      <noscript><label class="co-acop-compra"><input type="checkbox" name="{{ f.DELETE.html_name }}"> Quitar</label></noscript>
+    </div>{% endif %}
+  </div>
+  {% for e in f.non_field_errors %}<p class="dm-errores dm-documento-error-renglon">{{ e }}</p>{% endfor %}
+</div>

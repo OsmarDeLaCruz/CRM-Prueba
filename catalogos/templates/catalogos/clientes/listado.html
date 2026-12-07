@@ -1,0 +1,74 @@
+{% extends plantilla_base %}{% load static djangom_formato djangom_vistas djangom_seleccion %}
+{% block title %}Clientes · COEBSA{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'catalogos/catalogos.css' %}">{% endblock %}
+{% block encabezado %}Clientes{% endblock %}
+{% block acciones %}
+<a class="dm-btn" href="?{% if consulta %}{{ consulta }}&amp;{% endif %}exportar=1" data-descarga="Generando Excel…">Exportar a Excel</a>
+{% if puede_crear %}<a class="dm-btn" href="{% url 'catalogos:cliente_nuevo' %}">Alta completa</a>
+<button class="dm-btn dm-btn-primario" type="button" data-dm-abrir="cat-dialogo-rapido">Nuevo cliente</button>{% endif %}
+{% endblock %}
+{% block contenido %}
+<p class="co-tenue co-subtitulo">Catálogo de clientes de las tres razones sociales.</p>
+{% vistas request %}
+<form class="dm-filtros" id="cat-cli-filtros" method="get" role="search" aria-label="Filtrar clientes">
+  <details class="dm-filtros-plegable">
+    <summary>Filtros <span data-filtros-activos></span></summary>
+    <div class="dm-filtros-cuerpo">
+      <div class="dm-campo"><label for="cat-q">Buscar</label><input id="cat-q" type="search" name="q" value="{{ filtros.q }}" placeholder="Razón social, nombre comercial, RFC o código" autocomplete="off" data-autosubmit></div>
+      <div class="dm-campo"><label for="cat-vendedor">Vendedor</label><select id="cat-vendedor" name="vendedor" data-autosubmit>
+        <option value="">Todos</option>
+        <option value="yo"{% if filtros.vendedor == "yo" %} selected{% endif %}>Mis clientes</option>
+        <option value="sin"{% if filtros.vendedor == "sin" %} selected{% endif %}>Sin vendedor</option>
+        {% for u in vendedores %}<option value="{{ u.pk }}"{% if filtros.vendedor == u.pk %} selected{% endif %}>{{ u.get_full_name|default:u.get_username }}</option>{% endfor %}
+      </select></div>
+      {% if ciudades %}<div class="dm-campo"><label for="cat-ciudad">Ciudad</label><select id="cat-ciudad" name="ciudad" data-autosubmit>
+        <option value="">Todas</option>
+        {% for ciudad in ciudades %}<option value="{{ ciudad }}"{% if filtros.ciudad|lower == ciudad|lower %} selected{% endif %}>{{ ciudad }}</option>{% endfor %}
+      </select></div>{% endif %}
+      {% if etiquetas %}<div class="dm-campo"><label for="cat-etiqueta">Etiqueta</label><select id="cat-etiqueta" name="etiqueta" data-autosubmit>
+        <option value="">Todas</option>
+        {% for e in etiquetas %}<option value="{{ e.pk }}"{% if filtros.etiqueta == e.pk %} selected{% endif %}>{{ e.nombre }}</option>{% endfor %}
+      </select></div>{% endif %}
+      <div class="dm-campo"><label for="cat-estado">Estatus</label><select id="cat-estado" name="estado" data-autosubmit>
+        {% for clave, nombre in estados.items %}<option value="{{ clave }}"{% if filtros.estado == clave %} selected{% endif %}>{{ nombre }}</option>{% endfor %}
+      </select></div>
+      <details class="dm-filtros-mas">
+        <summary>Más filtros <span data-filtros-activos></span></summary>
+        <div class="dm-filtros-mas-cuerpo">
+          <div class="dm-campo"><label><input type="checkbox" name="clave" value="1"{% if filtros.clave %} checked{% endif %} data-autosubmit> Solo cuentas clave</label></div>
+        </div>
+      </details>
+      <noscript><button class="dm-btn" type="submit">Filtrar</button></noscript>
+      {% if hay_filtros %}<a class="dm-btn" href="?">Quitar filtros</a>{% endif %}
+    </div>
+  </details>
+</form>
+{% chips_filtros form_filtros %}
+<div data-dm-resultados="cat-cli-filtros">
+{% if clientes %}
+<table class="dm-tabla" data-compacta data-dm-seleccion="sel-clientes">
+  <caption>{{ pagina.paginator.count }} cliente{{ pagina.paginator.count|pluralize }}</caption>
+  <thead><tr><th scope="col" class="dm-seleccion-marca"><input type="checkbox" aria-label="Elegir todos los clientes de la página"></th><th scope="col">Código</th><th scope="col">Razón social</th><th scope="col">RFC</th><th scope="col">Ciudad</th><th scope="col">Vendedor</th><th scope="col">Crédito</th><th scope="col">Etiquetas</th>{% if ve_cotizaciones %}<th scope="col">Última cotización</th>{% endif %}<th scope="col">Estatus</th></tr></thead>
+  <tbody>{% for c in clientes %}{% with f=c.ficha_cliente %}
+    <tr data-href="{% url 'catalogos:cliente_detalle' c.pk %}">
+      <td class="dm-seleccion-marca"><input type="checkbox" name="ids" value="{{ c.pk }}" form="sel-clientes" aria-label="Elegir {{ c }}"></td>
+      <td data-etiqueta="Código" data-movil="meta">{{ f.codigo|default:"—" }}</td>
+      <td data-etiqueta="Razón social" data-movil="titulo"><a href="{% url 'catalogos:cliente_detalle' c.pk %}"><strong>{{ c.nombre }}</strong></a>{% if f.es_cuenta_clave %} <span class="dm-chip" data-tono="activo">Cuenta clave</span>{% endif %}{% if c.faltan %} <span class="dm-chip" data-tono="aviso" title="Sin {{ c.faltan|join:', ' }}: no se le podrá facturar hasta completarlo en su ficha">Faltan datos para facturar</span>{% endif %}{% if c.nombre_comercial %}<br><span class="co-tenue">{{ c.nombre_comercial }}</span>{% endif %}</td>
+      <td data-etiqueta="RFC" data-movil="meta">{% if c.rfc %}<span class="cat-rfc">{{ c.rfc }}</span>{% else %}—{% endif %}</td>
+      <td data-etiqueta="Ciudad" data-movil="meta">{{ c.ciudad|default:"—" }}</td>
+      <td data-etiqueta="Vendedor" data-movil="meta">{% if c.responsable %}{{ c.responsable.get_full_name|default:c.responsable.get_username }}{% else %}<span class="co-tenue">Sin asignar</span>{% endif %}</td>
+      <td data-etiqueta="Crédito">{% if f.dias_credito or f.limite_credito %}{% if f.dias_credito %}{{ f.dias_credito }} día{{ f.dias_credito|pluralize }}{% endif %}{% if f.limite_credito %}{% if f.dias_credito %} · {% endif %}{{ f.limite_credito|dinero:f.moneda }}{% endif %}{% else %}<span class="co-tenue">Contado</span>{% endif %}</td>
+      <td data-etiqueta="Etiquetas">{% for e in c.etiquetas.all|slice:":3" %}<span class="dm-chip" data-tono="{{ e.tono }}">{{ e.nombre }}</span> {% empty %}—{% endfor %}{% with n=c.etiquetas.all|length %}{% if n > 3 %}<span class="co-tenue">+{{ n|add:"-3" }}</span>{% endif %}{% endwith %}</td>
+      {% if ve_cotizaciones %}<td data-etiqueta="Última cotización">{% if c.ultima %}{% if c.ultima_url %}<a href="{{ c.ultima_url }}">{{ c.ultima.venta.fecha|fecha_corta }}</a>{% else %}{{ c.ultima.venta.fecha|fecha_corta }}{% endif %}<br><span class="co-tenue">{{ c.ultima.venta.total|dinero:c.ultima.venta.moneda }}</span>{% else %}<span class="co-tenue">Sin cotizaciones</span>{% endif %}</td>{% endif %}
+      <td data-etiqueta="Estatus" data-movil="estado">{% if c.activo %}<span class="dm-estado" data-tono="bien">Activo</span>{% else %}<span class="dm-estado" data-tono="neutro">Inactivo</span>{% endif %}</td>
+    </tr>{% endwith %}{% endfor %}
+  </tbody>
+</table>
+{% barra_seleccion "sel-clientes" etiqueta="Acciones con los clientes elegidos" %}<button class="dm-btn" formaction="?{% if consulta %}{{ consulta }}&amp;{% endif %}exportar=1">Exportar los elegidos</button>{% endbarra_seleccion %}
+{% include "djangom/ui/_paginacion.html" %}
+{% else %}
+<div class="dm-vacio">{% if hay_filtros %}<h2>Sin resultados</h2><p>Ningún cliente coincide con estos filtros.</p><a class="dm-btn" href="{% url 'catalogos:clientes' %}">Quitar filtros</a>{% else %}<h2>Todavía no hay clientes</h2><p>Da de alta el primero o impórtalos desde Excel.</p>{% if puede_crear %}<button class="dm-btn" type="button" data-dm-abrir="cat-dialogo-rapido">Nuevo cliente</button>{% endif %}{% endif %}</div>
+{% endif %}
+</div>
+{% if form_rapido %}{% url 'catalogos:cliente_rapido' as accion_rapida %}{% include "catalogos/_rapido.html" with titulo_rapido="Nuevo cliente" accion_rapida=accion_rapida %}{% endif %}
+{% endblock %}

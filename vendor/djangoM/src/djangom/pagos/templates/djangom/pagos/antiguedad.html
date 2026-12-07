@@ -1,0 +1,71 @@
+{% extends plantilla_base %}{% load static djangom_formato %}
+{% comment %}Antigüedad de saldos (vistas.antiguedad): por cobrar o por pagar a una fecha de corte (nunca una ventana móvil),
+por contacto (una página de `paginar`; la fila de totales es de todos) y por tramo de días vencidos, con la gráfica de tramos (djangom.graficas, escala modular). Las cifras salen
+de saldos.antiguedad; aquí solo se pintan. Cada contacto lleva a su estado de cuenta.{% endcomment %}
+{% block title %}Antigüedad de saldos{% endblock %}
+{% block cabeza %}{{ block.super }}
+<link rel="stylesheet" href="{% static 'djangom/pagos/pagos.css' %}">
+<link rel="stylesheet" href="{% static 'djangom/graficas/graficas.css' %}">
+{% endblock %}
+{% block encabezado %}Antigüedad de saldos{% endblock %}
+{% block acciones %}
+{% include "djangom/pagos/_nav.html" %}
+<a class="dm-btn" href="{% url 'djangom_pagos:exportar_antiguedad' %}{% if consulta %}?{{ consulta }}{% endif %}" data-descarga="Generando Excel…">Exportar a Excel</a>
+{% endblock %}
+{% block contenido %}
+<form class="dm-filtros" method="get" action="{% url 'djangom_pagos:antiguedad' %}" aria-label="Elegir la antigüedad">
+  <div class="dm-campo">
+    <label for="dm-pagos-direccion">Saldos</label>
+    <select id="dm-pagos-direccion" name="direccion" data-autosubmit>
+      <option value="cobro"{% if a.direccion == "cobro" %} selected{% endif %}>Por cobrar</option>
+      <option value="pago"{% if a.direccion == "pago" %} selected{% endif %}>Por pagar</option>
+    </select>
+  </div>
+  <div class="dm-campo">
+    <label for="dm-pagos-corte">Fecha de corte</label>
+    <input id="dm-pagos-corte" type="date" name="corte" value="{{ a.corte|date:'Y-m-d' }}" max="{{ hoy|date:'Y-m-d' }}">
+  </div>
+  <div class="dm-campo">
+    <label for="dm-pagos-moneda">Moneda</label>
+    <select id="dm-pagos-moneda" name="moneda" data-autosubmit>
+      {% for m in monedas %}<option value="{{ m }}"{% if a.moneda == m %} selected{% endif %}>{{ m }}</option>{% endfor %}
+    </select>
+  </div>
+  <button class="dm-btn" type="submit">Ver</button>
+</form>
+{% if filas %}
+<div class="dm-pagos-resumen" role="status">
+  <p><span>{% if a.direccion == "cobro" %}Por cobrar{% else %}Por pagar{% endif %} al {{ a.corte|fecha_corta }}</span> <strong class="dm-cifra">{{ a.total|dinero:a.moneda }}</strong></p>
+  <p><span>Vencido</span> <strong class="dm-cifra">{{ a.vencido|dinero:a.moneda }}</strong></p>
+</div>
+{% if grafica %}<section class="dm-tarjeta" aria-label="Saldos por antigüedad">{{ grafica }}</section>{% endif %}
+<table class="dm-tabla">
+  <caption class="dm-pagos-oculto">Saldos por contacto y antigüedad al {{ a.corte|fecha_corta }}</caption>
+  <thead>
+    <tr><th scope="col">{% if a.direccion == "cobro" %}Cliente{% else %}Proveedor{% endif %}</th>
+      {% for clave, texto in titulos %}<th scope="col" class="dm-cifra">{{ texto }}</th>{% endfor %}
+      <th scope="col" class="dm-cifra">Total</th></tr>
+  </thead>
+  <tbody>
+  {% for x in filas %}
+    <tr>
+      <th scope="row" data-etiqueta="{% if a.direccion == 'cobro' %}Cliente{% else %}Proveedor{% endif %}"><a href="{{ x.url }}?direccion={{ a.direccion }}&amp;moneda={{ a.moneda }}">{{ x.fila.contacto.nombre }}</a></th>
+      {% for texto, monto in x.celdas %}<td data-etiqueta="{{ texto }}" class="dm-cifra">{% if monto %}{{ monto|dinero:a.moneda }}{% else %}<span class="dm-pagos-tenue">—</span>{% endif %}</td>{% endfor %}
+      <td data-etiqueta="Total" class="dm-cifra"><strong>{{ x.fila.total|dinero:a.moneda }}</strong></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+  <tfoot>
+    <tr><th scope="row">Total</th>
+      {% for clave, texto, monto in a.tramos %}<td data-etiqueta="{{ texto }}" class="dm-cifra"><strong>{{ monto|dinero:a.moneda }}</strong></td>{% endfor %}
+      <td data-etiqueta="Total" class="dm-cifra"><strong>{{ a.total|dinero:a.moneda }}</strong></td></tr>
+  </tfoot>
+</table>
+{% include "djangom/ui/_paginacion.html" %}
+{% else %}
+<div class="dm-vacio">
+  <h2>Sin saldos</h2>
+  <p>Nada {% if a.direccion == "cobro" %}por cobrar{% else %}por pagar{% endif %} en {{ a.moneda }} al {{ a.corte|fecha_corta }}.</p>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,4 @@
+{% extends "djangom/tablero/tablero.html" %}
+{% comment %}Tablero de referencia: la página de djangom.tablero con las pestañas del módulo y «Nueva orden».{% endcomment %}
+{% block acciones %}{% if puede_editar %}<a class="dm-btn dm-btn-primario" href="{% url 'djangom_produccion:nueva' %}">Nueva orden</a>{% endif %}{% endblock %}
+{% block barra %}{% include "djangom/produccion/_pestanas.html" %}{{ block.super }}{% endblock %}

@@ -1,0 +1,38 @@
+{% load static %}<!DOCTYPE html>
+{% comment %}Verificación pública de una firma (vistas.verificar), sin sesión ni marco del CRM. Solo rol, nombre, fecha
+y si el contenido sigue igual: nada del registro ni la ubicación.{% endcomment %}
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Verificación de firma</title>
+<link rel="stylesheet" href="{% static 'djangom/firmas/firmas.css' %}">
+</head>
+<body class="dm-verificar">
+<main class="dm-verificar-tarjeta">
+  <h1>Verificación de firma</h1>
+  {% if estado == "existe" %}
+  {% if coincide %}
+  <p class="dm-verificar-estado" data-tono="bien">Documento sin cambios desde la firma.</p>
+  {% elif coincide is None %}
+  <p class="dm-verificar-estado" data-tono="aviso">El documento firmado ya no está disponible.</p>
+  {% else %}
+  <p class="dm-verificar-estado" data-tono="error">El documento cambió después de firmarse.</p>
+  {% endif %}
+  {% if reemplazada %}<p class="dm-verificar-estado" data-tono="aviso">Esta firma fue reemplazada por una posterior del mismo firmante.</p>{% endif %}
+  <dl>
+    <dt>Firmó</dt><dd>{{ nombre }}</dd>
+    <dt>Como</dt><dd>{{ rol }}</dd>
+    <dt>Fecha</dt><dd>{{ fecha|date:"j \d\e F \d\e Y, H:i" }}</dd>
+  </dl>
+  <p class="dm-verificar-nota">La comparación usa la huella SHA-256 del contenido al momento de firmar.</p>
+  {% elif estado == "tope" %}
+  <p class="dm-verificar-estado" data-tono="aviso">Demasiadas consultas desde esta conexión. Espera un minuto e inténtalo de nuevo.</p>
+  {% else %}
+  <p class="dm-verificar-estado" data-tono="error">No existe una firma con este código.</p>
+  <p class="dm-verificar-nota">Revisa que el enlace o el QR esté completo.</p>
+  {% endif %}
+</main>
+</body>
+</html>

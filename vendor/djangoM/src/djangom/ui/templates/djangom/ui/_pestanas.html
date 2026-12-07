@@ -1,0 +1,7 @@
+{% comment %}Pestañas como enlaces (djangom.ui.pestanas.elegir): cada una recarga la página con ?pestana=<clave>.
+No es role="tablist": no hay paneles que cambien sin recargar, son navegación y la actual lleva aria-current.
+Con cuenta (tercer elemento de la opción) pinta un .dm-cuenta junto al rótulo.
+Uso:  {% include "djangom/ui/_pestanas.html" with pestanas=pestanas etiqueta="Secciones del cliente" %}{% endcomment %}
+<nav class="dm-pestanas" aria-label="{{ etiqueta|default:'Secciones' }}">
+  {% for p in pestanas %}<a href="{{ p.url }}"{% if p.actual %} aria-current="page"{% endif %}>{{ p.titulo }}{% if p.cuenta is not None %} <span class="dm-cuenta">{{ p.cuenta|stringformat:"d" }}</span>{% endif %}</a>{% endfor %}
+</nav>

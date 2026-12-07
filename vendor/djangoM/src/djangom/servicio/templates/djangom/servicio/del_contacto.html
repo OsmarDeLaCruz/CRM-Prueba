@@ -1,0 +1,14 @@
+{% load djangom_formato %}{% comment %}Sección de la ficha del contacto (vistas.contexto_del_contacto).{% endcomment %}
+{% if tickets %}
+<table class="dm-tabla" data-compacta>
+  <thead><tr><th scope="col">Ticket</th><th scope="col">Estado</th><th scope="col">Abierto</th></tr></thead>
+  <tbody>{% for t in tickets %}
+    <tr>
+      <td data-movil="titulo"><a href="{% url 'djangom_servicio:detalle' t.pk %}">{{ t.folio }}</a> {{ t.asunto }}</td>
+      <td data-movil="estado"><span class="dm-chip" data-tono="{{ t.estado.tono }}">{{ t.estado.nombre }}</span>{% if t.reloj.vencido %} <span class="dm-chip" data-tono="error">Vencido</span>{% endif %}</td>
+      <td data-movil="meta">{{ t.creado|fecha_hora }}</td>
+    </tr>{% endfor %}
+  </tbody>
+</table>
+{% else %}<p>Sin tickets.</p>{% endif %}
+{% if puede_editar_servicio and contacto.activo %}<p><a class="dm-btn dm-btn-chico" href="{% url 'djangom_servicio:nuevo' %}?contacto={{ contacto.pk }}">Nuevo ticket</a></p>{% endif %}

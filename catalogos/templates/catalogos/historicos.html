@@ -1,0 +1,15 @@
+{% extends plantilla_base %}{% load static %}
+{% block title %}Históricos · COEBSA{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'catalogos/catalogos.css' %}">{% endblock %}
+{% block encabezado %}Históricos del sistema anterior{% endblock %}
+{% block contenido %}
+<p class="co-tenue co-subtitulo">Cotizaciones de Exa y órdenes de trabajo de Access importadas para consulta. No se editan ni cuentan en ventas, comisiones o inventario.</p>
+{% include "djangom/ui/_pestanas.html" with pestanas=pestanas etiqueta="Tipo de histórico" %}
+<form class="dm-filtros" method="get" role="search" aria-label="Buscar en históricos">
+  <input type="hidden" name="pestana" value="{{ actual }}">
+  <div class="dm-campo"><label for="hi-q">Buscar</label><input id="hi-q" type="search" name="q" value="{{ q }}" placeholder="Folio, cliente{% if actual == 'ot' %}, bomba, motor o sello{% else %} o vendedor{% endif %}"></div>
+  <button class="dm-btn" type="submit">Buscar</button>
+</form>
+<section class="dm-tarjeta">{% include "catalogos/_historicos_tabla.html" with tipo=actual filas=filas con_cliente=True vacio="Sin históricos que coincidan." %}
+{% if filas|length >= tope %}<p class="co-tenue">Se muestran los {{ tope }} más recientes; afina la búsqueda.</p>{% endif %}</section>
+{% endblock %}

@@ -1,0 +1,45 @@
+{% load static djangom_formato %}{% comment %}Sección «Compras» en el detalle de un contacto (djangom.contactos.secciones; la registra
+djangom.compras en ready()). Contexto de apps._seccion_del_contacto: sus últimas órdenes que el usuario ve y sus
+facturas vigentes; lo que se le debe ya lo dice la sección «Cuenta» de djangom.pagos. Un contacto que no es proveedor
+ni tiene compras no tiene la pestaña (apps._con_compras).{% endcomment %}
+<link rel="stylesheet" href="{% static 'djangom/documentos/documentos.css' %}">
+<div class="dm-documento-seccion">
+  <p class="dm-documento-seccion-cabeza">
+    <span>{% if ordenes_cuantas %}{{ ordenes_cuantas }} {{ ordenes_cuantas|pluralize:"orden,órdenes" }}{% if ordenes_resumen.abiertas %} · {{ ordenes_resumen.abiertas }} abierta{{ ordenes_resumen.abiertas|pluralize }}{% endif %}{% else %}Sin órdenes de compra todavía.{% endif %}</span>
+    <span class="dm-acciones">
+      {% if ordenes_cuantas > ordenes|length %}<a class="dm-btn dm-btn-chico" href="{% url 'djangom_compras:listado' %}?proveedor={{ contacto.pk }}">Ver todas</a>{% endif %}
+      {% if facturas %}<a class="dm-btn dm-btn-chico" href="{% url 'djangom_compras:facturas' %}?proveedor={{ contacto.pk }}">Cuentas por pagar</a>{% endif %}
+      {% if puede_comprar %}<a class="dm-btn dm-btn-chico" href="{% url 'djangom_compras:nueva' %}?proveedor={{ contacto.pk }}">Nueva orden</a>{% endif %}
+    </span>
+  </p>
+  {% if ordenes %}
+  <table class="dm-tabla">
+    <thead><tr><th scope="col">Orden</th><th scope="col">Fecha</th><th scope="col">Estado</th><th scope="col" class="dm-cifra">Total</th></tr></thead>
+    <tbody>
+    {% for o in ordenes %}
+      <tr data-href="{% url 'djangom_compras:detalle' o.pk %}">
+        <td data-etiqueta="Orden"><a href="{% url 'djangom_compras:detalle' o.pk %}">{{ o.folio }}</a></td>
+        <td data-etiqueta="Fecha">{{ o.fecha|fecha_corta }}</td>
+        <td data-etiqueta="Estado"><span class="dm-chip" data-tono="{{ o.tono }}">{{ o.get_estado_display }}</span></td>
+        <td data-etiqueta="Total" class="dm-cifra"><span>{{ o.total|dinero:o.moneda }}</span></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+  {% if facturas %}
+  <table class="dm-tabla">
+    <thead><tr><th scope="col">Factura</th><th scope="col">Vence</th><th scope="col">Estado</th><th scope="col" class="dm-cifra">Total</th></tr></thead>
+    <tbody>
+    {% for f in facturas %}
+      <tr data-href="{% url 'djangom_compras:factura' f.pk %}">
+        <td data-etiqueta="Factura"><a href="{% url 'djangom_compras:factura' f.pk %}">{{ f.numero }}</a></td>
+        <td data-etiqueta="Vence">{{ f.vencimiento|fecha_corta }}</td>
+        <td data-etiqueta="Estado"><span class="dm-chip" data-tono="{{ f.tono }}">{{ f.get_estado_display }}</span></td>
+        <td data-etiqueta="Total" class="dm-cifra"><span>{{ f.total|dinero:f.moneda }}</span></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</div>

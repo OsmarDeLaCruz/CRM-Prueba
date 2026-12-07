@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+{% comment %}Marco mínimo para la vista de importar cuando el proyecto no da el suyo (DJANGOM["IMPORTAR_PLANTILLA_BASE"]).
+La del proyecto solo necesita un bloque `contenido`.{% endcomment %}
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{{ titulo }}{% endblock %}</title>
+{% block cabeza %}{% endblock %}
+</head>
+<body class="dm-importar-pagina">
+{% block contenido %}{% endblock %}
+</body>
+</html>

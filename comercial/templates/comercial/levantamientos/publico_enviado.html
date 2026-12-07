@@ -1,0 +1,7 @@
+{% extends plantilla_base %}
+{% block title %}Solicitud enviada · COEBSA{% endblock %}
+{% block cabeza %}{{ block.super }}<meta name="robots" content="noindex">{% endblock %}
+{% block encabezado %}Solicitud enviada{% endblock %}
+{% block contenido %}
+<section class="dm-tarjeta"><p>Recibimos la solicitud {{ lev.folio }}. Tu asesor de COEBSA la va a revisar y te contactará.</p></section>
+{% endblock %}

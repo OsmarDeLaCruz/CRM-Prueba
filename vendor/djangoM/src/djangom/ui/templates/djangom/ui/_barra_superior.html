@@ -1,0 +1,19 @@
+{% comment %}Barra de 56 px arriba del contenido, a la derecha del riel: migas a la izquierda y un hueco a la derecha.
+Dos formas de usarla, en el bloque `navegacion` después de _riel.html:
+  {% include "djangom/ui/_barra_superior.html" with migas=migas %}
+  {% load djangom_menu %}{% barra_superior migas %}<button class="dm-btn">…</button>{% endbarra_superior %}
+- migas: lista de (texto, url|None). La última es la página actual (aria-current) aunque traiga url.
+- extremo: lo de la derecha; con el tag es el cuerpo del bloque (ya escapado por la plantilla), con include pasarlo
+  ya seguro. Sin migas ni extremo la barra igual ocupa su lugar.{% endcomment %}
+<header class="dm-barra-superior">
+  {% if migas %}
+  <nav class="dm-migas" aria-label="Ruta">
+    <ol>
+      {% for texto, url in migas %}
+      {% if forloop.last %}<li><span aria-current="page">{{ texto }}</span></li>{% elif url %}<li><a href="{{ url }}">{{ texto }}</a></li>{% else %}<li><span>{{ texto }}</span></li>{% endif %}
+      {% endfor %}
+    </ol>
+  </nav>
+  {% endif %}
+  {% if extremo %}<div class="dm-barra-extremo">{{ extremo }}</div>{% endif %}
+</header>

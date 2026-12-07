@@ -1,0 +1,119 @@
+{% load djangom_formato %}<!DOCTYPE html>
+{% comment %}PDF de la OT (vistas_ot.pdf): el documento del taller. Emisor de la razón social de la OT con su logo
+(djangom.documentos.pdf.emisor con DOCUMENTOS_EMISOR_DE), equipos con dimensiones y series, material,
+instrucciones y firmas. Sin precios. La hoja base es la de djangom.documentos.{% endcomment %}
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>{{ ot.folio }}</title>
+<style>{{ css }}
+@page { size: letter; margin: 12mm; @bottom-left { content: "{{ ot.folio }}"; font-size: 8pt; color: #666; } @bottom-right { content: "Página " counter(page) " de " counter(pages); font-size: 8pt; color: #666; } }
+.ot-pdf-equipo { break-inside: avoid; margin: 0 0 4mm; border: 0.3mm solid #bbb; border-radius: 1mm; }
+.ot-pdf-barra { display: flex; justify-content: space-between; padding: 1.5mm 2.5mm; background: #eef1f4; font-weight: 600; text-transform: uppercase; font-size: 9pt; }
+.ot-pdf-rejilla { display: grid; grid-template-columns: 1fr 1fr; gap: 1mm 4mm; padding: 2mm 2.5mm; font-size: 9pt; }
+.ot-pdf-rejilla dt { font-size: 7pt; text-transform: uppercase; color: #555; }
+.ot-pdf-rejilla dd { margin: 0 0 1mm; overflow-wrap: anywhere; }
+.ot-pdf-medidas { width: calc(100% - 5mm); margin: 0 2.5mm 2mm; border-collapse: collapse; font-size: 8.5pt; }
+.ot-pdf-medidas th, .ot-pdf-medidas td { border: 0.2mm solid #ccc; padding: 0.8mm 1.5mm; text-align: left; }
+.ot-pdf-series { padding: 0 2.5mm 2mm; font-size: 9pt; }
+.ot-pdf-firmas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8mm; margin-top: 16mm; break-inside: avoid; font-size: 8.5pt; text-align: center; }
+.ot-pdf-firmas div { border-top: 0.3mm solid #333; padding-top: 1.5mm; }
+.ot-pdf-urgente { color: #b42318; font-weight: 700; }
+</style>
+</head>
+<body class="dm-doc">
+<header class="dm-doc-cabeza">
+  {% include "djangom/documentos/_emisor_pdf.html" %}
+  <div class="dm-doc-folio">
+    <p class="dm-doc-tipo">Orden de trabajo</p>
+    <p class="dm-doc-numero">{{ ot.folio }}</p>
+    <dl>
+      <dt>Fecha</dt><dd>{{ ot.fecha|fecha_corta }}</dd>
+      <dt>Estado</dt><dd>{{ ot.get_estado_display }}</dd>
+    </dl>
+  </div>
+</header>
+
+<section class="dm-doc-partes">
+  <div class="dm-doc-caja">
+    {% if sin_cliente %}<p class="dm-doc-titulo">Referencia</p>
+    {% if ot.referencia %}<p class="dm-doc-fuerte">{{ ot.referencia }}</p>{% endif %}
+    {% else %}<p class="dm-doc-titulo">Cliente</p>
+    <p class="dm-doc-fuerte">{{ ot.cliente.razon_social|default:ot.cliente.nombre }}</p>
+    {% if ot.oc_cliente %}<p>OC del cliente: {{ ot.oc_cliente }}</p>{% endif %}{% endif %}
+    {% if ot.cotizacion %}<p>Cotización: {{ ot.cotizacion.folio }}</p>{% endif %}
+    {% if ot.vendedor %}<p>Vendedor: {{ ot.vendedor.get_full_name|default:ot.vendedor.get_username }}</p>{% endif %}
+  </div>
+  <div class="dm-doc-caja">
+    <p class="dm-doc-titulo">Trabajo</p>
+    <p>Tipo: {{ ot.get_tipo_display }}</p>
+    <p>Prioridad: {% if ot.prioridad == "urgente" %}<span class="ot-pdf-urgente">URGENTE</span>{% else %}Normal{% endif %}</p>
+    <p>Compromiso: {{ ot.fecha_compromiso|fecha_corta|default:"—" }}</p>
+    <p>Responsable: {% if ot.asignado_a %}{{ ot.asignado_a.get_full_name|default:ot.asignado_a.get_username }}{% else %}Sin asignar{% endif %}</p>
+  </div>
+</section>
+
+<div class="dm-doc-caja">
+  <p class="dm-doc-titulo">Trabajo solicitado</p>
+  <p>{{ ot.descripcion|linebreaksbr }}</p>
+</div>
+
+{% for e in equipos %}
+{% if ot.por_pieza %}
+<section class="ot-pdf-equipo">
+  <div class="ot-pdf-barra"><span>Pieza {{ e.orden }}</span><span>Cantidad: {{ e.cantidad }}</span></div>
+  <dl class="ot-pdf-rejilla">
+    <div><dt>Pieza o trabajo</dt><dd>{{ e.pieza|default:"—" }}</dd></div>
+    <div><dt>Material</dt><dd>{{ e.material|default:"—" }}</dd></div>
+    <div><dt>Plano o medidas</dt><dd>{{ e.plano_medidas|default:"—"|linebreaksbr }}</dd></div>
+    <div><dt>Observaciones</dt><dd>{{ e.observaciones|default:"—"|linebreaksbr }}</dd></div>
+  </dl>
+  {% if e.numeros_serie %}<p class="ot-pdf-series"><strong>Números de serie:</strong> {{ e.numeros_serie|join:", " }}</p>{% endif %}
+</section>
+{% else %}
+<section class="ot-pdf-equipo">
+  <div class="ot-pdf-barra"><span>Equipo {{ e.orden }}{% if e.es_reparacion %} · Reparación{% endif %}</span><span>Cantidad: {{ e.cantidad }}</span></div>
+  <dl class="ot-pdf-rejilla">
+    <div><dt>Bomba</dt><dd>{{ e.bomba|default:"—" }}</dd></div>
+    <div><dt>Recorte</dt><dd>{{ e.recorte|default:"—" }}</dd></div>
+    <div><dt>Motor o motorreductor</dt><dd>{{ e.motor|default:"—" }}</dd></div>
+    <div><dt>Sello</dt><dd>{{ e.sello|default:"—" }}</dd></div>
+    <div><dt>Cople (tamaño y tipo)</dt><dd>{{ e.cople|default:"—" }}</dd></div>
+    <div><dt>Base</dt><dd>{{ e.base|default:"—" }}</dd></div>
+    <div><dt>Guarda</dt><dd>{{ e.guarda|default:"—" }}</dd></div>
+    <div><dt>Color de pintura</dt><dd>{{ e.color_pintura|default:"—" }}</dd></div>
+    <div><dt>Adicionales</dt><dd>{{ e.adicionales|default:"—" }}</dd></div>
+    <div><dt>Solera o calzas</dt><dd>{{ e.solera_calzas|default:"—" }}</dd></div>
+    <div><dt>Trabajos especiales</dt><dd>{{ e.trabajos_especiales|default:"—"|linebreaksbr }}</dd></div>
+    <div><dt>Observaciones</dt><dd>{{ e.observaciones|default:"—"|linebreaksbr }}</dd></div>
+  </dl>
+  <table class="ot-pdf-medidas">
+    <thead><tr><th></th><th>Largo</th><th>Ancho</th><th>Alto</th><th>Flecha o material</th></tr></thead>
+    <tbody>
+      <tr><th>Bomba</th><td>{{ e.dim_bomba_largo|cantidad }}</td><td>{{ e.dim_bomba_ancho|cantidad }}</td><td>{{ e.dim_bomba_alto|cantidad }}</td><td>{{ e.dim_bomba_flecha|cantidad }}</td></tr>
+      <tr><th>Motor</th><td>{{ e.dim_motor_largo|cantidad }}</td><td>{{ e.dim_motor_ancho|cantidad }}</td><td>{{ e.dim_motor_alto|cantidad }}</td><td>{{ e.dim_motor_flecha|cantidad }}</td></tr>
+      <tr><th>Base 1</th><td>{{ e.base_1_largo|cantidad }}</td><td>{{ e.base_1_ancho|cantidad }}</td><td>{{ e.base_1_alto|cantidad }}</td><td>{{ e.base_1_material }}</td></tr>
+      <tr><th>Base 2</th><td>{{ e.base_2_largo|cantidad }}</td><td>{{ e.base_2_ancho|cantidad }}</td><td>{{ e.base_2_alto|cantidad }}</td><td>{{ e.base_2_material }}</td></tr>
+    </tbody>
+  </table>
+  {% if e.numeros_serie %}<p class="ot-pdf-series"><strong>Números de serie:</strong> {{ e.numeros_serie|join:", " }}</p>{% endif %}
+</section>
+{% endif %}
+{% endfor %}
+
+{% if materiales %}
+<table class="dm-doc-tabla">
+  <thead><tr><th class="dm-doc-n">#</th><th>Material</th><th>{{ ot.nombre_renglon }}</th><th class="dm-doc-num">Cantidad</th><th>Estado</th></tr></thead>
+  <tbody>{% for m in materiales %}<tr><td class="dm-doc-n">{{ forloop.counter }}</td><td>{% if m.producto %}<span class="dm-doc-codigo">{{ m.producto.codigo }}</span> {% endif %}{{ m.descripcion }}</td><td>{% if m.equipo %}{{ m.equipo.orden }}{% else %}OT{% endif %}</td><td class="dm-doc-num">{{ m.cantidad|cantidad }}</td><td>{{ m.get_estado_display }}</td></tr>{% endfor %}</tbody>
+</table>
+{% endif %}
+
+{% if ot.observaciones %}<div class="dm-doc-caja"><p class="dm-doc-titulo">Observaciones generales</p><p>{{ ot.observaciones|linebreaksbr }}</p></div>{% endif %}
+
+<div class="ot-pdf-firmas">
+  <div>Elaboró</div>
+  <div>Taller: {% if ot.asignado_a %}{{ ot.asignado_a.get_full_name }}{% else %}responsable{% endif %}</div>
+  <div>Revisó y liberó</div>
+</div>
+</body>
+</html>

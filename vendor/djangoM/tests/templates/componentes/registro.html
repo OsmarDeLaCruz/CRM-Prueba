@@ -1,0 +1,35 @@
+{% extends "componentes/_base.html" %}{% load djangom_registro %}
+{% comment %}Catálogo: ficha de registro y línea de tiempo (tests/componentes/registro.py, docs/componentes/registro.md).
+La cabecera lleva id fijo (dm-cabreg-titulo): una por página, así que el caso largo va en /muestra/c/registro/largo/.
+data-caso es solo para las pruebas; no es parte del contrato del componente.{% endcomment %}
+
+{% block muestra %}
+<section class="cat-estado cat-ancho" data-estado="{% if largo %}largo{% else %}reposo{% endif %}">
+  <h2>{% if largo %}Caso largo: folio, razón social, cifras de nueve dígitos, campos vacíos y siete etapas{% else %}Ficha completa: cabecera con acciones, etapas, línea de tiempo y relacionados{% endif %}</h2>
+  <p>{% if largo %}<a href="{% url 'registro' %}">Ver la ficha normal</a>{% else %}<a href="{% url 'registro_largo' %}" data-caso="ir-largo">Ver el caso largo</a>{% endif %}</p>
+  <div class="dm-ficha" data-caso="ficha">
+    <div class="dm-ficha-principal">
+      {% cabecera_registro cab %}
+        <a class="dm-btn" href="#">Editar</a>
+        <button class="dm-btn dm-btn-primario" type="button">Registrar renovación</button>
+      {% endcabecera_registro %}
+      {% linea_tiempo eventos titulo="Actividad" %}
+    </div>
+    <aside class="dm-ficha-lado" aria-label="Relacionados">
+      {% for rel in relacionados %}{% relacionados rel %}{% endfor %}
+    </aside>
+  </div>
+</section>
+
+{% if not largo %}
+<section class="cat-estado cat-ancho" data-estado="etapas">
+  <h2>Etapas sueltas: en curso, perdida y más de cinco (compactas)</h2>
+  <div class="dm-tarjeta" data-caso="etapas">{% for lista in otras_etapas %}{% etapas lista etiqueta="Etapas de la oportunidad" %}{% endfor %}</div>
+</section>
+
+<section class="cat-estado" data-estado="vacio">
+  <h2>Vacío</h2>
+  <div data-caso="vacio">{% linea_tiempo sin_eventos titulo="Línea de tiempo vacía" vacio="Sin movimientos todavía." %}</div>
+</section>
+{% endif %}
+{% endblock %}

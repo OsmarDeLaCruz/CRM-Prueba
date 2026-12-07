@@ -1,0 +1,82 @@
+{% extends plantilla_base %}{% load static %}
+{% comment %}Alta y edición de un contacto (vistas.nuevo y vistas.editar). Formulario de página (no fetch): con error vuelve
+con 422 y lo escrito; data-dm-borrador guarda lo escrito si la sesión venció. Con posibles duplicados (form.duplicados)
+los lista arriba y ofrece «Es otro, guardar» (es_otro=1) DESPUÉS de «Guardar»: Enter usa el primer botón y no debe
+confirmar el duplicado (Creativo).{% endcomment %}
+{% block title %}{{ titulo }}{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'djangom/contactos/contactos.css' %}">{% endblock %}
+{% block encabezado %}{{ titulo }}{% endblock %}
+{% block contenido %}
+{% if contacto %}{% url 'djangom_contactos:detalle' contacto.pk as volver %}{% else %}{% url 'djangom_contactos:listado' as volver %}{% endif %}
+<form autocomplete="off" class="dm-contactos-form" method="post" novalidate data-dm-borrador>
+  {% csrf_token %}
+  {% if request.GET.next %}<input type="hidden" name="next" value="{{ request.GET.next }}">{% endif %}
+  {% if form.errors %}
+  <div class="dm-aviso dm-contactos-resumen" data-tono="error" role="alert" tabindex="-1" data-dm-resumen-errores>
+    {% if form.duplicados %}
+    <p><strong>{{ form.non_field_errors.0 }}</strong></p>
+    <ul class="dm-contactos-duplicados">
+      {% for d in form.duplicados_visibles %}
+      <li><a href="{% url 'djangom_contactos:detalle' d.contacto.pk %}">{{ d.contacto.nombre }}</a>: {{ d.texto_motivos }}{% if d.contacto.rfc %} · {{ d.contacto.rfc }}{% endif %} · {% if d.contacto.responsable %}responsable {{ d.contacto.responsable.get_full_name|default:d.contacto.responsable.get_username }}{% else %}sin responsable{% endif %}{% if not d.contacto.activo %} <span class="dm-chip" data-tono="neutro">Archivado</span>{% endif %}</li>
+      {% endfor %}
+      {% if form.duplicados_de_mas %}<li>y {{ form.duplicados_de_mas }} más</li>{% endif %}
+    </ul>
+    <p>Si es el mismo, ábrelo desde la lista. Si es otro, revisa los datos y usa «Es otro, guardar».</p>
+    {% else %}
+    <p><strong>Revisa {% if form.errors|length == 1 %}el campo marcado{% else %}los campos marcados{% endif %}.</strong></p>
+    {% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}
+    {% endif %}
+    {% if form.errors %}<ul>{% for campo in form.visible_fields %}{% if campo.errors %}<li><a href="#{{ campo.auto_id }}{% if campo.use_fieldset %}_0{% endif %}">{{ campo.label }}: {{ campo.errors.0 }}</a></li>{% endif %}{% endfor %}</ul>{% endif %}
+    {% with existente=form.rfc_existente %}{% if existente %}<p>El RFC ya es de <a href="{% url 'djangom_contactos:detalle' existente.pk %}">{{ existente.nombre }}</a>{% if not existente.activo %} (archivado: reactívalo en vez de darlo de alta otra vez){% endif %}.</p>
+    {% elif form.rfc_repetido %}<p>El contacto con ese RFC está a cargo de otra persona: pide que te lo asignen.</p>{% endif %}{% endwith %}
+  </div>
+  {% endif %}
+
+  <section class="dm-tarjeta" aria-labelledby="dm-contactos-generales">
+    <h2 id="dm-contactos-generales">Datos generales</h2>
+    <div class="dm-form">
+      {% include "djangom/ui/_campo.html" with campo=form.tipo ancho="completo" %}
+      {% include "djangom/ui/_campo.html" with campo=form.nombre %}
+      {% include "djangom/ui/_campo.html" with campo=form.nombre_comercial %}
+      <fieldset class="dm-campo dm-campo-opciones" data-ancho="completo">
+        <legend>Es</legend>
+        <div>
+          <label>{{ form.es_cliente }} Cliente</label>
+          <label>{{ form.es_proveedor }} Proveedor</label>
+        </div>
+      </fieldset>
+      {% include "djangom/ui/_campo.html" with campo=form.telefono %}
+      {% include "djangom/ui/_campo.html" with campo=form.correo %}
+      {% include "djangom/ui/_campo.html" with campo=form.sitio %}
+      {% include "djangom/ui/_campo.html" with campo=form.responsable %}
+    </div>
+  </section>
+
+  <section class="dm-tarjeta" aria-labelledby="dm-contactos-fiscales" aria-describedby="dm-contactos-fiscales-ayuda">
+    <h2 id="dm-contactos-fiscales">Datos fiscales</h2>
+    <p class="dm-ayuda" id="dm-contactos-fiscales-ayuda">Opcionales. Para facturarle hacen falta RFC, régimen y código postal; con el RFC genérico XAXX010101000 (público en general) basta el RFC.</p>
+    <div class="dm-form">
+      {% include "djangom/ui/_campo.html" with campo=form.rfc %}
+      {% include "djangom/ui/_campo.html" with campo=form.razon_social %}
+      {% include "djangom/ui/_campo.html" with campo=form.regimen_fiscal %}
+      {% include "djangom/ui/_campo.html" with campo=form.cp_fiscal %}
+      {% include "djangom/ui/_campo.html" with campo=form.uso_cfdi %}
+    </div>
+  </section>
+
+  <section class="dm-tarjeta" aria-labelledby="dm-contactos-mas">
+    <h2 id="dm-contactos-mas">Etiquetas y notas</h2>
+    <div class="dm-form">
+      {% if form.fields.etiquetas.queryset.exists %}{% include "djangom/ui/_campo.html" with campo=form.etiquetas ancho="completo" %}{% endif %}
+      {% include "djangom/ui/_campo.html" with campo=form.etiquetas_nuevas %}
+      {% include "djangom/ui/_campo.html" with campo=form.notas %}
+    </div>
+  </section>
+
+  <div class="dm-acciones dm-contactos-pie">
+    <button class="dm-btn dm-btn-primario" type="submit">Guardar</button>
+    {% if form.duplicados %}<button class="dm-btn" type="submit" name="es_otro" value="1">Es otro, guardar</button>{% endif %}
+    <a class="dm-btn" href="{{ volver }}">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

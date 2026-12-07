@@ -1,0 +1,5 @@
+{% load djangom_formato %}<table class="ot-medidas-tabla">
+  <caption>Dimensiones</caption>
+  <thead><tr><th scope="col"></th><th scope="col">Largo</th><th scope="col">Ancho</th><th scope="col">Alto</th><th scope="col">Flecha o material</th></tr></thead>
+  <tbody>{% for titulo, valores in e.medidas %}<tr><th scope="row">{{ titulo }}</th>{% for v in valores %}<td>{{ v|default:"—" }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+</table>

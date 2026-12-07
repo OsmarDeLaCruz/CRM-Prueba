@@ -1,0 +1,122 @@
+/* djangom.tablero: columnas, tarjetas y «Mover a…». Sin marca: colores en los tokens --dm-* de djangom/ui/ui.css.
+   Soluciones de Creativo (produccion.css) y cimejal (listados.css): alto medido y columnas que se desplazan por
+   dentro, columna vacía como destino visible, orillas desvanecidas y una columna a la vez en el teléfono. */
+
+.dm-tablero { display: grid; gap: 10px; min-width: 0; }
+.dm-tablero-pista { margin: 0; }
+
+/* Alto: lo que queda de la ventana (tablero.js mide --dm-tablero-arriba y --dm-tablero-abajo; sin JS, un estimado). */
+.dm-tablero-columnas {
+  --dm-tablero-alto: max(360px, calc(100vh - var(--dm-tablero-arriba, 220px) - var(--dm-tablero-abajo, 48px)));
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(232px, 1fr); grid-template-rows: minmax(0, 1fr);
+  gap: 12px; height: var(--dm-tablero-alto); overflow-x: auto; overflow-y: hidden; padding-bottom: 6px;
+  overscroll-behavior-x: contain;
+}
+@supports (height: 100svh) {
+  .dm-tablero-columnas {
+    --dm-tablero-alto: max(360px, calc(100svh - var(--dm-tablero-arriba, 220px) - var(--dm-tablero-abajo, 48px)));
+  }
+}
+.dm-tablero-columnas.dm-tablero-mas-der { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); }
+.dm-tablero-columnas.dm-tablero-mas-izq { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent);
+  mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent); }
+.dm-tablero-columnas.dm-tablero-mas-izq.dm-tablero-mas-der {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent);
+}
+
+.dm-tablero-columna { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 10px 4px 8px;
+  border: 1px solid var(--dm-linea); border-top: 3px solid var(--dm-linea-fuerte); border-radius: var(--dm-radio);
+  background: var(--dm-fondo); }
+.dm-tablero-columna[data-tono="activo"] { border-top-color: var(--dm-activo-tinta); }
+.dm-tablero-columna[data-tono="aviso"] { border-top-color: var(--dm-aviso-tinta); }
+.dm-tablero-columna[data-tono="bien"] { border-top-color: var(--dm-bien-tinta); }
+.dm-tablero-columna[data-tono="error"] { border-top-color: var(--dm-error-tinta); }
+.dm-tablero-titulo { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0;
+  padding: 0 10px 8px; font-size: 14.5px; font-weight: 700; line-height: 1.3; }
+.dm-tablero-titulo > [data-dm-nombre] { min-width: 0; overflow-wrap: anywhere; }
+.dm-tablero-titulo > .dm-chip { flex: none; font-variant-numeric: tabular-nums; }
+
+/* El relleno deja lugar al anillo de foco de la tarjeta, que el overflow recortaría. */
+.dm-tablero-lista { display: flex; flex-direction: column; gap: 8px; flex: 1; min-height: 0; overflow-y: auto;
+  padding: 4px 6px 6px; overscroll-behavior-y: contain; }
+/* Columna vacía: un destino visible para soltar. ::after y no un nodo, para que Sortable no lo tome por tarjeta. */
+.dm-tablero-lista:not(:has(> [data-dm-tarjeta]))::after {
+  content: attr(data-dm-vacia); display: grid; place-items: center; flex: 1; min-height: 96px; padding: 12px;
+  border: 2px dashed var(--dm-linea-fuerte); border-radius: var(--dm-radio-chico); color: var(--dm-tenue);
+  font-size: 13.5px; text-align: center;
+}
+.dm-tablero-mas { margin: 0; padding: 8px 10px 0; color: var(--dm-tenue); font-size: 13.5px; text-align: center; }
+
+/* Tarjeta. El enlace con .dm-tablero-enlace cubre la tarjeta: clic en cualquier parte abre el registro (Creativo). */
+.dm-tablero-tarjeta { position: relative; flex: none; min-width: 0; padding: 12px 14px; border: 1px solid var(--dm-linea);
+  border-radius: var(--dm-radio-chico); background: var(--dm-superficie); color: var(--dm-tinta);
+  box-shadow: var(--dm-sombra-1); overflow-wrap: anywhere; cursor: grab; }
+.dm-tablero-tarjeta[data-dm-fija] { cursor: default; }
+.dm-tablero-tarjeta:hover { border-color: var(--dm-linea-fuerte); }
+.dm-tablero-tarjeta > :first-child { margin-top: 0; }
+.dm-tablero-tarjeta > :last-child { margin-bottom: 0; }
+.dm-tablero-enlace { font-weight: 600; text-decoration: none; cursor: inherit; }
+.dm-tablero-enlace::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+/* Foco de teclado en toda la tarjeta y por fuera: la sombra tapaba el anillo del enlace (Creativo). */
+.dm-tablero-enlace:focus-visible { outline: none; }
+.dm-tablero-tarjeta:has(.dm-tablero-enlace:focus-visible) { outline: 2px solid var(--dm-primario); outline-offset: 2px; }
+.dm-tablero-pie { position: relative; z-index: 1; display: flex; justify-content: flex-end; margin-top: 10px; }
+.dm-tablero-mover { cursor: pointer; }
+
+.dm-tablero-tarjeta.dm-tablero-guardando { opacity: .6; cursor: progress; }
+.dm-tablero-tarjeta.dm-tablero-hueco { opacity: .35; }
+.dm-tablero-tarjeta.dm-tablero-elegida { box-shadow: var(--dm-sombra-2); }
+.dm-tablero-tarjeta.dm-tablero-flotante { cursor: grabbing; box-shadow: var(--dm-sombra-3); }
+/* Recién movida: un anillo que se desvanece, para ver dónde quedó (Creativo N15). */
+@keyframes dm-tablero-recien { from { box-shadow: 0 0 0 3px var(--dm-primario); } to { box-shadow: 0 0 0 3px transparent; } }
+.dm-tablero-tarjeta.dm-tablero-recien { animation: dm-tablero-recien 1.6s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .dm-tablero-tarjeta.dm-tablero-recien { animation: none; box-shadow: 0 0 0 3px var(--dm-primario); }
+}
+
+/* «Mover a…»: una opción por columna, la actual desactivada con «Aquí está». */
+.dm-tablero-menu h2 { margin: 0 0 6px; font-size: 18px; overflow-wrap: anywhere; }
+.dm-tablero-menu > .dm-ayuda { margin: 0 0 14px; }
+.dm-tablero-destinos { display: grid; gap: 8px; margin: 0 0 16px; }
+.dm-tablero-destinos .dm-btn { justify-content: space-between; min-height: 44px; border-radius: var(--dm-radio-chico); }
+.dm-tablero-destinos .dm-btn:disabled { opacity: 1; border-color: var(--dm-activo-fondo); background: var(--dm-activo-fondo);
+  color: var(--dm-activo-tinta); }
+.dm-tablero-aqui { font-size: 12.5px; font-weight: 600; }
+
+/* Columna que pide datos antes de recibir la tarjeta: el form del servidor en su diálogo. */
+.dm-tablero-pide h2 { margin: 0 0 14px; font-size: 18px; overflow-wrap: anywhere; }
+.dm-tablero-pide form { display: grid; gap: 14px; }
+.dm-tablero-pide .helptext { margin: 0; color: var(--dm-tenue); font-size: 13px; }
+
+.dm-tablero-anuncio { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Índice de columnas: solo en el teléfono. */
+.dm-tablero-indice { display: none; }
+
+/* Mientras se arrastra no hay imán: el desplazamiento en la orilla avanza poco a poco y el imán lo regresaba. */
+.dm-tablero-columnas.dm-tablero-arrastrando { scroll-snap-type: none; }
+
+/* Teléfono: una columna a la vez, con imán, y el índice para saber dónde se está (Creativo). */
+@media (max-width: 700px) {
+  .dm-tablero-columnas { grid-auto-columns: minmax(240px, 86%); gap: 10px; scroll-snap-type: x mandatory;
+    scroll-padding-inline: 0; }
+  .dm-tablero-columna { scroll-snap-align: start; }
+  .dm-tablero-indice { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -4px; padding: 2px 4px; }
+  .dm-tablero-indice::-webkit-scrollbar { display: none; }
+  .dm-cuerpo .dm-tablero-indice a { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px;
+    border: 1px solid var(--dm-linea-fuerte); border-radius: 999px; background: var(--dm-superficie); color: var(--dm-tinta);
+    font-size: 13.5px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+  .dm-tablero-indice a [data-dm-conteo] { color: var(--dm-tenue); font-variant-numeric: tabular-nums; }
+  .dm-cuerpo .dm-tablero-indice a[aria-current="true"] { border-color: var(--dm-primario); background: var(--dm-primario);
+    color: var(--dm-primario-tinta); }
+  .dm-tablero-indice a[aria-current="true"] [data-dm-conteo] { color: inherit; }
+}
+@media (max-width: 700px) and (pointer: coarse) {
+  .dm-cuerpo .dm-tablero-indice a { min-height: 44px; }
+}
+
+/* El atajo de «Deshacer» junto a su botón en el aviso; con el dedo no hay teclado que lo use. */
+.dm-toast .dm-tablero-atajo { flex: none; margin: 3px 0 0 -6px; }
+@media (hover: none) and (pointer: coarse) { .dm-toast .dm-tablero-atajo { display: none; } }

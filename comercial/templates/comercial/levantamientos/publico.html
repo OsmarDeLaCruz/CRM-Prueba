@@ -1,0 +1,27 @@
+{% extends plantilla_base %}{% load static djangom_formato %}
+{% block title %}Solicitud técnica {{ lev.folio }} · COEBSA{% endblock %}
+{% block cabeza %}{{ block.super }}<meta name="robots" content="noindex">
+<link rel="stylesheet" href="{% static 'comercial/levantamientos.css' %}">{% endblock %}
+{% block encabezado %}Solicitud técnica de equipo de bombeo{% endblock %}
+{% block contenido %}
+<section class="dm-tarjeta">
+  <p><strong>Folio {{ lev.folio }}</strong>{% if lev.cliente %} · {{ lev.cliente.nombre_comercial|default:lev.cliente.nombre }}{% endif %}</p>
+  <p class="co-tenue">{{ lev.razon_social.nombre }}. Llena lo que sepas; puedes guardar tu avance y volver a este enlace hasta el {{ vence|fecha_corta }}. Cuando termines, envíalo a COEBSA.</p>
+</section>
+{% include "comercial/levantamientos/_glosario.html" %}
+<form class="dm-form" method="post" enctype="multipart/form-data">{% csrf_token %}
+  {% if form.non_field_errors %}<ul class="dm-errores">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  {% if form.errors or form_archivos.errors %}<p class="dm-aviso" data-tono="error" role="alert">Revisa los campos marcados.</p>{% endif %}
+  {% include "comercial/levantamientos/_secciones.html" %}
+  <section class="dm-tarjeta co-separado" aria-labelledby="titulo-fotos">
+    <h2 id="titulo-fotos">Fotos y croquis</h2>
+    {% if archivos %}<ul class="co-lista-archivos">{% for a in archivos %}<li>{{ a.nombre }} <span class="co-tenue">· {% if a.tipo %}{{ a.tipo.nombre }}{% endif %}</span></li>{% endfor %}</ul>{% endif %}
+    <p class="co-tenue">Opcional: fotos del equipo actual, la placa de datos, la tubería o un croquis.</p>
+    <div class="co-campos">{% include "djangom/ui/_campo.html" with campo=form_archivos.tipo %}{% include "djangom/ui/_campo.html" with campo=form_archivos.archivos %}</div>
+  </section>
+  <div class="dm-acciones co-separado">
+    <button class="dm-btn" type="submit" name="accion" value="guardar">Guardar avance</button>
+    <button class="dm-btn dm-btn-primario" type="submit" name="accion" value="enviar" data-confirmar="¿Enviar a COEBSA? Después ya no podrás editarla.">Enviar a COEBSA</button>
+  </div>
+</form>
+{% endblock %}

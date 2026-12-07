@@ -1,0 +1,26 @@
+{% extends plantilla_base %}
+{% block title %}Nueva solicitud de compra · COEBSA{% endblock %}
+{% block encabezado %}Nueva solicitud de compra{% endblock %}
+{% block contenido %}
+{% url 'compras:solicitudes' as lista_url %}{% include "abasto/compras/_migas.html" with lista="Solicitudes de compra" actual="Nueva" %}
+<form method="post" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="dm-aviso" data-tono="error" role="alert">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+  <section class="dm-tarjeta"><div class="dm-form">
+    {% include "djangom/ui/_campo.html" with campo=form.razon_social %}
+    {% include "djangom/ui/_campo.html" with campo=form.cliente %}
+    {% include "djangom/ui/_campo.html" with campo=form.orden_trabajo %}
+    {% include "djangom/ui/_campo.html" with campo=form.proveedor_sugerido %}
+    {% include "djangom/ui/_campo.html" with campo=form.urgencia %}
+    {% include "djangom/ui/_campo.html" with campo=form.notas ancho="completo" %}
+  </div></section>
+  <section class="dm-tarjeta co-separado" aria-labelledby="sc-n-partidas">
+    <h2 id="sc-n-partidas">Partidas</h2>
+    <p class="co-tenue">Con el código exacto de un producto basta; sin él, escribe la descripción. Los renglones vacíos no cuentan.</p>
+    {% for codigo, descripcion, cantidad in form.renglones %}<div class="dm-form ab-renglon">
+      {% include "djangom/ui/_campo.html" with campo=codigo %}{% include "djangom/ui/_campo.html" with campo=descripcion %}{% include "djangom/ui/_campo.html" with campo=cantidad %}
+    </div>{% endfor %}
+  </section>
+  <div class="dm-acciones"><button class="dm-btn dm-btn-primario" type="submit">Registrar solicitud</button><a class="dm-btn" href="{% url 'compras:solicitudes' %}">Cancelar</a></div>
+</form>
+{% endblock %}

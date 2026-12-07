@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="es">
+<body style="font-family: system-ui, sans-serif; color: #1f2328; line-height: 1.45;">
+  <p style="margin: 0; color: #59636e;">{{ proyecto }} · {{ cliente }}</p>
+  <h1 style="font-size: 18px; margin: 4px 0 16px;">Reporte de la semana {{ semana }}</h1>
+  <p><strong>Horas de la semana: {{ horas_semana }} h</strong>
+  {% if saldo.contratadas %}<br>{% if saldo.excedidas %}Horas excedidas: {{ saldo.excedidas }} h{% else %}Horas disponibles: {{ saldo.disponibles }} h{% endif %} ({{ saldo.consumidas }} de {{ saldo.contratadas }} h usadas al cierre de la semana){% endif %}</p>
+  <h2 style="font-size: 15px; margin: 20px 0 8px;">Lo que se trabajó</h2>
+  {% for dia in dias %}
+  <p style="margin: 12px 0 4px;"><strong>{{ dia.etiqueta }}</strong> ({{ dia.horas }} h)</p>
+  <ul style="margin: 0; padding-left: 20px;">
+    {% for f in dia.filas %}<li>{{ f.persona }}{% if f.actividades %}: {{ f.actividades }}{% endif %} ({{ f.horas }} h)</li>{% endfor %}
+  </ul>
+  {% endfor %}
+  {% if personas|length > 1 %}
+  <h2 style="font-size: 15px; margin: 20px 0 8px;">Por persona</h2>
+  <ul style="margin: 0; padding-left: 20px;">
+    {% for p in personas %}<li>{{ p.persona }}: {{ p.horas }} h</li>{% endfor %}
+  </ul>
+  {% endif %}
+  <p style="margin-top: 20px;">Si tienes dudas sobre este reporte, responde a este correo.</p>
+  {% if firma %}<p>{{ firma }}</p>{% endif %}
+</body>
+</html>

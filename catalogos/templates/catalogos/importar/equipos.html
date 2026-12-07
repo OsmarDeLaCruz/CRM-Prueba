@@ -1,0 +1,5 @@
+{% extends "catalogos/importar/previa.html" %}
+{% block contenido %}
+{% if paso == "subir" %}<p class="co-tenue">Una fila por pieza entregada, con su serie de bomba. Cada una queda como acta ya entregada de la empresa activa del encabezado, con sus series en la ficha del equipo. Volver a subir el archivo no duplica nada (se reconoce cada serie). Solo Excel (.xlsx): un CSV se abre y se guarda como Excel. <a class="dm-btn dm-btn-chico" href="{% url 'catalogos:importar_plantilla' plantilla_tipo %}" download>Descargar plantilla de Excel</a></p>{% endif %}
+{{ block.super }}
+{% endblock %}

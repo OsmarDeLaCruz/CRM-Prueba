@@ -1,0 +1,18 @@
+{% extends plantilla_base %}{% load static %}
+{% comment %}Editar un almacén, con su historial.{% endcomment %}
+{% block title %}{{ almacen.nombre }}{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'djangom/auditoria/auditoria.css' %}">{% endblock %}
+{% block encabezado %}{{ almacen.nombre }}{% endblock %}
+{% block acciones %}<a class="dm-btn" href="{% url 'djangom_inventario:almacenes' %}">Almacenes</a>{% endblock %}
+
+{% block contenido %}
+<section class="dm-tarjeta">
+  <form autocomplete="off" class="dm-form" method="post" novalidate data-dm-form>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<ul class="dm-errores">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+    {% for campo in form %}{% include "djangom/ui/_campo.html" with campo=campo %}{% endfor %}
+    <div class="dm-acciones"><button class="dm-btn dm-btn-primario" type="submit">Guardar</button></div>
+  </form>
+</section>
+{% if registros %}<section class="dm-tarjeta">{% include "djangom/auditoria/historial.html" with titulo_historial="Historial" %}</section>{% endif %}
+{% endblock %}

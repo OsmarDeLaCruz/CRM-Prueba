@@ -1,0 +1,24 @@
+{% extends plantilla_base %}
+{% block title %}Portal de clientes{% endblock %}
+{% block encabezado %}Portal de clientes{% endblock %}
+{% block acciones %}<a class="dm-btn" href="{% url 'djangom_portal_crm:documentos' %}">Documentos</a><a class="dm-btn" href="{% url 'djangom_portal_crm:solicitudes' %}">Solicitudes</a>{% endblock %}
+{% block contenido %}
+<form autocomplete="off" method="post" action="{% url 'djangom_portal_crm:invitar' %}" class="dm-form">{% csrf_token %}
+  <div class="dm-campo"><label for="contacto">Contacto (id)</label><input id="contacto" name="contacto" type="number" min="1" required></div>
+  <div class="dm-campo"><label for="correo">Correo</label><input id="correo" name="correo" type="email" required></div>
+  <div class="dm-campo"><label for="nombre">Nombre</label><input id="nombre" name="nombre" maxlength="200"></div>
+  <button class="dm-btn dm-btn-primario" type="submit">Invitar</button>
+</form>
+<form method="get" class="dm-filtros"><div class="dm-campo"><label for="estado">Estado</label><select id="estado" name="estado">
+  <option value="">Todas</option><option value="activas"{% if estado == 'activas' %} selected{% endif %}>Activas</option><option value="revocadas"{% if estado == 'revocadas' %} selected{% endif %}>Revocadas</option>
+</select></div><button class="dm-btn dm-btn-chico" type="submit">Filtrar</button></form>
+{% if pagina.object_list %}<table class="dm-tabla">
+  <thead><tr><th scope="col">Correo</th><th scope="col">Contacto</th><th scope="col">Estado</th><th scope="col">Último acceso</th></tr></thead>
+  <tbody>{% for c in pagina %}<tr>
+    <td data-etiqueta="Correo"><a href="{% url 'djangom_portal_crm:cuenta' c.pk %}">{{ c.correo }}</a></td>
+    <td data-etiqueta="Contacto">{{ c.contacto.nombre }}</td>
+    <td data-etiqueta="Estado">{% if not c.activa %}<span class="dm-chip" data-tono="error">Revocada</span>{% elif c.pendiente %}<span class="dm-chip" data-tono="aviso">Invitada</span>{% else %}<span class="dm-chip" data-tono="bien">Activa</span>{% endif %}</td>
+    <td data-etiqueta="Último acceso">{{ c.ultimo_acceso|default:"Nunca" }}</td>
+  </tr>{% endfor %}</tbody>
+</table>{% include "djangom/portal/_paginacion.html" %}{% else %}<p class="dm-vacio">Todavía no hay cuentas.</p>{% endif %}
+{% endblock %}

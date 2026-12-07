@@ -1,0 +1,13 @@
+{% extends "componentes/_base.html" %}
+{% comment %}Índice del catálogo: un renglón por módulo de tests/componentes/, en orden alfabético.{% endcomment %}
+
+{% block title %}Catálogo de componentes · djangoM{% endblock %}
+{% block encabezado %}Catálogo de componentes{% endblock %}
+
+{% block contenido %}
+<p>Referencia probada de comportamiento: cada CRM copia el componente y lo viste con su marca. Documentación en <code>docs/componentes/</code>.</p>
+<ul class="cat-indice" data-cat-indice>
+  {% for c in componentes %}<li data-componente="{{ c.nombre }}"><a href="{{ c.ruta }}">{{ c.titulo }}</a> · {{ c.resumen }}</li>
+  {% empty %}<li>Sin componentes todavía.</li>{% endfor %}
+</ul>
+{% endblock %}

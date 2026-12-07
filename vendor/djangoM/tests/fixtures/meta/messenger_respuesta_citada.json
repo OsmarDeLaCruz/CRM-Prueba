@@ -1,0 +1,28 @@
+{
+ "object": "page",
+ "entry": [
+  {
+   "id": "1909458034523498",
+   "time": 1793850000000,
+   "messaging": [
+    {
+     "sender": {
+      "id": "2348927398743287"
+     },
+     "recipient": {
+      "id": "1909458034523498"
+     },
+     "timestamp": 1793850000000,
+     "message": {
+      "mid": "m_cita",
+      "text": "Esa",
+      "reply_to": {
+       "mid": "m_previo",
+       "is_self_reply": false
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,26 @@
+{% extends "registration/caja.html" %}
+{% block title %}Entrar{% endblock %}
+{% block cabeza %}{% comment %}Lo que guardó htmx de otra sesión en este navegador (su caché de historial) se borra aquí:
+en una PC compartida no debe verlo quien entre después (Creativo H37).{% endcomment %}<script>
+try { localStorage.removeItem("htmx-history-cache"); } catch (e) {}
+</script>{% endblock %}
+{% block encabezado %}Entrar{% endblock %}
+{% block contenido %}
+{% for m in messages %}<p class="dm-caja-nota" role="status">{{ m }}</p>{% endfor %}
+<form method="post" action="{% url 'login' %}">
+  {% csrf_token %}
+  {% comment %}Tras un fallo el foco va a Contraseña: el usuario ya está escrito, y así la clave no termina tecleada en claro
+  en el campo Usuario (y guardada así en el registro de intentos).{% endcomment %}
+  {% if form.errors %}<p class="dm-errores" role="alert" id="error-login">El usuario o la contraseña no coinciden. Revisa mayúsculas y vuelve a intentar.{% if intentos %} Tras {{ intentos }} intentos fallidos el acceso se pausa {{ pausa_min }} minutos.{% endif %}</p>{% endif %}
+  <div class="dm-campo">
+    <label for="id_username">Usuario</label>
+    <input type="text" name="username" id="id_username" autocomplete="username" autocapitalize="none" required value="{{ form.username.value|default:'' }}"{% if form.errors %} aria-invalid="true" aria-describedby="error-login"{% else %} autofocus{% endif %}>
+  </div>
+  <div class="dm-campo">
+    <label for="id_password">Contraseña</label>
+    <input type="password" name="password" id="id_password" autocomplete="current-password" required{% if form.errors %} aria-invalid="true" aria-describedby="error-login" autofocus{% endif %}>
+  </div>
+  <input type="hidden" name="next" value="{{ next }}">
+  <button class="dm-btn dm-btn-primario" type="submit">Entrar</button>
+</form>
+{% endblock %}

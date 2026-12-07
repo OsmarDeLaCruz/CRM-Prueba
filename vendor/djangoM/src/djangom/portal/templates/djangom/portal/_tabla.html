@@ -1,0 +1,8 @@
+{% if filas %}<table class="dm-tabla">
+  <thead><tr>{% for c in columnas %}<th scope="col">{{ c }}</th>{% endfor %}{% if recurso.modelo %}<th scope="col">Abrir</th>{% endif %}</tr></thead>
+  <tbody>{% for fila in filas %}<tr>
+    {% for celda in fila.celdas %}<td data-etiqueta="{{ celda.etiqueta }}">{{ celda.valor }}</td>{% endfor %}
+    {% if recurso.modelo %}<td data-etiqueta="Abrir"><a href="{% url 'djangom_portal:detalle' recurso.clave fila.pk %}">Ver</a></td>{% endif %}
+  </tr>{% endfor %}</tbody>
+</table>{% include "djangom/portal/_paginacion.html" %}
+{% else %}<p class="dm-vacio">No hay nada por ahora.</p>{% endif %}

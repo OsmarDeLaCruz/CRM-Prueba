@@ -1,0 +1,23 @@
+{% extends plantilla_base %}{% load static %}
+{% comment %}Aprobaciones pendientes en las que el usuario es aprobador (vistas_operacion.aprobaciones).{% endcomment %}
+{% block title %}Aprobaciones{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'djangom/automatizaciones/automatizaciones.css' %}">{% endblock %}
+{% block encabezado %}Aprobaciones{% endblock %}
+{% block contenido %}
+{% include "djangom/automatizaciones/_nav.html" %}
+{% if aprobaciones %}
+<ul class="dm-autom-tarjetas">
+  {% for a in aprobaciones %}
+  <li class="dm-tarjeta">
+    <h2><a href="{% url 'djangom_automatizaciones:aprobacion' a.pk %}">{{ a.titulo }}</a></h2>
+    <p class="dm-autom-tenue">{{ a.ejecucion.regla.nombre }} · pedida el {{ a.creada|date:"j M Y, H:i" }} · caduca el {{ a.caduca_en|date:"j M Y, H:i" }} ({% if a.al_caducar == "continuar" %}y sigue{% else %}y se rechaza{% endif %})</p>
+    {% if a.texto %}<p class="dm-autom-texto">{{ a.texto|linebreaksbr }}</p>{% endif %}
+    {% include "djangom/automatizaciones/_decidir.html" %}
+  </li>
+  {% endfor %}
+</ul>
+{% include "djangom/ui/_paginacion.html" %}
+{% else %}
+<div class="dm-vacio"><h2>Nada por aprobar</h2><p>Cuando una automatización necesite tu visto bueno, aparecerá aquí y te llegará un aviso.</p></div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,113 @@
+/* Selector y barra de periodo de djangom.periodo (templates/djangom/periodo/filtro.html y barra.html).
+   Portado de la barra de cimejal. Sin marca: los colores son tokens --dm-* con valores neutros; el proyecto los
+   sobreescribe en su :root. Lo que es del layout del proyecto (barra pegajosa bajo su barra superior, márgenes
+   de orilla a orilla) se agrega allá sobre .dm-barra-periodo. */
+:where(:root) {
+  --dm-tinta: #18202b;
+  --dm-tenue: #5a6472; /* texto chico: AA sobre blanco y --dm-fondo */
+  --dm-apagado: #8b94a1; /* 3:1: íconos, flechas desactivadas; no para texto chico */
+  --dm-linea: rgb(15 23 42 / .08);
+  --dm-linea-fuerte: rgb(15 23 42 / .14);
+  --dm-fondo: #f6f7f9;
+  --dm-superficie: #fff;
+  --dm-activo-fondo: #e8eef8;
+  --dm-activo-tinta: #1d4ed8;
+  --dm-aviso-tinta: #9a4a06;
+}
+
+/* ---------- Selector (filtro.html) ---------- */
+/* Tipo de periodo | valor. El año es un solo select para mes, trimestre y año. */
+.dm-filtro-periodo { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+/* Suelto, el título va en el mismo renglón que los selects y lleva dos puntos; dentro de .dm-filtros (ui.css) es la
+   etiqueta de arriba, como las de los demás campos, y no los lleva. */
+.dm-filtro-periodo-titulo::after { content: ':'; }
+.dm-filtro-periodo [data-modo] { display: none; align-items: center; gap: 6px; }
+.dm-filtro-periodo [data-modo]::before { content: ''; width: 1px; height: 16px; background: var(--dm-linea-fuerte); margin-right: 2px; }
+.dm-filtro-periodo[data-actual="mes"] [data-modo~="mes"],
+.dm-filtro-periodo[data-actual="trimestre"] [data-modo~="trimestre"],
+.dm-filtro-periodo[data-actual="anio"] [data-modo~="anio"],
+.dm-filtro-periodo[data-actual="rango"] [data-modo~="rango"] { display: inline-flex; }
+/* Mes y año (o trimestre y año) se leen juntos: sin separador entre ellos. */
+.dm-filtro-periodo[data-actual="mes"] .dm-filtro-anio::before,
+.dm-filtro-periodo[data-actual="trimestre"] .dm-filtro-anio::before { display: none; }
+.dm-periodo-aviso { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--dm-aviso-tinta); }
+
+/* ---------- Barra (barra.html) ---------- */
+.dm-barra-periodo { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-height: 56px; color: var(--dm-tinta); }
+.dm-periodo-nav { display: flex; align-items: center; gap: 4px; }
+.dm-barra-periodo .dm-iconbtn {
+  width: 34px; height: 34px; flex: none; display: flex; align-items: center; justify-content: center;
+  border: 1px solid var(--dm-linea); border-radius: 8px; background: var(--dm-superficie);
+  color: var(--dm-tenue); font-size: 20px; line-height: 1; text-decoration: none;
+}
+.dm-barra-periodo .dm-iconbtn.dm-off { color: var(--dm-apagado); background: transparent; cursor: default; }
+.dm-periodo-menu { position: relative; }
+.dm-periodo-actual {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  min-width: 196px; height: 34px; padding: 0 10px; border-radius: 8px; cursor: pointer; list-style: none;
+  font-size: 15px; white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.dm-periodo-actual::-webkit-details-marker { display: none; }
+.dm-periodo-actual::after { content: '▾'; font-size: 12px; color: var(--dm-tenue); }
+.dm-periodo-detalle { font-size: 13.5px; color: var(--dm-tenue); }
+.dm-periodo-menu[open] > summary { background: var(--dm-superficie); box-shadow: inset 0 0 0 1px var(--dm-linea); }
+.dm-periodo-menu-cuerpo {
+  position: absolute; top: calc(100% + 6px); left: 0; z-index: 30; width: max-content; padding: 10px 12px 12px;
+  background: var(--dm-superficie); border: 1px solid var(--dm-linea); border-radius: var(--dm-radio);
+  box-shadow: var(--dm-sombra-2);
+}
+.dm-periodo-menu-titulo { font-size: 12px; font-weight: 600; color: var(--dm-tenue); margin: 0 2px 8px; }
+/* 11 años (el actual y 10 atrás) caben sin scroll; si la vista da más, el menú se desplaza. */
+.dm-periodo-grid { display: grid; gap: 2px 4px; align-items: center; max-height: 334px; overflow-y: auto; }
+.dm-periodo-grid.dm-mes { grid-template-columns: 40px repeat(12, 36px); }
+.dm-periodo-grid.dm-trimestre { grid-template-columns: 40px repeat(4, 46px); }
+.dm-periodo-grid.dm-anio { grid-template-columns: repeat(4, 58px); }
+.dm-periodo-anio { font-size: 11.5px; font-weight: 600; color: var(--dm-tenue); font-variant-numeric: tabular-nums; }
+.dm-periodo-grid a, .dm-periodo-grid .dm-off {
+  height: 28px; display: flex; align-items: center; justify-content: center; border-radius: var(--dm-radio-chico);
+  font-size: 12px; font-variant-numeric: tabular-nums; color: inherit; text-decoration: none;
+}
+.dm-periodo-grid a.dm-on { background: var(--dm-activo-fondo); color: var(--dm-activo-tinta); font-weight: 600; }
+.dm-periodo-grid .dm-off { color: var(--dm-tenue); background: repeating-linear-gradient(135deg, transparent, transparent 4px, var(--dm-fondo) 4px, var(--dm-fondo) 8px); cursor: default; }
+.dm-periodo-grid a:focus-visible { outline-offset: -2px; }
+.dm-periodo-rango { display: flex; align-items: center; gap: 6px; margin: 0; }
+.dm-periodo-rango input[type=date] { height: 34px; padding: 0 9px; }
+.dm-seg { display: inline-flex; height: 32px; border: 1px solid var(--dm-linea); border-radius: 8px; overflow: hidden; background: var(--dm-superficie); }
+.dm-seg > a {
+  display: flex; align-items: center; padding: 0 11px; white-space: nowrap; border-right: 1px solid var(--dm-linea);
+  font-size: 12.5px; font-weight: 500; color: var(--dm-tenue); text-decoration: none;
+}
+.dm-seg > :last-child { border-right: 0; }
+.dm-seg > a.dm-on { background: var(--dm-activo-fondo); color: var(--dm-activo-tinta); font-weight: 600; }
+.dm-seg > a:focus-visible { outline-offset: -2px; } /* .dm-seg recorta lo que sale (overflow) */
+/* El estado es lo único que cede: nunca baja las acciones a otro renglón. Base 0, crece hasta su texto y, si no
+   cabe, se corta con elipsis; el title lleva el texto completo. */
+.dm-periodo-estado { flex: 1 1 0; min-width: 0; max-width: max-content; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--dm-tenue); }
+.dm-barra-acciones { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+/* El aviso (rango acotado, fecha ignorada) va en su propio renglón: las acciones no se mueven. */
+.dm-barra-periodo > .dm-periodo-aviso { order: 10; flex-basis: 100%; }
+/* Teléfono: en Rango las dos fechas, Ver y las flechas no caben en 390 px y la flecha siguiente se salía. Las flechas
+   quedan juntas arriba y el formulario baja a su propio renglón. */
+@media (max-width: 560px) {
+  .dm-periodo-nav { flex-wrap: wrap; min-width: 0; max-width: 100%; }
+  .dm-periodo-actual { min-width: 0; flex: 1 1 auto; }
+  .dm-periodo-menu { flex: 1 1 auto; min-width: 0; }
+  .dm-periodo-rango { order: 3; flex-basis: 100%; min-width: 0; gap: 4px; }
+  .dm-periodo-rango input[type=date] { flex: 1 1 0; min-width: 0; box-sizing: border-box; padding: 0 4px; }
+  /* Aquí ya hay renglones: el estado baja al suyo, después de las acciones, y se lee entero en vez de «Mes en c…». */
+  .dm-periodo-estado { order: 5; flex: 1 1 100%; max-width: none; white-space: normal; }
+}
+
+@media print {
+  .dm-barra-periodo .dm-seg, .dm-barra-periodo .dm-periodo-rango button, .dm-periodo-nav .dm-iconbtn { display: none !important; }
+  .dm-periodo-actual { min-width: 0; padding: 0; }
+  .dm-periodo-actual::after { display: none; }
+}
+/* Hover solo con puntero que lo tiene: en táctil :hover queda pegado tras tocar.
+   Lo activo se excluye: el hover va al final y, con la misma especificidad, le quitaría el fondo de .dm-on. */
+@media (hover: hover) {
+  .dm-barra-periodo a.dm-iconbtn:hover { color: var(--dm-tinta); border-color: var(--dm-linea-fuerte); }
+  summary.dm-periodo-actual:hover { background: var(--dm-superficie); box-shadow: inset 0 0 0 1px var(--dm-linea); }
+  .dm-periodo-grid a:not(.dm-on):hover { background: var(--dm-fondo); }
+  .dm-seg > a:not(.dm-on):hover { color: var(--dm-tinta); background: var(--dm-fondo); }
+}

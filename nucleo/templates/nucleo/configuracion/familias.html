@@ -1,0 +1,21 @@
+{% extends plantilla_base %}{% load djangom_permisos %}
+{% block title %}Familias de productos · COEBSA{% endblock %}
+{% block encabezado %}Familias de productos{% endblock %}
+{% block acciones %}{% if user|puede:"configuracion.editar" %}<a class="dm-btn dm-btn-primario" href="{% url 'configuracion:familia_nueva' %}">Nueva familia</a>{% endif %}{% endblock %}
+{% block contenido %}
+{% include "nucleo/_migas.html" with config=True actual="Familias de productos" %}
+<p class="co-tenue co-subtitulo">Las que se eligen en el producto y en cada partida de una cotización. Una familia se puede desactivar (deja de ofrecerse) o eliminar; si la llevan productos o partidas, al eliminarla se elige a qué familia pasan.</p>
+{% if familias %}<table class="dm-tabla" data-compacta>
+  <thead><tr><th scope="col">Nombre</th><th scope="col">Estado</th><th scope="col"><span class="co-oculto">Acciones</span></th></tr></thead>
+  <tbody>{% for f, productos, partidas in filas %}
+    <tr>
+      <td data-etiqueta="Nombre" data-movil="titulo"><a class="co-fila-titulo" href="{% url 'configuracion:familia_editar' f.pk %}"><strong>{{ f.nombre }}</strong></a></td>
+      <td data-etiqueta="Estado" data-movil="estado">{% if f.activa %}<span class="dm-chip" data-tono="bien">Activa</span>{% else %}<span class="dm-chip" data-tono="neutro">Inactiva</span>{% endif %}</td>
+      <td data-etiqueta="Acciones" data-movil="accion"><a class="dm-btn dm-btn-chico" href="{% url 'configuracion:familia_editar' f.pk %}">{% if user|puede:"configuracion.editar" %}Editar{% else %}Ver{% endif %}</a>
+        {% if user|puede:"configuracion.editar" %}<form class="co-en-linea" method="post" action="{% url 'configuracion:familia_eliminar' f.pk %}" data-confirmar="¿Eliminar la familia «{{ f.nombre }}»?{% if productos or partidas %} Sus {{ productos }} producto(s) y {{ partidas }} partida(s) pasan a la familia que elijas.{% endif %}" data-confirmar-boton="Eliminar">{% csrf_token %}
+          {% if productos or partidas %}<label class="co-oculto" for="destino-{{ f.pk }}">Pasar a</label><select id="destino-{{ f.pk }}" name="destino" required><option value="">Pasar sus {{ productos }} producto(s) y {{ partidas }} partida(s) a…</option>{% for o in opciones %}{% if o.pk != f.pk %}<option value="{{ o.clave }}">{{ o.nombre }}</option>{% endif %}{% endfor %}</select>{% endif %}
+          <button class="dm-btn dm-btn-chico dm-btn-peligro" type="submit">Eliminar</button></form>{% endif %}</td>
+    </tr>{% endfor %}
+  </tbody>
+</table>{% else %}<p class="dm-vacio">Todavía no hay familias de productos.</p>{% endif %}
+{% endblock %}

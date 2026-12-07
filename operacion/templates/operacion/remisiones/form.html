@@ -1,0 +1,27 @@
+{% extends plantilla_base %}{% load static djangom_iconos %}
+{% block title %}{{ titulo }} · COEBSA{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'operacion/operacion.css' %}"><script src="{% static 'operacion/operacion.js' %}" defer></script>{% endblock %}
+{% block encabezado %}{{ titulo }}{% endblock %}
+{% block contenido %}
+{% url 'operacion:remisiones' as lista_url %}{% include "operacion/_migas.html" with seccion="Remisiones" seccion_url=lista_url actual=remision.folio|default:"Nueva" %}
+<p class="co-tenue">Al guardar, cada partida del catálogo aparta el material; sin disponible suficiente la remisión no se guarda.{% if origen %} Precargada desde {{ origen }}.{% endif %}</p>
+<form class="dm-form op-remision" method="post" action="{{ accion }}" data-op-remision>{% csrf_token %}
+  {% if form.non_field_errors %}<ul class="dm-errores" role="alert">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  <fieldset class="dm-tarjeta"><legend>Datos de la remisión</legend>
+    <div class="co-campos">{% for campo in form %}{% if campo.name == "entregar_en" or campo.name == "observaciones" %}{% include "djangom/ui/_campo.html" with campo=campo ancho="completo" %}{% else %}{% include "djangom/ui/_campo.html" with campo=campo %}{% endif %}{% endfor %}</div>
+  </fieldset>
+  <fieldset class="dm-tarjeta"><legend>Partidas</legend>
+    {{ formset.management_form }}
+    {% if formset.non_form_errors %}<ul class="dm-errores">{% for e in formset.non_form_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+    <p class="co-tenue">Con código del catálogo aparta material; sin código es partida libre. Las filas vacías no se guardan.</p>
+    <table class="dm-tabla op-partidas">
+      <thead><tr><th scope="col">#</th><th scope="col">Código</th><th scope="col">Descripción</th><th scope="col">Cantidad</th><th scope="col">Números de serie</th><th scope="col">Precio unitario</th></tr></thead>
+      <tbody data-op-filas>{% for p in formset %}{% include "operacion/remisiones/_fila.html" with p=p n=forloop.counter %}{% endfor %}</tbody>
+    </table>
+    <template data-op-plantilla>{% include "operacion/remisiones/_fila.html" with p=formset.empty_form n="" %}</template>
+    <button class="dm-btn" type="button" data-op-agregar>{% icon "plus" tamano=16 %} Agregar partida</button>
+  </fieldset>
+  <datalist id="op-productos">{% for codigo, nombre in productos %}<option value="{{ codigo }}">{{ nombre }}</option>{% endfor %}</datalist>
+  <div class="dm-acciones"><a class="dm-btn" href="{{ cancelar }}">Volver</a><button class="dm-btn dm-btn-primario" type="submit">Guardar remisión</button></div>
+</form>
+{% endblock %}

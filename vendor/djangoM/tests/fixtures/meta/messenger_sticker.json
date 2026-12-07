@@ -1,0 +1,32 @@
+{
+ "object": "page",
+ "entry": [
+  {
+   "id": "1909458034523498",
+   "time": 1793850000000,
+   "messaging": [
+    {
+     "sender": {
+      "id": "2348927398743287"
+     },
+     "recipient": {
+      "id": "1909458034523498"
+     },
+     "timestamp": 1793850000000,
+     "message": {
+      "mid": "m_sticker",
+      "attachments": [
+       {
+        "type": "sticker",
+        "payload": {
+         "url": "https://scontent.xx.fbcdn.net/v/t1/foto.png?oe=1",
+         "sticker_id": 369239263222822
+        }
+       }
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

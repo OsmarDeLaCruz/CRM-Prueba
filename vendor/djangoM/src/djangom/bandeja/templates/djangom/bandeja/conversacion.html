@@ -1,0 +1,60 @@
+{% extends plantilla_base %}{% load static %}
+{% comment %}Conversación de referencia (vistas.conversacion). El formulario de respuesta se adapta a `opciones`: nada de
+aquí sabe de un canal.{% endcomment %}
+{% block title %}{{ c.identidad }}{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'djangom/bandeja/bandeja.css' %}">
+<script src="{% static 'djangom/bandeja/bandeja.js' %}" defer></script>{% endblock %}
+{% block encabezado %}{{ c.identidad }}{% endblock %}
+{% block acciones %}<a class="dm-btn" href="{% url 'djangom_bandeja:lista' %}">Volver a la bandeja</a>{% endblock %}
+{% block contenido %}
+<div data-bandeja-cambios="{{ url_cambios }}" data-bandeja-sse="{{ url_sse }}" data-bandeja-cursor="{{ cursor }}" data-bandeja-sondeo="{{ sondeo }}" data-bandeja-conversacion="{{ c.pk }}" hidden></div>
+<section class="dm-tarjeta" aria-label="Mensajes"><div data-bandeja-region>{% include "djangom/bandeja/_mensajes.html" %}</div></section>
+{% if puede_editar %}
+<section class="dm-tarjeta" aria-label="Responder">
+  {% if opciones.puede_escribir or opciones.puede_adjuntar or opciones.ventana.requiere_plantilla %}
+  <form autocomplete="off" class="dm-form" method="post" enctype="multipart/form-data" action="{% url 'djangom_bandeja:operar' c.pk 'responder' %}">{% csrf_token %}
+    {% if opciones.puede_escribir %}
+    <div class="dm-campo"><label for="dm-bandeja-texto">Respuesta</label><textarea id="dm-bandeja-texto" name="texto" rows="3"></textarea></div>
+    {% endif %}
+    {% if opciones.puede_adjuntar %}
+    <div class="dm-campo"><label for="dm-bandeja-archivos">Archivo</label><input id="dm-bandeja-archivos" type="file" name="archivos"></div>
+    {% endif %}
+    {% if opciones.ventana.requiere_plantilla or opciones.plantillas %}
+    <div class="dm-campo"><label for="dm-bandeja-plantilla">Plantilla</label>
+      <select id="dm-bandeja-plantilla" name="plantilla"><option value="">Sin plantilla</option>{% for p in opciones.plantillas %}<option value="{{ p.nombre }}">{{ p.nombre }}</option>{% endfor %}</select>
+      {% if opciones.ventana.requiere_plantilla %}<p class="dm-ayuda">La ventana de respuesta está cerrada: solo cabe una plantilla.</p>{% endif %}
+    </div>
+    {% endif %}
+    <button class="dm-btn dm-btn-primario" type="submit">Enviar</button>
+  </form>
+  {% else %}
+  <p>Por ahora no se le puede escribir a esta persona por este canal.</p>
+  {% endif %}
+  <form autocomplete="off" class="dm-form" method="post" action="{% url 'djangom_bandeja:operar' c.pk 'anotar' %}">{% csrf_token %}
+    <div class="dm-campo"><label for="dm-bandeja-nota">Nota interna</label><textarea id="dm-bandeja-nota" name="texto" rows="2" required></textarea></div>
+    <button class="dm-btn" type="submit">Anotar</button>
+  </form>
+</section>
+{% endif %}
+<aside class="dm-tarjeta" aria-label="Estado">
+  <dl class="dm-dl">
+    <dt>Bandeja</dt><dd>{{ c.bandeja.nombre }}</dd>
+    <dt>Estado</dt><dd>{{ c.get_estado_display }}</dd>
+    <dt>Atiende</dt><dd>{% if c.con_bot %}Bot{% elif c.asignado_a %}{{ c.asignado_a.get_username }}{% else %}Sin asignar{% endif %}</dd>
+    <dt>Contacto</dt><dd>{% if c.identidad.contacto %}{{ c.identidad.contacto.nombre }}{% else %}Sin ligar{% endif %}</dd>
+  </dl>
+  {% if puede_editar %}
+  <form autocomplete="off" class="dm-form" method="post" action="{% url 'djangom_bandeja:operar' c.pk 'estado' %}">{% csrf_token %}
+    <div class="dm-campo"><label for="dm-bandeja-estado">Cambiar estado</label><select id="dm-bandeja-estado" name="estado">{% for clave, nombre in estados %}<option value="{{ clave }}"{% if c.estado == clave %} selected{% endif %}>{{ nombre }}</option>{% endfor %}</select></div>
+    <button class="dm-btn" type="submit">Guardar estado</button>
+  </form>
+  <form autocomplete="off" class="dm-form" method="post" action="{% url 'djangom_bandeja:operar' c.pk 'asignar' %}">{% csrf_token %}
+    <div class="dm-campo"><label for="dm-bandeja-agente">Asignar a</label><select id="dm-bandeja-agente" name="usuario_id"><option value="">Sin asignar</option>{% for a in agentes %}<option value="{{ a.pk }}"{% if c.asignado_a_id == a.pk %} selected{% endif %}>{{ a.get_username }}</option>{% endfor %}</select></div>
+    <button class="dm-btn" type="submit">Asignar</button>
+  </form>
+  <form method="post" action="{% url 'djangom_bandeja:operar' c.pk 'tomar' %}">{% csrf_token %}<button class="dm-btn" type="submit">Tomar</button></form>
+  {% if tiene_bot and not c.con_bot %}<form method="post" action="{% url 'djangom_bandeja:operar' c.pk 'devolver' %}">{% csrf_token %}<button class="dm-btn" type="submit">Devolver al bot</button></form>{% endif %}
+  {% if c.sin_leer %}<form method="post" action="{% url 'djangom_bandeja:operar' c.pk 'leida' %}">{% csrf_token %}<button class="dm-btn" type="submit">Marcar leída</button></form>{% endif %}
+  {% endif %}
+</aside>
+{% endblock %}

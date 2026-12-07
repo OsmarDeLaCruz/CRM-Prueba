@@ -1,0 +1,59 @@
+{% extends plantilla_base %}{% load static djangom_formato djangom_iconos djangom_seleccion djangom_vistas %}
+{% comment %}Listado de órdenes de compra (vistas_ordenes.ordenes). Filtros por GET: búsqueda, estado, proveedor y periodo (mes o rango) sobre la fecha.{% endcomment %}
+{% block title %}Órdenes de compra · COEBSA{% endblock %}
+{% block cabeza %}{{ block.super }}
+<link rel="stylesheet" href="{% static 'djangom/documentos/documentos.css' %}">
+{% if periodo %}<link rel="stylesheet" href="{% static 'djangom/periodo/periodo.css' %}"><script src="{% static 'djangom/periodo/periodo.js' %}" defer></script>{% endif %}
+{% endblock %}
+{% block encabezado %}Órdenes de compra{% endblock %}
+{% block acciones %}
+<a class="dm-btn" href="{% url 'compras:ordenes_exportar' %}{% if consulta %}?{{ consulta }}{% endif %}" data-descarga="Generando Excel…">{% icon "download" tamano=16 %} Exportar</a>
+<a class="dm-btn" href="{% url 'compras:ordenes_exportar' %}?backlog=1" data-descarga="Generando Excel…" title="Lo que falta por recibir, partida por partida">{% icon "download" tamano=16 %} Exportar backlog (Excel)</a>
+{% if puede_crear %}<a class="dm-btn" href="{% url 'compras:generar_oc' %}">Desde solicitudes</a>
+<a class="dm-btn dm-btn-primario" href="{% url 'compras:orden_nueva' %}">Nueva orden</a>{% endif %}
+{% endblock %}
+{% block contenido %}
+<p class="co-tenue co-subtitulo">Compras a proveedor, autorización, seguimiento de entregas y recepción de material.</p>
+{% vistas request %}
+<form class="dm-filtros" id="oc-filtros" method="get" role="search" aria-label="Filtrar órdenes de compra">
+  <details class="dm-filtros-plegable">
+    <summary>Filtros <span data-filtros-activos></span></summary>
+    <div class="dm-filtros-cuerpo">
+      <div class="dm-campo"><label for="oc-q">Buscar</label><input id="oc-q" type="search" name="q" value="{{ filtros.q }}" placeholder="Folio, proveedor o cliente" autocomplete="off" data-autosubmit></div>
+      <div class="dm-campo"><label for="oc-proveedor">Proveedor</label><select id="oc-proveedor" name="proveedor" data-autosubmit><option value="">Todos</option>{% for p in proveedores %}<option value="{{ p.pk }}"{% if filtros.proveedor == p.pk %} selected{% endif %}>{{ p.nombre }}</option>{% endfor %}</select></div>
+      <div class="dm-campo"><label for="oc-estado">Estado</label><select id="oc-estado" name="estado" data-autosubmit><option value="">Todos</option>{% for v, t in estados %}<option value="{{ v }}"{% if filtros.estado == v %} selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+      {% if periodo %}{% include "djangom/periodo/filtro.html" with etiqueta_periodo="Fecha" %}<a class="dm-btn dm-btn-chico" href="?{{ sin_periodo }}">Quitar periodo</a>
+      {% else %}<a class="dm-btn" href="?{{ con_periodo }}">{% icon "calendar-grid" tamano=16 %} Elegir periodo</a>{% endif %}
+      <noscript><button class="dm-btn" type="submit">Filtrar</button></noscript>
+      {% if hay_filtros %}<a class="dm-btn" href="?">Quitar filtros</a>{% endif %}
+    </div>
+  </details>
+</form>
+{% chips_filtros form_chips %}
+{% if aviso_periodo %}<p class="dm-aviso" data-tono="aviso" role="status">{{ aviso_periodo }}</p>{% endif %}
+<div data-dm-resultados="oc-filtros">
+{% if filas %}
+{% barra_seleccion "sel-ordenes" etiqueta="Acciones con las órdenes elegidas" %}<button class="dm-btn" type="submit" formaction="{% url 'compras:ordenes_exportar' %}{% if consulta %}?{{ consulta }}{% endif %}" data-descarga="Generando Excel…">{% icon "download" tamano=16 %} Exportar las elegidas</button>{% endbarra_seleccion %}
+<table class="dm-tabla" data-compacta data-dm-seleccion="sel-ordenes">
+  <caption class="co-oculto">Órdenes de compra</caption>
+  <thead><tr><th scope="col" class="dm-seleccion-marca"><input type="checkbox" aria-label="Elegir todas las órdenes de esta página"></th><th scope="col">Folio</th><th scope="col">Proveedor</th><th scope="col">Razón social</th><th scope="col">Fecha</th>{% if ver_costos %}<th scope="col" class="dm-cifra">Total</th>{% endif %}<th scope="col">Estado</th><th scope="col">Autorización</th><th scope="col">Entrega estimada</th><th scope="col">Para</th></tr></thead>
+  <tbody>{% for f in filas %}{% with o=f.o %}<tr>
+    <td class="dm-seleccion-marca"><input type="checkbox" name="ids" value="{{ o.pk }}" form="sel-ordenes" aria-label="Elegir {{ o.folio }}"></td>
+    <td data-etiqueta="Folio" data-movil="meta"><a href="{% url 'compras:orden_detalle' o.pk %}"><strong>{{ o.folio }}</strong></a></td>
+    <td data-etiqueta="Proveedor" data-movil="titulo"><a class="co-fila-titulo" href="{% url 'compras:orden_detalle' o.pk %}">{{ o.proveedor.nombre }}</a></td>
+    <td data-etiqueta="Razón social">{{ o.coebsa.razon_social.nombre_corto }}</td>
+    <td data-etiqueta="Fecha" data-movil="meta"><time datetime="{{ o.fecha|date:'Y-m-d' }}">{{ o.fecha|fecha_corta }}</time></td>
+    {% if ver_costos %}<td data-etiqueta="Total" class="dm-cifra" data-movil="cifra">{{ o.total|dinero:o.moneda }}</td>{% endif %}
+    <td data-etiqueta="Estado" data-movil="estado"><span class="dm-estado" data-tono="{{ f.tono }}">{{ f.estado }}</span></td>
+    <td data-etiqueta="Autorización">{{ f.firmas }}</td>
+    <td data-etiqueta="Entrega estimada" data-movil="meta">{% if o.fecha_esperada %}{% if f.abierta %}{{ o.fecha_esperada|cuando }}{% else %}{{ o.fecha_esperada|fecha_corta }}{% endif %}{% else %}—{% endif %}</td>
+    <td data-etiqueta="Para">{{ f.para }}</td>
+  </tr>{% endwith %}{% endfor %}</tbody>
+</table>
+{% include "djangom/ui/_paginacion.html" %}
+{% else %}
+<div class="dm-vacio">{% if hay_filtros %}<h2>Sin resultados</h2><p>Ninguna orden coincide con estos filtros.</p><a class="dm-btn" href="{% url 'compras:ordenes' %}">Quitar filtros</a>
+{% else %}<h2>Todavía no hay órdenes de compra</h2><p>Genéralas desde las solicitudes o captura una nueva.</p>{% if puede_crear %}<a class="dm-btn" href="{% url 'compras:generar_oc' %}">Generar desde solicitudes</a>{% endif %}{% endif %}</div>
+{% endif %}
+</div>
+{% endblock %}

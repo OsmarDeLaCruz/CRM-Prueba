@@ -1,0 +1,67 @@
+{% extends plantilla_base %}{% load static djangom_iconos djangom_vistas %}
+{% comment %}Listado de órdenes de trabajo (vistas_ot.listado). Filtra por la empresa activa; filtros por GET y periodo
+opcional de djangom.periodo sobre la fecha (mes, rango o atajo de calendario). Con htmx pide solo _resultados.html.{% endcomment %}
+{% block title %}Órdenes de trabajo · COEBSA{% endblock %}
+{% block cabeza %}{{ block.super }}
+<link rel="stylesheet" href="{% static 'djangom/documentos/documentos.css' %}">
+<link rel="stylesheet" href="{% static 'operacion/ot.css' %}">
+{% if periodo %}<link rel="stylesheet" href="{% static 'djangom/periodo/periodo.css' %}">
+<script src="{% static 'djangom/periodo/periodo.js' %}" defer></script>{% endif %}
+{% endblock %}
+{% block encabezado %}Órdenes de trabajo{% endblock %}
+{% block acciones %}
+<a class="dm-btn" href="{% url 'operacion:ot_taller' %}">{% icon "board" tamano=16 %} Vista de taller</a>
+{% if puede_crear %}<a class="dm-btn dm-btn-primario" href="{% url 'operacion:ot_nueva' %}">{% icon "plus" tamano=16 %} Nueva orden</a>{% endif %}
+{% endblock %}
+{% block contenido %}
+<p class="co-tenue co-subtitulo">El documento que el taller necesita para ensamblar o reparar.</p>
+{% vistas request %}
+<form class="dm-filtros" id="ot-filtros" method="get" action="{% url 'operacion:ordenes_trabajo' %}" role="search" aria-label="Filtrar órdenes de trabajo">
+  <details class="dm-filtros-plegable">
+    <summary>Filtros <span data-filtros-activos></span></summary>
+    <div class="dm-filtros-cuerpo">
+      <input type="hidden" name="lista" value="1">
+      <div class="dm-campo dm-documento-buscar">
+        <label for="ot-q">Buscar</label>
+        <input id="ot-q" type="search" name="q" value="{{ filtros.q }}" placeholder="Folio, cliente u OC" autocomplete="off" data-autosubmit>
+      </div>
+      <div class="dm-campo">
+        <label for="ot-estado">Estado</label>
+        <select id="ot-estado" name="estado" data-autosubmit>
+          <option value="">Todos</option>
+          {% for clave, nombre in estados.items %}<option value="{{ clave }}"{% if filtros.estado == clave %} selected{% endif %}>{{ nombre }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="dm-campo">
+        <label for="ot-tipo">Tipo</label>
+        <select id="ot-tipo" name="tipo" data-autosubmit>
+          <option value="">Ensamble y reparación</option>
+          {% for clave, nombre in tipos %}<option value="{{ clave }}"{% if filtros.tipo == clave %} selected{% endif %}>{{ nombre }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="dm-campo">
+        <label for="ot-asignado">Asignada a</label>
+        <select id="ot-asignado" name="asignado" data-autosubmit>
+          <option value="">Todo el taller</option>
+          <option value="yo"{% if filtros.asignado == "yo" %} selected{% endif %}>Asignadas a mí</option>
+          <option value="sin"{% if filtros.asignado == "sin" %} selected{% endif %}>Sin asignar</option>
+          {% for u in asignables %}<option value="{{ u.pk }}"{% if filtros.asignado == u.pk %} selected{% endif %}>{{ u.get_full_name }}</option>{% endfor %}
+        </select>
+      </div>
+      {% if filtros.cliente %}<input type="hidden" name="cliente" value="{{ filtros.cliente }}">{% endif %}
+      {% if periodo %}
+      {% include "djangom/periodo/filtro.html" with etiqueta_periodo="Fecha" %}
+      <a class="dm-btn dm-btn-chico" href="?{{ sin_periodo }}">Quitar periodo</a>
+      {% else %}
+      <a class="dm-btn" href="?{{ con_periodo }}">{% icon "calendar-grid" tamano=16 %} Elegir periodo</a>
+      {% endif %}
+      <noscript><button class="dm-btn" type="submit">Filtrar</button></noscript>
+      {% if hay_filtros %}<a class="dm-btn" href="?lista=1">Quitar filtros</a>{% endif %}
+    </div>
+  </details>
+</form>
+{% chips_filtros form_chips %}
+{% if aviso_periodo %}<p class="dm-aviso" data-tono="aviso" role="status">{{ aviso_periodo }}</p>{% endif %}
+{% if marco.empresa %}<p class="co-tenue">Solo las de {{ marco.empresa.nombre_corto }}. Para ver todas, elige «Todas las empresas» arriba.</p>{% endif %}
+<div id="ot-resultados" data-dm-resultados="ot-filtros">{% include "operacion/ot/_resultados.html" %}</div>
+{% endblock %}

@@ -1,0 +1,43 @@
+{% load djangom_firmas %}{% comment %}Las firmas vigentes de un registro y el formulario para firmar. Pide `objeto`, `firmas`,
+`form`, `puede_firmar` y `aviso_firmas` (vistas._contexto); se puede incluir en la ficha del registro con el mismo contexto.{% endcomment %}
+<section class="dm-firmas" id="dm-firmas" aria-labelledby="dm-firmas-titulo">
+  <h2 id="dm-firmas-titulo">Firmas</h2>
+  {% if firmas %}
+  <ul class="dm-firmas-lista">
+    {% for firma in firmas %}
+    <li>
+      {{ firma|firma_svg }}
+      <div>
+        <p><strong>{{ firma.nombre }}</strong></p>
+        <p class="dm-firmas-dato">{{ firma.rol|etiqueta_rol }} · {{ firma.recibida_en|date:"j M Y, H:i" }}</p>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="dm-firmas-dato">Todavía no hay firmas.</p>
+  {% endif %}
+  {% if aviso_firmas %}<p class="dm-firmas-dato" role="status">{{ aviso_firmas }}</p>{% endif %}
+  {% if puede_firmar and form %}
+  <form method="post" class="dm-firma-form" autocomplete="off" novalidate>
+    {% csrf_token %}
+    {% for error in form.non_field_errors %}<p class="dm-firma-error" role="alert">{{ error }}</p>{% endfor %}
+    {% if form.rol.is_hidden %}{{ form.rol }}
+    {% for error in form.rol.errors %}<p class="dm-firma-error" role="alert">{{ form.rol.label }}: {{ error }}</p>{% endfor %}
+    {% else %}
+    <div class="dm-campo">
+      <label for="{{ form.rol.id_for_label }}">{{ form.rol.label }}</label>
+      {{ form.rol }}
+      {% for error in form.rol.errors %}<p class="dm-firma-error" role="alert">{{ error }}</p>{% endfor %}
+    </div>
+    {% endif %}
+    <div class="dm-campo">
+      <label for="{{ form.nombre.id_for_label }}">{{ form.nombre.label }}</label>
+      {{ form.nombre }}
+      {% for error in form.nombre.errors %}<p class="dm-firma-error" role="alert">{{ error }}</p>{% endfor %}
+    </div>
+    {% firma_campo form.trazo %}
+    <div><button type="submit" class="dm-btn dm-btn-primario">Guardar firma</button></div>
+  </form>
+  {% endif %}
+</section>

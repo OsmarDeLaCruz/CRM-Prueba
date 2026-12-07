@@ -1,0 +1,19 @@
+{% extends plantilla_base %}{% load djangom_permisos djangom_formato %}
+{% block title %}Autorizadores de compras · COEBSA{% endblock %}
+{% block encabezado %}Autorizadores de compras{% endblock %}
+{% block acciones %}{% if user|puede:"configuracion.editar" %}<a class="dm-btn dm-btn-primario" href="{% url 'compras:autorizador_nuevo' %}">Nuevo autorizador</a>{% endif %}{% endblock %}
+{% block contenido %}
+{% include "nucleo/_migas.html" with config=True actual="Autorizadores de compras" %}
+<p class="co-tenue co-subtitulo">La primera firma de una orden la da quien tenga permiso de autorizar compras; la completa un autorizador distinto, hasta su monto máximo.</p>
+{% if autorizadores %}
+<table class="dm-tabla" data-compacta>
+  <thead><tr><th scope="col">Usuario</th><th scope="col" class="dm-cifra">Monto máximo</th><th scope="col">Estado</th><th scope="col"><span class="co-oculto">Acciones</span></th></tr></thead>
+  <tbody>{% for a in autorizadores %}<tr>
+    <td data-etiqueta="Usuario" data-movil="titulo"><a class="co-fila-titulo" href="{% url 'compras:autorizador_editar' a.pk %}"><strong>{{ a.usuario.get_full_name|default:a.usuario.get_username }}</strong></a></td>
+    <td data-etiqueta="Monto máximo" class="dm-cifra" data-movil="cifra">{% if a.monto_maximo is not None %}{{ a.monto_maximo|dinero }}{% else %}Sin tope{% endif %}</td>
+    <td data-etiqueta="Estado" data-movil="estado">{% if a.activo %}<span class="dm-chip" data-tono="bien">Activo</span>{% else %}<span class="dm-chip" data-tono="neutro">Inactivo</span>{% endif %}</td>
+    <td data-etiqueta="Acciones" data-movil="accion">{% if user|puede:"configuracion.editar" %}<a class="dm-btn dm-btn-chico" href="{% url 'compras:autorizador_editar' a.pk %}">Editar</a>{% endif %}</td>
+  </tr>{% endfor %}</tbody>
+</table>
+{% else %}<div class="dm-vacio"><h2>Sin autorizadores</h2><p>Sin un autorizador, ninguna orden de compra queda autorizada.</p></div>{% endif %}
+{% endblock %}

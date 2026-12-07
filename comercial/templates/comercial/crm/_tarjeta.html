@@ -1,0 +1,7 @@
+{% load djangom_formato %}{% comment %}Tarjeta del tablero del CRM (objeto: Oportunidad con su ficha). El enlace cubre la tarjeta.{% endcomment %}
+<p class="cr-t-cliente">{{ objeto.contacto.nombre }}</p>
+<a class="dm-tablero-enlace cr-t-titulo" href="{% url 'comercial:oportunidad_detalle' objeto.pk %}">{{ objeto.titulo }}</a>
+<p class="cr-t-monto">{{ objeto.monto|dinero:objeto.moneda }}</p>
+<p class="co-en-linea">{% with c=objeto.ficha.categoria_forecast %}<span class="dm-chip" data-tono="{% if c == 'comprometido' %}bien{% elif c == 'comprometido_riesgo' %}aviso{% elif c == 'potencial' %}activo{% else %}neutro{% endif %}">{{ objeto.ficha.get_categoria_forecast_display }}</span>{% endwith %}
+{% if objeto.ficha.accion_vencida %}<span class="dm-chip" data-tono="error">Acción vencida</span>{% endif %}</p>
+<p class="co-tenue cr-t-fecha">{% if objeto.etapa.abierta %}{% if objeto.cierre_estimado %}Cierre {{ objeto.cierre_estimado|fecha_corta }}{% else %}Sin cierre estimado{% endif %}{% else %}Cerrada el {{ objeto.fecha_cierre|fecha_corta }}{% endif %}</p>

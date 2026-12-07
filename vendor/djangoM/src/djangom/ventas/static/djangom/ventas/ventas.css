@@ -1,0 +1,12 @@
+/* djangom.ventas: lo que solo tienen las pantallas de ventas; lo común con compras está en djangom/documentos/documentos.css.
+   Estado: en incubación. Colores en tokens --dm-* (los define ui.css o el proyecto). */
+
+/* Listado: folio de cotización y de pedido en la misma celda. */
+.dm-ventas-folio { display: grid; gap: 2px; justify-items: start; }
+.dm-ventas-folio > a { font-weight: 600; font-variant-numeric: tabular-nums; }
+.dm-ventas-folio > span { font-size: 12.5px; }
+
+/* Captura: datos fiscales plegables. */
+.dm-ventas-fiscal { margin-top: 16px; }
+.dm-ventas-fiscal > summary { color: var(--dm-primario); font-weight: 600; cursor: pointer; }
+.dm-ventas-fiscal[open] > summary { margin-bottom: 12px; }

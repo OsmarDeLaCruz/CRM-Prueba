@@ -1,0 +1,82 @@
+# Banco de carga de djangoM: app, Postgres (y Redis si se usa) comparten UN núcleo (CPU_NUCLEO) y ~2 GB, como un VPS de $12.
+# k6 corre en su propio contenedor en otro núcleo (CPU_K6) para no robarle CPU al sistema medido.
+#   docker compose -f herramientas/carga/compose.yml up -d --build
+# Variables: CPU_NUCLEO (0), CPU_K6 (1), GUNICORN_WORKERS (2), GUNICORN_THREADS (8), DB_POOL_MAX (= hilos), REDIS_URL.
+name: djangom-carga
+
+services:
+  db:
+    image: postgres:17
+    cpuset: "${CPU_NUCLEO:-0}"
+    mem_limit: 1g
+    environment:
+      POSTGRES_PASSWORD: carga
+      POSTGRES_DB: carga
+    # Ajuste de un Postgres de 1 GB (lo que pondría un CRM en un VPS chico), no el de fábrica.
+    command: >
+      postgres -c shared_buffers=256MB -c effective_cache_size=640MB -c work_mem=8MB -c maintenance_work_mem=128MB
+      -c max_connections=60 -c random_page_cost=1.1 -c synchronous_commit=on -c log_min_duration_statement=250
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 2s
+      retries: 30
+
+  app:
+    build:
+      context: ../..
+      dockerfile: herramientas/carga/Dockerfile
+    cpuset: "${CPU_NUCLEO:-0}"
+    # 1 GB al medir; la siembra de volumen completo pide más (APP_MEM=3g) y se mide después con el contenedor recreado.
+    mem_limit: "${APP_MEM:-1g}"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DEBUG: "0"
+      SECRET_KEY: solo-banco-de-carga
+      DOMINIO: carga.invalid
+      DATABASE_URL: postgres://postgres:carga@db:5432/carga
+      SECURE_SSL_REDIRECT: "0"
+      SECURE_COOKIES: "0"
+      TRUST_X_FORWARDED_FOR: "0"
+      ALLOWED_HOSTS: app
+      DB_POOL_MAX: "${DB_POOL_MAX:-}"
+      GUNICORN_WORKERS: "${GUNICORN_WORKERS:-2}"
+      GUNICORN_THREADS: "${GUNICORN_THREADS:-8}"
+      ACCESS_LOG: /dev/null
+      REDIS_URL: "${REDIS_URL:-}"
+    volumes:
+      - datos:/datos
+      - media:/app/proyecto/media  # los archivos de adjuntos sobreviven a recrear el contenedor
+    ports:
+      - "127.0.0.1:8300:8000"
+
+  # Caché compartida (REDIS_URL=redis://redis:6379/0 para usarla); cuenta dentro del mismo núcleo y presupuesto.
+  redis:
+    image: redis:7.4-alpine
+    cpuset: "${CPU_NUCLEO:-0}"
+    mem_limit: 64m
+    command: redis-server --save "" --appendonly no --maxmemory 48mb --maxmemory-policy allkeys-lru
+
+  # Los escenarios van dentro de la imagen y no como bind mount: así corre igual en un VPS y con Colima, que solo
+  # comparte las carpetas que tiene configuradas. Los resultados salen por el volumen y correr.sh los copia.
+  k6:
+    build:
+      context: .
+      dockerfile: k6.Dockerfile
+    cpuset: "${CPU_K6:-1}"
+    mem_limit: 1500m  # tope duro: sin él, un escenario mal hecho puede dejar sin memoria al VPS entero
+    user: root  # escribe en el volumen de resultados
+    profiles: ["k6"]
+    depends_on: [app]
+    volumes:
+      - datos:/datos:ro
+      - resultados:/resultados
+
+volumes:
+  db:
+  datos:
+  media:
+  resultados:

@@ -1,0 +1,22 @@
+{% comment %}Alta y edición completa de cliente o proveedor: ContactoForm de djangom.contactos más la ficha COEBSA.{% endcomment %}
+<form class="dm-form" method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="dm-aviso" data-tono="error"><ul class="dm-errores">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>
+    {% if form.duplicados %}<ul>{% for d in form.duplicados_visibles %}<li>{{ d.contacto.nombre }}{% if d.contacto.rfc %} · {{ d.contacto.rfc }}{% endif %}{% if d.texto_motivos %} <span class="co-tenue">({{ d.texto_motivos }})</span>{% endif %}</li>{% endfor %}{% if form.duplicados_de_mas %}<li>y {{ form.duplicados_de_mas }} más</li>{% endif %}</ul>
+    <p>Revisa si es el mismo. Si es otro, elige «Es otro, guardar»; si no, cambia el nombre, el teléfono o el correo.</p>{% endif %}
+  </div>{% endif %}
+  {% if faltan %}<div class="dm-aviso" data-tono="aviso"><p>Este registro no tiene {{ faltan|join:" ni " }}. Puedes guardar sin {{ faltan|length|pluralize:"él,ellos" }}, pero conviene capturarlo{{ faltan|length|pluralize }}.</p></div>{% endif %}
+  {% if ficha_form.non_field_errors %}<ul class="dm-errores">{% for e in ficha_form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  <section class="dm-tarjeta"><h2>Datos generales</h2>
+    {% for campo in form.visible_fields %}{% if campo.name != "es_cliente" and campo.name != "es_proveedor" %}{% if campo.name == "notas" or campo.name == "etiquetas" %}{% include "djangom/ui/_campo.html" with campo=campo ancho="completo" %}{% else %}{% include "djangom/ui/_campo.html" with campo=campo %}{% endif %}{% endif %}{% endfor %}
+    {% for campo in form.hidden_fields %}{{ campo }}{% endfor %}
+  </section>
+  <section class="dm-tarjeta"><h2>{{ titulo_ficha }}</h2>
+    {% for campo in ficha_form.visible_fields %}{% include "djangom/ui/_campo.html" with campo=campo %}{% endfor %}
+  </section>
+  <div class="dm-acciones">
+    <a class="dm-btn" href="{{ cancelar }}">Cancelar</a>
+    <button class="dm-btn dm-btn-primario" type="submit">Guardar</button>
+    {% if form.duplicados %}<button class="dm-btn" type="submit" name="es_otro" value="1">Es otro, guardar</button>{% endif %}
+  </div>
+</form>

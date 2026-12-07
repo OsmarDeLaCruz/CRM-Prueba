@@ -1,0 +1,197 @@
+{% extends plantilla_base %}{% load static djangom_formato djangom_iconos %}
+{% comment %}Detalle de una venta (vistas.detalle): estado con su línea de tiempo, cliente y condiciones, partidas con lo
+entregado, totales (calculados por servicios; aquí solo se pintan), entregas, las secciones que registran otros módulos
+(djangom.ventas.secciones), actividades, documentos e historial.
+Las acciones dependen del estado (`acciones`); cancelar, enviar por correo y revertir una entrega van en <dialog> con
+form[data-dm-form]. Las demás son formularios POST con confirmación (data-confirmar).{% endcomment %}
+{% block title %}{{ venta.titulo }}{% endblock %}
+{% block cabeza %}{{ block.super }}
+<link rel="stylesheet" href="{% static 'djangom/documentos/documentos.css' %}">
+<link rel="stylesheet" href="{% static 'djangom/auditoria/auditoria.css' %}">
+{% if con_adjuntos %}<link rel="stylesheet" href="{% static 'djangom/adjuntos/adjuntos.css' %}">
+<script src="{% static 'djangom/adjuntos/adjuntos.js' %}" defer></script>{% endif %}
+{% endblock %}
+{% block encabezado %}{{ venta.titulo }}{% endblock %}
+{% block acciones %}
+{% if acciones.editar %}<a class="dm-btn dm-btn-primario" href="{% url 'djangom_ventas:editar' venta.pk %}">{% icon "edit" tamano=16 %} Editar</a>{% endif %}
+{% if acciones.enviar %}<form method="post" action="{% url 'djangom_ventas:enviar' venta.pk %}" data-confirmar="¿Marcarla como enviada?" data-confirmar-detalle="Ya no se podrá editar; si el cliente pide cambios, la regresas a borrador." data-confirmar-boton="Marcar como enviada">{% csrf_token %}<button class="dm-btn" type="submit">Marcar como enviada</button></form>{% endif %}
+{% if acciones.aceptar %}<form method="post" action="{% url 'djangom_ventas:aceptar' venta.pk %}" data-confirmar="¿Aceptar como pedido?" data-confirmar-detalle="Toma su folio de pedido{% if venta.vencida %}; la vigencia ya pasó{% endif %}." data-confirmar-boton="Aceptar como pedido">{% csrf_token %}<button class="dm-btn{% if venta.estado == 'enviada' %} dm-btn-primario{% endif %}" type="submit">Aceptar como pedido</button></form>{% endif %}
+{% if acciones.entregar %}<a class="dm-btn dm-btn-primario" href="{% url 'djangom_ventas:entrega' venta.pk %}">Registrar entrega</a>{% endif %}
+<a class="dm-btn" href="{% url 'djangom_ventas:pdf' venta.pk %}" target="_blank" rel="noopener">{% icon "file" tamano=16 %} PDF</a>
+{% if acciones.correo %}<button class="dm-btn" type="button" data-dm-abrir="dm-ventas-correo">{% icon "mail" tamano=16 %} Enviar por correo</button>{% endif %}
+{% if acciones.duplicar or acciones.nueva_version or acciones.reabrir or acciones.cancelar %}
+<details class="dm-documento-mas">
+  <summary class="dm-btn">Más</summary>
+  <div class="dm-documento-menu">
+    {% if acciones.duplicar %}<form method="post" action="{% url 'djangom_ventas:duplicar' venta.pk %}">{% csrf_token %}<button type="submit">Copiar en una cotización nueva</button></form>{% endif %}
+    {% if acciones.nueva_version %}<form method="post" action="{% url 'djangom_ventas:nueva_version' venta.pk %}" data-confirmar="¿Hacer una versión nueva?" data-confirmar-detalle="Esta cotización queda reemplazada y solo se consulta." data-confirmar-boton="Nueva versión">{% csrf_token %}<button type="submit">Nueva versión</button></form>{% endif %}
+    {% if acciones.reabrir %}<form method="post" action="{% url 'djangom_ventas:reabrir' venta.pk %}" data-confirmar="¿Regresarla a borrador?" data-confirmar-detalle="Para corregirla; tendrás que volver a enviarla." data-confirmar-boton="Regresar a borrador">{% csrf_token %}<button type="submit">Regresar a borrador</button></form>{% endif %}
+    {% if acciones.cancelar %}<button type="button" class="dm-documento-peligro" data-dm-abrir="dm-ventas-cancelar">Cancelar {% if venta.es_pedido %}pedido{% else %}cotización{% endif %}</button>{% endif %}
+  </div>
+</details>
+{% endif %}
+{% endblock %}
+{% block contenido %}
+<div class="dm-documento-cabecera">
+  <p class="dm-documento-chips">
+    <span class="dm-chip" data-tono="{{ venta.tono }}">{{ venta.get_estado_display }}</span>
+    {% if venta.vencida %}<span class="dm-chip" data-tono="aviso">Vigencia vencida</span>{% endif %}
+    {% if venta.folio_pedido %}<span class="dm-documento-tenue">Cotización {{ venta.folio }}</span>{% endif %}
+  </p>
+  <ol class="dm-documento-pasos" aria-label="Avance">
+    {% for paso in pasos %}
+    <li data-hecho="{{ paso.hecho|yesno:'si,no' }}"{% if paso.actual %} aria-current="step"{% endif %}>
+      <span class="dm-documento-paso">{{ paso.texto }}</span>
+      {% if paso.fecha and paso.hecho %}<time datetime="{{ paso.fecha|date:'c' }}">{{ paso.fecha|fecha_corta }}</time>{% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+</div>
+
+{% if venta.estado == "cancelada" %}<p class="dm-aviso" data-tono="error"><strong>Cancelada</strong> el {{ venta.cancelada_el|fecha_corta }}: {{ venta.motivo_cancelacion }}</p>{% endif %}
+
+<div class="dm-documento-rejilla">
+  <section class="dm-tarjeta" aria-labelledby="dm-ventas-cliente">
+    <h2 id="dm-ventas-cliente">Cliente</h2>
+    {% url 'djangom_contactos:detalle' venta.cliente_id as url_cliente %}
+    <p class="dm-documento-nombre">{% if url_cliente %}<a href="{{ url_cliente }}">{{ venta.cliente.nombre }}</a>{% else %}{{ venta.cliente.nombre }}{% endif %}</p>
+    <dl class="dm-dl">
+      <dt>RFC</dt><dd>{{ cliente.rfc|default:"—" }}</dd>
+      {% if cliente.razon_social %}<dt>Razón social</dt><dd>{{ cliente.razon_social }}</dd>{% endif %}
+      <dt>Uso del CFDI</dt><dd>{{ venta.uso_cfdi|default:"—" }}</dd>
+      <dt>Entregar en</dt><dd>{{ entrega|default:"Por definir" }}</dd>
+    </dl>
+  </section>
+  <section class="dm-tarjeta" aria-labelledby="dm-ventas-condiciones">
+    <h2 id="dm-ventas-condiciones">Condiciones</h2>
+    <dl class="dm-dl">
+      <dt>Fecha</dt><dd>{{ venta.fecha|fecha_corta }}</dd>
+      {% if venta.vigencia %}<dt>Vigente hasta</dt><dd>{{ venta.vigencia|fecha_corta }}</dd>{% endif %}
+      <dt>Pago</dt><dd>{{ venta.get_condicion_display }}{% if venta.dias_credito %} a {{ venta.dias_credito }} días{% endif %} · {{ venta.metodo_pago }}{% if venta.forma_pago %} · forma {{ venta.forma_pago }}{% endif %}</dd>
+      <dt>Moneda</dt><dd>{{ venta.moneda }}{% if venta.moneda != "MXN" %} · tipo de cambio {{ venta.tipo_cambio|cantidad }}{% endif %}</dd>
+      <dt>Precios</dt><dd>{{ venta.lista|default:"Precio base" }}</dd>
+      <dt>Vendedor</dt><dd>{% if venta.vendedor %}{{ venta.vendedor.get_full_name|default:venta.vendedor.get_username }}{% else %}—{% endif %}</dd>
+    </dl>
+  </section>
+</div>
+
+<section class="dm-tarjeta" id="partidas" aria-labelledby="dm-ventas-partidas">
+  <h2 id="dm-ventas-partidas">Partidas</h2>
+  {% if partidas %}
+  <div class="dm-documento-tabla">
+  <table class="dm-tabla dm-documento-partidas">
+    <thead>
+      <tr><th scope="col">Descripción</th><th scope="col" class="dm-cifra">Cantidad</th><th scope="col" class="dm-cifra">Precio unitario</th>
+        {% if con_descuento %}<th scope="col" class="dm-cifra">Desc.</th>{% endif %}<th scope="col" class="dm-cifra">Importe</th>
+        {% if con_entregas %}<th scope="col" class="dm-cifra">Entregado</th>{% endif %}</tr>
+    </thead>
+    <tbody>
+    {% for p in partidas %}
+      <tr>
+        <td data-etiqueta="Descripción"><div class="dm-documento-concepto">
+          <span>{{ p.descripcion|linebreaksbr }}</span>
+          <span class="dm-documento-tenue">{% if p.codigo %}{{ p.codigo }} · {% endif %}{{ p.unidad_texto }}{% if p.libre %} · partida libre{% endif %}</span>
+        </div></td>
+        <td data-etiqueta="Cantidad" class="dm-cifra"><span>{{ p.cantidad|cantidad }}</span></td>
+        <td data-etiqueta="Precio unitario" class="dm-cifra"><span>{{ p.precio_unitario|precio:venta.moneda }}</span></td>
+        {% if con_descuento %}<td data-etiqueta="Descuento" class="dm-cifra"><span>{% if p.descuento_porcentaje %}{{ p.descuento_porcentaje|cantidad }} %{% else %}—{% endif %}</span></td>{% endif %}
+        <td data-etiqueta="Importe" class="dm-cifra"><span>{{ p.importe|dinero:venta.moneda }}</span></td>
+        {% if con_entregas %}<td data-etiqueta="Entregado" class="dm-cifra"><span{% if p.pendiente <= 0 %} class="dm-documento-completo"{% endif %}>{{ p.entregado|cantidad }} de {{ p.cantidad|cantidad }}</span></td>{% endif %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% include "djangom/documentos/_totales.html" with documento=venta %}
+  {% else %}
+  <p class="dm-documento-tenue">Sin partidas.{% if acciones.editar %} <a href="{% url 'djangom_ventas:editar' venta.pk %}">Agrégalas</a>.{% endif %}</p>
+  {% endif %}
+</section>
+
+{% if venta.notas or venta.notas_internas %}
+<div class="dm-documento-rejilla">
+  {% if venta.notas %}<section class="dm-tarjeta"><h2>Notas para el cliente</h2><p class="dm-documento-texto">{{ venta.notas|linebreaksbr }}</p></section>{% endif %}
+  {% if venta.notas_internas %}<section class="dm-tarjeta"><h2>Notas internas</h2><p class="dm-documento-texto">{{ venta.notas_internas|linebreaksbr }}</p></section>{% endif %}
+</div>
+{% endif %}
+
+{% if con_entregas %}
+<section class="dm-tarjeta" id="entregas" aria-labelledby="dm-ventas-entregas">
+  <div class="dm-documento-titulo">
+    <h2 id="dm-ventas-entregas">Entregas</h2>
+    {% if acciones.entregar %}<a class="dm-btn dm-btn-chico" href="{% url 'djangom_ventas:entrega' venta.pk %}">Registrar entrega</a>{% endif %}
+  </div>
+  {% if entregas %}
+  <ul class="dm-documento-lista">
+    {% for e in entregas %}
+    <li>
+      <div class="dm-documento-elemento">
+        <p><strong>Entrega {{ e.numero }}</strong> · {{ e.fecha|fecha_corta }}{% if e.creado_por %} · {{ e.creado_por.get_full_name|default:e.creado_por.get_username }}{% endif %}
+          {% if not e.vigente %}<span class="dm-chip" data-tono="neutro">Revertida</span>{% endif %}</p>
+        <p>{% for pe in e.partidas.all %}{{ pe.cantidad|cantidad }} × {{ pe.partida.descripcion|truncatechars:60 }}{% if not forloop.last %}; {% endif %}{% endfor %}</p>
+        {% if e.notas %}<p class="dm-documento-tenue">{{ e.notas }}</p>{% endif %}
+        {% if not e.vigente %}<p class="dm-documento-tenue">Revertida: {{ e.motivo_reversion }}</p>{% endif %}
+      </div>
+      {% if acciones.revertir and e.vigente %}<div class="dm-acciones"><button class="dm-btn dm-btn-chico dm-btn-peligro" type="button" data-dm-abrir="dm-ventas-revertir" data-dm-llenar='{"action": "{% url 'djangom_ventas:revertir_entrega' e.pk %}", "titulo": "Revertir la entrega {{ e.numero }}"}'>Revertir</button></div>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="dm-documento-tenue">Todavía no sale nada de este pedido.</p>{% endif %}
+</section>
+{% endif %}
+
+{% for s in secciones %}<section class="dm-tarjeta" id="{{ s.ancla }}" aria-labelledby="{{ s.ancla }}-titulo"><h2 id="{{ s.ancla }}-titulo">{{ s.titulo }}</h2>{{ s.html }}</section>
+{% endfor %}
+{% if con_actividades %}{% include "djangom/actividades/del_objeto.html" with objeto=venta %}{% endif %}
+{% if con_adjuntos %}{% include "djangom/adjuntos/del_objeto.html" with objeto=venta %}{% endif %}
+
+<div class="dm-tarjeta" id="historial">
+  {% include "djangom/auditoria/historial.html" with registros=registros titulo_historial="Historial" %}
+</div>
+
+{% if acciones.cancelar %}
+<dialog class="dm-dialogo" id="dm-ventas-cancelar">
+  <h2>Cancelar {{ venta.titulo|minuscula_inicial }}</h2>
+  <form autocomplete="off" class="dm-form" method="post" action="{% url 'djangom_ventas:cancelar' venta.pk %}" data-dm-form>
+    {% csrf_token %}
+    {% if entregas_vigentes %}<p class="dm-aviso" data-tono="aviso">Tiene entregas registradas: revírtelas antes de cancelar.</p>{% else %}<p class="dm-ayuda">Queda en la historia con su motivo{% if venta.es_pedido %} y se liberan sus reservas{% endif %}. No se puede deshacer.</p>{% endif %}
+    {% include "djangom/ui/_campo.html" with campo=form_cancelar.motivo %}
+    <div class="dm-acciones">
+      <button class="dm-btn dm-btn-peligro" type="submit">Cancelar {% if venta.es_pedido %}pedido{% else %}cotización{% endif %}</button>
+      <button class="dm-btn" type="button" data-dm-cerrar>Volver</button>
+    </div>
+  </form>
+</dialog>
+{% endif %}
+{% if acciones.correo %}
+<dialog class="dm-dialogo" id="dm-ventas-correo">
+  <h2>Enviar por correo</h2>
+  <form autocomplete="off" class="dm-form" method="post" action="{% url 'djangom_ventas:correo' venta.pk %}" data-dm-form>
+    {% csrf_token %}
+    <p class="dm-ayuda">Va el PDF adjunto.{% if venta.estado == "borrador" %} La cotización queda como enviada.{% endif %}</p>
+    {% include "djangom/ui/_campo.html" with campo=form_correo.para ancho="completo" %}
+    {% include "djangom/ui/_campo.html" with campo=form_correo.copia ancho="completo" %}
+    {% include "djangom/ui/_campo.html" with campo=form_correo.asunto ancho="completo" %}
+    {% include "djangom/ui/_campo.html" with campo=form_correo.mensaje %}
+    <div class="dm-acciones">
+      <button class="dm-btn dm-btn-primario" type="submit">Enviar</button>
+      <button class="dm-btn" type="button" data-dm-cerrar>Cancelar</button>
+    </div>
+  </form>
+</dialog>
+{% endif %}
+{% if acciones.revertir and entregas_vigentes %}
+<dialog class="dm-dialogo" id="dm-ventas-revertir">
+  <h2 data-dm-hueco="titulo">Revertir la entrega</h2>
+  <form autocomplete="off" class="dm-form" method="post" action="" data-dm-form>
+    {% csrf_token %}
+    <p class="dm-ayuda">La entrega queda en la historia como revertida{% if con_inventario %} y lo que salió del almacén regresa{% endif %}.</p>
+    {% include "djangom/ui/_campo.html" with campo=form_revertir.motivo %}
+    <div class="dm-acciones">
+      <button class="dm-btn dm-btn-peligro" type="submit">Revertir</button>
+      <button class="dm-btn" type="button" data-dm-cerrar>Volver</button>
+    </div>
+  </form>
+</dialog>
+{% endif %}
+{% endblock %}

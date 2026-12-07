@@ -1,0 +1,62 @@
+{% extends plantilla_base %}{% load djangom_permisos %}
+{% block title %}Embudo · Configuración · COEBSA{% endblock %}
+{% block encabezado %}Embudo{% endblock %}
+{% block contenido %}
+{% include "comercial/crm/_migas.html" with config=True actual="Embudo" %}
+<p class="co-tenue co-subtitulo">Etapas del CRM, resultados de seguimiento y próximas acciones. Lo que tiene historia no se borra: se desactiva.</p>
+{% with editar=user|puede:"configuracion.editar" %}
+<section aria-labelledby="cr-etapas-t">
+  <div class="co-en-linea"><h2 id="cr-etapas-t">Etapas</h2>{% if editar %}<a class="dm-btn dm-btn-chico dm-btn-primario" href="{% url 'comercial:etapa_nueva' %}">Nueva etapa</a>{% endif %}</div>
+  <table class="dm-tabla" data-compacta>
+    <thead><tr><th scope="col">Nombre</th><th scope="col" class="dm-cifra">Orden</th><th scope="col" class="dm-cifra">Probabilidad</th><th scope="col">Tipo</th><th scope="col">Estado</th><th scope="col"><span class="co-oculto">Acciones</span></th></tr></thead>
+    <tbody>{% for e in etapas %}<tr>
+      <td data-etiqueta="Nombre" data-movil="titulo"><a href="{% url 'comercial:etapa_editar' e.pk %}"><span class="dm-chip" data-tono="{{ e.tono }}">{{ e.nombre }}</span></a> <span class="co-tenue">{% if e.n == 1 %}1 oportunidad{% else %}{{ e.n }} oportunidades{% endif %}</span></td>
+      <td data-etiqueta="Orden" class="dm-cifra">{{ e.orden }}</td>
+      <td data-etiqueta="Probabilidad" class="dm-cifra">{% if editar and e.abierta %}<form class="co-prob-etapa" method="post" action="{% url 'comercial:etapa_editar' e.pk %}">{% csrf_token %}
+        <input type="hidden" name="nombre" value="{{ e.nombre }}"><input type="hidden" name="orden" value="{{ e.orden }}"><input type="hidden" name="tipo" value="{{ e.tipo }}"><input type="hidden" name="tono" value="{{ e.tono }}">{% if e.activa %}<input type="hidden" name="activa" value="on">{% endif %}
+        <label class="co-oculto" for="prob-{{ e.pk }}">Probabilidad de {{ e.nombre }}</label><input id="prob-{{ e.pk }}" class="co-prob-campo" type="number" name="probabilidad" value="{{ e.probabilidad }}" min="0" max="100" inputmode="numeric" required> %
+        <button class="dm-btn dm-btn-chico" type="submit">Guardar</button></form>{% else %}{{ e.probabilidad }} %{% if not e.abierta %} <span class="co-tenue" title="Una etapa ganada vale 100 % y una perdida 0 %.">(fija)</span>{% endif %}{% endif %}</td>
+      <td data-etiqueta="Tipo" data-movil="meta">{{ e.get_tipo_display }}</td>
+      <td data-etiqueta="Estado" data-movil="estado">{% if e.activa %}<span class="dm-chip" data-tono="bien">Activa</span>{% else %}<span class="dm-chip" data-tono="neutro">Inactiva</span>{% endif %}</td>
+      <td data-etiqueta="Acciones" data-movil="accion">{% if editar and not e.n %}<form method="post" action="{% url 'comercial:etapa_eliminar' e.pk %}" data-confirmar="¿Eliminar la etapa «{{ e.nombre }}»?">{% csrf_token %}<button class="dm-btn dm-btn-chico dm-btn-peligro" type="submit">Eliminar</button></form>{% endif %}</td>
+    </tr>{% empty %}<tr><td colspan="6"><p class="dm-vacio">Sin etapas.</p></td></tr>{% endfor %}</tbody>
+  </table>
+</section>
+<section class="co-separado" aria-labelledby="cr-res-t">
+  <div class="co-en-linea"><h2 id="cr-res-t">Resultados de seguimiento</h2>{% if editar %}<a class="dm-btn dm-btn-chico dm-btn-primario" href="{% url 'comercial:resultado_nuevo' %}">Nuevo resultado</a>{% endif %}</div>
+  <table class="dm-tabla" data-compacta>
+    <thead><tr><th scope="col">Nombre</th><th scope="col" class="dm-cifra">Orden</th><th scope="col">Estado</th><th scope="col"><span class="co-oculto">Acciones</span></th></tr></thead>
+    <tbody>{% for r in resultados %}<tr>
+      <td data-etiqueta="Nombre" data-movil="titulo"><a href="{% url 'comercial:resultado_editar' r.pk %}">{{ r.nombre }}</a></td>
+      <td data-etiqueta="Orden" class="dm-cifra">{{ r.orden }}</td>
+      <td data-etiqueta="Estado" data-movil="estado">{% if r.activo %}<span class="dm-chip" data-tono="bien">Activo</span>{% else %}<span class="dm-chip" data-tono="neutro">Inactivo</span>{% endif %}</td>
+      <td data-etiqueta="Acciones" data-movil="accion">{% if editar %}<form method="post" action="{% url 'comercial:resultado_eliminar' r.pk %}" data-confirmar="¿Eliminar el resultado «{{ r.nombre }}»?">{% csrf_token %}<button class="dm-btn dm-btn-chico dm-btn-peligro" type="submit">Eliminar</button></form>{% endif %}</td>
+    </tr>{% empty %}<tr><td colspan="4"><p class="dm-vacio">Sin resultados.</p></td></tr>{% endfor %}</tbody>
+  </table>
+</section>
+<section class="co-separado" aria-labelledby="cr-mot-t">
+  <div class="co-en-linea"><h2 id="cr-mot-t">Motivos de pérdida</h2>{% if editar %}<a class="dm-btn dm-btn-chico dm-btn-primario" href="{% url 'comercial:motivo_perdida_nuevo' %}">Nuevo motivo</a>{% endif %}</div>
+  <table class="dm-tabla" data-compacta>
+    <thead><tr><th scope="col">Nombre</th><th scope="col" class="dm-cifra">Orden</th><th scope="col">Estado</th><th scope="col"><span class="co-oculto">Acciones</span></th></tr></thead>
+    <tbody>{% for r in motivos_perdida %}<tr>
+      <td data-etiqueta="Nombre" data-movil="titulo"><a href="{% url 'comercial:motivo_perdida_editar' r.pk %}">{{ r.nombre }}</a></td>
+      <td data-etiqueta="Orden" class="dm-cifra">{{ r.orden }}</td>
+      <td data-etiqueta="Estado" data-movil="estado">{% if r.activo %}<span class="dm-chip" data-tono="bien">Activo</span>{% else %}<span class="dm-chip" data-tono="neutro">Inactivo</span>{% endif %}</td>
+      <td data-etiqueta="Acciones" data-movil="accion">{% if editar %}<form method="post" action="{% url 'comercial:motivo_perdida_eliminar' r.pk %}" data-confirmar="¿Eliminar el motivo «{{ r.nombre }}»?">{% csrf_token %}<button class="dm-btn dm-btn-chico dm-btn-peligro" type="submit">Eliminar</button></form>{% endif %}</td>
+    </tr>{% empty %}<tr><td colspan="4"><p class="dm-vacio">Sin motivos de pérdida.</p></td></tr>{% endfor %}</tbody>
+  </table>
+</section>
+<section class="co-separado" aria-labelledby="cr-acc-t">
+  <div class="co-en-linea"><h2 id="cr-acc-t">Próximas acciones</h2>{% if editar %}<a class="dm-btn dm-btn-chico dm-btn-primario" href="{% url 'comercial:proxima_accion_nueva' %}">Nueva próxima acción</a>{% endif %}</div>
+  <table class="dm-tabla" data-compacta>
+    <thead><tr><th scope="col">Nombre</th><th scope="col" class="dm-cifra">Orden</th><th scope="col">Estado</th><th scope="col"><span class="co-oculto">Acciones</span></th></tr></thead>
+    <tbody>{% for r in proximas_acciones %}<tr>
+      <td data-etiqueta="Nombre" data-movil="titulo"><a href="{% url 'comercial:proxima_accion_editar' r.pk %}">{{ r.nombre }}</a></td>
+      <td data-etiqueta="Orden" class="dm-cifra">{{ r.orden }}</td>
+      <td data-etiqueta="Estado" data-movil="estado">{% if r.activo %}<span class="dm-chip" data-tono="bien">Activo</span>{% else %}<span class="dm-chip" data-tono="neutro">Inactivo</span>{% endif %}</td>
+      <td data-etiqueta="Acciones" data-movil="accion">{% if editar %}<form method="post" action="{% url 'comercial:proxima_accion_eliminar' r.pk %}" data-confirmar="¿Eliminar la próxima acción «{{ r.nombre }}»?">{% csrf_token %}<button class="dm-btn dm-btn-chico dm-btn-peligro" type="submit">Eliminar</button></form>{% endif %}</td>
+    </tr>{% empty %}<tr><td colspan="4"><p class="dm-vacio">Sin próximas acciones.</p></td></tr>{% endfor %}</tbody>
+  </table>
+</section>
+{% endwith %}
+{% endblock %}

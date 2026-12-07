@@ -1,0 +1,26 @@
+{% comment %}Diálogo «Falta material» (detalle y taller): qué falta, una línea por pieza (tipo, texto y cantidad opcional);
+las líneas vacías no se guardan. `aqui` es el `next` del taller.{% endcomment %}
+<dialog class="dm-dialogo" id="ot-faltante-{{ ot.pk }}">
+  <h2>¿Qué falta en <span class="dm-documento-folio">{{ ot.folio }}</span>?</h2>
+  <form class="dm-form" method="post" action="{% url 'operacion:ot_faltante' ot.pk %}">
+    {% csrf_token %}{% if aqui %}<input type="hidden" name="next" value="{{ aqui }}">{% endif %}
+    <p class="dm-ayuda">Una línea por pieza. La orden queda esperando material y se avisa al vendedor y a compras.</p>
+    {% for i in filas_faltante %}
+    <fieldset class="ot-faltante-fila">
+      <legend class="co-oculto">Línea {{ forloop.counter }}</legend>
+      <div class="dm-campo"><label for="falta-{{ ot.pk }}-{{ i }}-tipo">Tipo</label>
+        <select id="falta-{{ ot.pk }}-{{ i }}-tipo" name="tipo">{% for valor, texto in tipos_faltante %}<option value="{{ valor }}"{% if valor == "otro" %} selected{% endif %}>{{ texto }}</option>{% endfor %}</select></div>
+      <div class="dm-campo"><label for="falta-{{ ot.pk }}-{{ i }}-texto">Qué falta</label>
+        <input id="falta-{{ ot.pk }}-{{ i }}-texto" name="descripcion" maxlength="300" autocomplete="off"{% if forloop.first %} required placeholder="Sello mecánico 1 3/4 in"{% endif %}></div>
+      <div class="dm-campo"><label for="falta-{{ ot.pk }}-{{ i }}-cantidad">Cantidad</label>
+        <input id="falta-{{ ot.pk }}-{{ i }}-cantidad" name="cantidad" inputmode="decimal" autocomplete="off" placeholder="Opcional"></div>
+    </fieldset>
+    {% endfor %}
+    <div class="dm-campo"><label for="falta-{{ ot.pk }}-nota">Nota</label>
+      <input id="falta-{{ ot.pk }}-nota" name="nota" maxlength="500" autocomplete="off" placeholder="Opcional: para qué equipo, urgencia"></div>
+    <div class="dm-acciones">
+      <button class="dm-btn" type="button" data-dm-cerrar>Volver</button>
+      <button class="dm-btn dm-btn-primario" type="submit">Avisar que falta</button>
+    </div>
+  </form>
+</dialog>

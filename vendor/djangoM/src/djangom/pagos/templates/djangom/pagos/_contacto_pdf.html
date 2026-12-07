@@ -1,0 +1,12 @@
+{% comment %}Caja del cliente, proveedor o persona beneficiaria en los PDF de pagos: nombre y datos fiscales del contacto.{% endcomment %}
+<div class="dm-doc-caja">
+  {% if persona %}
+  <p class="dm-doc-titulo">Beneficiario</p>
+  <p class="dm-doc-fuerte">{{ beneficiario }}</p>
+  {% else %}
+  <p class="dm-doc-titulo">{% if es_cobro %}Cliente{% else %}Proveedor{% endif %}</p>
+  <p class="dm-doc-fuerte">{{ contacto.razon_social|default:contacto.nombre }}</p>
+  {% if contacto.razon_social and contacto.razon_social != contacto.nombre %}<p>{{ contacto.nombre }}</p>{% endif %}
+  {% if contacto.rfc %}<p>RFC {{ contacto.rfc }}{% if contacto.regimen_fiscal %} · Régimen {{ contacto.regimen_fiscal }}{% endif %}{% if contacto.cp_fiscal %} · CP {{ contacto.cp_fiscal }}{% endif %}</p>{% endif %}
+  {% endif %}
+</div>

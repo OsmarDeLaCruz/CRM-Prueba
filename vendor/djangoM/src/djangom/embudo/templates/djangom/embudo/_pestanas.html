@@ -1,0 +1,6 @@
+{% comment %}Pestañas del módulo (tablero, lista, indicadores). `seccion` marca la actual. Conservan el responsable
+elegido, que es el filtro que comparten las tres.{% endcomment %}<nav class="dm-embudo-pestanas" aria-label="Vistas del embudo">
+  <a href="{% url 'djangom_embudo:tablero' %}{% if responsable %}?responsable={{ responsable }}{% endif %}"{% if seccion == "tablero" %} aria-current="page"{% endif %}>Tablero</a>
+  <a href="{% url 'djangom_embudo:lista' %}{% if responsable %}?responsable={{ responsable }}{% endif %}"{% if seccion == "lista" %} aria-current="page"{% endif %}>Lista</a>
+  <a href="{% url 'djangom_embudo:indicadores' %}{% if responsable %}?responsable={{ responsable }}{% endif %}"{% if seccion == "indicadores" %} aria-current="page"{% endif %}>Indicadores</a>
+</nav>

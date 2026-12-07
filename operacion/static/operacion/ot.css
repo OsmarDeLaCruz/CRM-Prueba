@@ -1,0 +1,77 @@
+/* Órdenes de trabajo: solo lo que no cubren los componentes dm-. Tokens --dm-* de djangoM; sin colores de marca. */
+.ot-folio, .ot-series, .ot-codigo { font-family: ui-monospace, monospace; font-weight: 600; }
+.ot-seccion { margin-block: 1.5rem; }
+.ot-seccion > h2, .ot-seccion-cabeza { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
+.ot-cabecera-campos, .ot-equipo-campos, .ot-material-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr)); gap: .25rem 1rem; }
+.ot-cabecera-campos > [data-ancho="completo"], .ot-equipo-campos > [data-ancho="completo"],
+.ot-cabecera-campos > .dm-campo-completo, .ot-equipo-campos > .dm-campo-completo { grid-column: 1 / -1; }
+.ot-taller-filtro { display: flex; align-items: center; gap: .5rem; margin-block: .5rem 1rem; }
+.ot-grupo { border: 0; margin: 0; padding: 0; min-inline-size: 0; }
+.ot-grupo[hidden] { display: none; }
+.ot-equipo { margin-block: 1rem; }
+.ot-equipo-cabeza { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
+.ot-equipo-cabeza h3 { margin: 0; }
+.ot-equipo-cabeza form { display: inline; }
+.ot-ficha { grid-template-columns: max-content 1fr; }
+.ot-editar { margin-top: .75rem; }
+.ot-editar > summary { list-style: none; display: inline-flex; }
+.ot-editar > summary::-webkit-details-marker { display: none; }
+.ot-editar[open] > summary { margin-bottom: .75rem; }
+.ot-medidas { border: 1px solid var(--dm-linea); border-radius: var(--dm-radio, 8px); padding: .5rem .75rem; margin-block: .75rem; min-width: 0; }
+.ot-medidas-rejilla { display: grid; grid-template-columns: 4.5rem repeat(4, minmax(0, 1fr)); gap: .35rem; align-items: center; font-size: .875rem; }
+.ot-medidas-rejilla input { width: 100%; min-width: 0; }
+.ot-medidas-fila { font-weight: 600; }
+.ot-medidas-tabla { border-collapse: collapse; margin-block: .75rem; font-size: .9rem; max-width: 100%; }
+.ot-medidas-tabla caption { text-align: left; font-weight: 600; padding-bottom: .25rem; }
+.ot-medidas-tabla th, .ot-medidas-tabla td { border: 1px solid var(--dm-linea); padding: .25rem .5rem; text-align: left; }
+.ot-bitacora-formas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr)); gap: 1rem; margin-bottom: 1rem; }
+.ot-fotos { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: .75rem; }
+.ot-fotos li { display: grid; gap: .25rem; font-size: .8rem; }
+.ot-fotos img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--dm-radio, 8px); }
+.dm-acciones form { display: inline; }
+
+/* Vista de taller: letra grande, una acción principal por columna y la tarjeta entera lleva al detalle. Las columnas
+   vacías no ocupan lugar: van en una línea al final. */
+.ot-tablero { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr)); gap: 1rem; align-items: start; }
+.ot-columna > h2 { display: flex; align-items: center; gap: .5rem; font-size: 1.25rem; }
+.ot-taller-entrega, .ot-taller-quien { color: var(--dm-tenue); font-size: .95rem; }
+.ot-tarjeta-taller { position: relative; background: var(--dm-superficie, #fff); border: 1px solid var(--dm-linea); border-radius: var(--dm-radio, 10px); padding: 1rem; margin-bottom: 1rem; font-size: 1.1rem; }
+.ot-tarjeta-taller:has(.ot-taller-enlace:focus-visible) { outline: 2px solid var(--dm-primario); outline-offset: 2px; }
+.ot-tarjeta-taller header p { margin: 0 0 .35rem; }
+.ot-taller-folio { color: var(--dm-tenue); font-size: .9rem; font-variant-numeric: tabular-nums; }
+.ot-taller-cliente { margin: 0 0 .5rem; font-size: 1.2rem; }
+.ot-tarjeta-taller .ot-taller-enlace { color: var(--dm-tinta); text-decoration: none; outline: none; }
+.ot-taller-enlace::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.ot-taller-equipo h4 { font-size: 1.1rem; margin: .5rem 0; }
+.ot-taller-datos { display: grid; grid-template-columns: max-content 1fr; gap: .2rem .75rem; margin: 0; }
+.ot-taller-datos dt { color: var(--dm-tenue); }
+.ot-taller-datos dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.ot-taller-botones { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
+.ot-taller-botones form { display: contents; }
+.ot-taller-botones .dm-btn { min-height: 3rem; min-width: 3rem; padding-inline: 1.1rem; font-size: 1.05rem; }
+.ot-taller-botones .ot-taller-principal { flex: 1 1 6rem; } /* con base de 10rem, la Foto caía sola a otro renglón a 390 px */
+.ot-taller-botones .ot-taller-icono { padding-inline: .75rem; }
+.ot-tarjeta-taller .ot-medidas, .ot-tarjeta-taller .dm-aviso { position: relative; z-index: 1; }
+.ot-taller-vacias { margin: 0 0 1rem; }
+.ot-js .ot-sin-js { display: none; }
+.ot-taller-foto label.dm-btn:has(:focus-visible) { outline: 2px solid var(--dm-primario); outline-offset: 2px; }
+@media (max-width: 40rem) {
+  .ot-medidas-rejilla input { font-size: 16px; }
+  .ot-medidas-rejilla { grid-template-columns: 3.5rem repeat(4, minmax(0, 1fr)); font-size: .75rem; }
+  .ot-medidas-tabla { font-size: .8rem; }
+}
+@media (min-width: 48rem) {
+  .ot-listado { font-size: .8125rem; }
+  .ot-listado th, .ot-listado td { padding-inline: .4rem; }
+  .ot-listado .ot-cliente { min-width: 9rem; }
+  .ot-listado td:first-child, .ot-listado time { white-space: nowrap; }
+}
+.ot-medidas-rejilla input { font: inherit; padding: .4rem .5rem; border: 1px solid var(--dm-linea-fuerte); border-radius: var(--dm-radio-chico, 6px); background: var(--dm-superficie, #fff); }
+/* «Falta material»: tipo, qué falta y cantidad en una fila; en teléfono se apilan. */
+.ot-faltante-fila { display: grid; grid-template-columns: minmax(7rem, 1fr) 3fr minmax(6rem, 1fr); gap: .5rem; border: 0; margin: 0; padding: 0; }
+.ot-faltante-fila + .ot-faltante-fila .dm-campo label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 40rem) { .ot-faltante-fila { grid-template-columns: 1fr; } }
+.ot-faltantes { list-style: none; margin: 0; padding: 0; display: grid; gap: .75rem; }
+.ot-faltante { padding-block: .5rem; border-block-end: 1px solid var(--dm-linea, #e5e5e5); }
+.ot-faltante:last-child { border-block-end: 0; }
+.ot-faltante ul { margin: .25rem 0; padding-inline-start: 1.1rem; }

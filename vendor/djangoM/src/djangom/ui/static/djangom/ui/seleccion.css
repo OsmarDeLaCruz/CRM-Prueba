@@ -1,0 +1,130 @@
+/* djangoM ui — selección múltiple en listas (barra flotante) y esqueleto de carga. El comportamiento está en
+   seleccion.js; el marcado, en templates/djangom/ui/_barra_seleccion.html. Tokens de ui.css con su valor de respaldo.
+   Sin JS (scripting: none) la barra es un form normal debajo de la lista y no hay casilla de «todas». */
+
+/* Lista */
+.dm-tabla .dm-seleccion-marca { width: 44px; padding-right: 0; cursor: pointer; user-select: none; -webkit-user-select: none; }
+.dm-tabla .dm-seleccion-marca input[type="checkbox"] {
+  width: 16px; height: 16px; margin: 0; vertical-align: middle; cursor: pointer;
+  accent-color: var(--dm-tinta, #18202b);
+}
+.dm-tabla[data-dm-seleccion] tbody tr[aria-selected="true"] > td,
+.dm-tabla[data-dm-seleccion] tbody tr[aria-selected="true"]:hover > td { background: var(--dm-seleccion, rgb(15 23 42 / .07)); }
+@media (scripting: none) {
+  .dm-tabla[data-dm-seleccion] thead .dm-seleccion-marca input { display: none; }
+  [data-dm-seleccion-limpiar] { display: none; }
+}
+
+/* Barra */
+.dm-barra-seleccion { margin-top: var(--dm-esp-4, 16px); }
+.dm-barra-seleccion-caja {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 6px 6px 14px;
+  border-radius: 12px; background: var(--dm-tinta, #18202b); color: #fff; font-size: var(--dm-texto-sm, 13px);
+  box-shadow: var(--dm-sombra-3, 0 24px 64px -16px rgb(16 24 40 / .28), 0 8px 20px -8px rgb(16 24 40 / .12), 0 0 0 1px rgb(16 24 40 / .08));
+}
+.dm-barra-seleccion-conteo { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dm-barra-seleccion-separador { width: 1px; height: 18px; margin: 0 4px; background: rgb(255 255 255 / .2); }
+.dm-barra-seleccion-botones { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.dm-barra-seleccion-caja .dm-btn {
+  min-height: var(--dm-control-chico, 30px); height: auto; padding: 4px 10px; border: 0; border-radius: 8px;
+  background: rgb(255 255 255 / .1); color: #fff; box-shadow: none; font-size: var(--dm-texto-sm, 13px); font-weight: 550;
+}
+.dm-barra-seleccion-caja .dm-btn:hover { background: rgb(255 255 255 / .18); color: #fff; }
+.dm-barra-seleccion-caja .dm-btn-primario { background: #fff; color: var(--dm-tinta, #18202b); }
+.dm-barra-seleccion-caja .dm-btn-primario:hover { background: rgb(255 255 255 / .88); color: var(--dm-tinta, #18202b); }
+.dm-barra-seleccion-caja .dm-btn-peligro { background: rgb(248 113 113 / .16); color: #fecaca; }
+.dm-barra-seleccion-caja .dm-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.dm-barra-seleccion-caja .dm-btn svg { width: 15px; height: 15px; flex: none; }
+.dm-barra-seleccion-caja .dm-barra-seleccion-limpiar { gap: 6px; background: none; color: #cbd2db; }
+.dm-barra-seleccion-caja kbd {
+  padding: 1px 5px; border: 0; border-radius: 4px; background: rgb(255 255 255 / .12); color: #cbd2db;
+  box-shadow: none; font: 550 11px/1.4 var(--dm-fuente, system-ui, sans-serif);
+}
+.dm-barra-seleccion-corto { display: none; }
+.dm-seleccion-oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Con JS: hueco en el flujo para que la barra no tape la última fila, y la caja flota abajo al centro. Entra en
+   180 ms y sale en 120 ms por donde entró; con visibility el teclado no la alcanza oculta. */
+@media (scripting: enabled) {
+  .dm-barra-seleccion { min-height: 56px; margin-top: 0; }
+  .dm-barra-seleccion-caja {
+    position: fixed; z-index: 40; left: 12px; right: 12px; bottom: max(16px, env(safe-area-inset-bottom));
+    width: fit-content; max-width: calc(100vw - 24px); margin-inline: auto;
+    opacity: 0; transform: translateY(8px); visibility: hidden; pointer-events: none;
+    transition: opacity 120ms var(--dm-curva, cubic-bezier(.23, 1, .32, 1)), transform 120ms var(--dm-curva, cubic-bezier(.23, 1, .32, 1)), visibility 0s 120ms;
+  }
+  .dm-barra-seleccion[data-dm-estado="visible"] .dm-barra-seleccion-caja {
+    opacity: 1; transform: none; visibility: visible; pointer-events: auto;
+    transition: opacity 180ms var(--dm-curva, cubic-bezier(.23, 1, .32, 1)), transform 180ms var(--dm-curva, cubic-bezier(.23, 1, .32, 1)), visibility 0s;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dm-barra-seleccion-caja, .dm-barra-seleccion[data-dm-estado="visible"] .dm-barra-seleccion-caja { transform: none; }
+}
+
+/* Teléfono: la tabla es tarjeta (ui.css); la casilla abre el primer renglón, antes del título. En la esquina, encima,
+   tapaba el estatus. */
+@media screen and (max-width: 640px) {
+  .dm-tabla[data-dm-seleccion] tbody .dm-seleccion-marca {
+    order: 1; display: block; align-self: center; width: auto; margin-right: 10px; padding: 0; border-top: 0; background: none;
+  }
+  .dm-tabla[data-dm-seleccion] tbody tr[aria-selected="true"] > .dm-seleccion-marca { background: none; }
+  /* En la tarjeta con etiquetas (sin data-compacta) la fila no es flex: la casilla va en su renglón con el relleno de
+     las demás celdas; sin él quedaba pegada al borde de la tarjeta (catálogo, 2026-11-17). */
+  .dm-tabla[data-dm-seleccion]:not([data-compacta]) tbody .dm-seleccion-marca { padding: 10px 14px 2px; }
+  .dm-tabla[data-dm-seleccion] tbody .dm-seleccion-marca input[type="checkbox"] { width: 20px; height: 20px; }
+  /* «Elegir todas»: el thead se oculta en el teléfono y con él la casilla de «todas». Aquí queda a la vista solo su
+     celda, como un renglón de 44 px sobre las tarjetas: es la misma casilla, así que marcada y a medias se pintan
+     igual. El texto sale de CSS; la celda se marca con un clic (seleccion.js) y el lector oye el aria-label. */
+  @media (scripting: enabled) {
+    .dm-tabla[data-dm-seleccion] thead:has(th > input[type="checkbox"]) {
+      position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal;
+    }
+    .dm-tabla[data-dm-seleccion] thead th:not(:has(> input[type="checkbox"])) {
+      position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+    }
+    .dm-tabla[data-dm-seleccion] thead th:has(> input[type="checkbox"]) {
+      display: flex; align-items: center; gap: 10px; width: auto; min-height: 44px; padding: 0 14px;
+      color: var(--dm-tinta, #18202b); font-size: var(--dm-texto-base, 14px); font-weight: 550;
+    }
+    .dm-tabla[data-dm-seleccion] thead th > input[type="checkbox"] { width: 20px; height: 20px; }
+    .dm-tabla[data-dm-seleccion] thead th:has(> input[type="checkbox"])::after { content: "Elegir todas" / ""; }
+  }
+  /* Un solo renglón (coebsa: a 390 px el conteo quedaba arriba y los botones abajo): «N elegidas», las acciones con
+     ícono solo muestran el ícono (su texto sigue siendo el nombre accesible) y, si aun así no caben, desplazan de lado. */
+  .dm-barra-seleccion-caja { flex-wrap: nowrap; gap: 6px; padding: 6px 6px 6px 12px; }
+  .dm-barra-seleccion-largo, .dm-barra-seleccion-separador, .dm-barra-seleccion-caja kbd { display: none; }
+  .dm-barra-seleccion-corto { display: inline; }
+  .dm-barra-seleccion-botones { flex: 1 1 auto; flex-wrap: nowrap; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  .dm-barra-seleccion-botones > .dm-btn:has(> svg) { flex: none; width: 40px; min-height: 36px; padding: 0;
+    justify-content: center; font-size: 0; gap: 0; }
+  .dm-barra-seleccion-botones > .dm-btn:has(> svg) svg { width: 18px; height: 18px; }
+  .dm-barra-seleccion-caja .dm-barra-seleccion-limpiar { flex: none; width: 36px; min-height: 36px; padding: 0;
+    justify-content: center; }
+}
+
+/* Esqueleto: bloques grises con pulso lento; en [data-dm-resultados][aria-busy] cubre el contenido atenuado sin
+   cambiar su alto. Aparece tras 120 ms para no parpadear en las respuestas rápidas. */
+.dm-esqueleto {
+  display: block; height: 12px; border-radius: var(--dm-radio-chico, 6px); background: rgb(15 23 42 / .07);
+  animation: dm-esqueleto-pulso 1.6s ease-in-out infinite;
+}
+@keyframes dm-esqueleto-pulso { 50% { opacity: .5; } }
+[data-dm-resultados][aria-busy="true"] { position: relative; }
+[data-dm-resultados][aria-busy="true"] > :not(.dm-esqueleto-capa) { opacity: .4; transition: opacity var(--dm-rapido, 150ms) linear 120ms; }
+.dm-esqueleto-capa {
+  position: absolute; inset: 0; z-index: 2; display: grid; align-content: start; gap: 0; overflow: hidden;
+  padding: 8px 14px; border-radius: var(--dm-radio, 10px); pointer-events: none;
+  background: color-mix(in srgb, var(--dm-superficie, #fff) 82%, transparent); animation: dm-esqueleto-entra var(--dm-rapido, 150ms) linear 120ms both;
+}
+@keyframes dm-esqueleto-entra { from { opacity: 0; } }
+.dm-esqueleto-fila { display: grid; grid-template-columns: 2fr 3fr 1fr; gap: 24px; align-items: center; height: 44px; }
+.dm-esqueleto-fila:nth-child(3n + 2) { grid-template-columns: 3fr 2fr 1fr; }
+.dm-esqueleto-fila:nth-child(3n) { grid-template-columns: 2fr 2fr 1fr; }
+.dm-esqueleto-fila .dm-esqueleto:nth-child(2) { width: 80%; }
+.dm-esqueleto-fila .dm-esqueleto:nth-child(3) { justify-self: end; width: 72%; }
+.dm-esqueleto-fila:nth-child(2n) .dm-esqueleto:nth-child(1) { width: 70%; }
+@media (prefers-reduced-motion: reduce) {
+  .dm-esqueleto, .dm-esqueleto-capa { animation: none; }
+}
+@media print { .dm-barra-seleccion, .dm-esqueleto-capa { display: none; } }

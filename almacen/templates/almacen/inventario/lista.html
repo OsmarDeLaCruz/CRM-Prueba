@@ -1,0 +1,69 @@
+{% extends plantilla_base %}{% load djangom_formato djangom_iconos djangom_seleccion djangom_vistas %}
+{% block title %}Inventario · COEBSA{% endblock %}
+{% block cabeza %}{{ block.super }}{% include "almacen/_cabeza.html" %}{% endblock %}
+{% block encabezado %}Inventario{% endblock %}
+{% block acciones %}
+<a class="dm-btn" href="{% url 'almacen:apartados' %}">{% icon "archive" %} Apartados</a>
+<a class="dm-btn" href="{% url 'almacen:conteos' %}">{% icon "tareas" %} Inventario físico</a>
+<a class="dm-btn" href="{% url 'almacen:reporte' %}">{% icon "file" %} Reporte mensual</a>
+{% if puede.movimientos %}<a class="dm-btn" href="{% url 'almacen:movimientos' %}">{% icon "refresh" %} Movimientos</a>{% endif %}
+{% endblock %}
+{% block contenido %}
+<p class="co-tenue co-subtitulo">Lo que se promete al cliente es el disponible: físico menos apartado.</p>
+<div class="al-cifras">
+  <div class="dm-tarjeta"><span>Claves con existencia</span><strong class="dm-cifra">{{ cifras.con_existencia }}</strong></div>
+  {% if puede.costos %}<div class="dm-tarjeta"><span>Valor del inventario <small class="co-tenue">(costo promedio)</small></span><strong class="dm-cifra">{{ cifras.valor|dinero }}</strong></div>{% endif %}
+  <div class="dm-tarjeta{% if cifras.bajo_minimo %} al-cifra-alerta{% endif %}"><span>Claves bajo mínimo</span><strong class="dm-cifra">{% if cifras.bajo_minimo %}<a href="?modo=bajo_minimo">{{ cifras.bajo_minimo }}</a>{% else %}0{% endif %}</strong>{% if cifras.bajo_minimo %}<small><a href="?modo=bajo_minimo">Ver cuáles</a></small>{% endif %}</div>
+  <div class="dm-tarjeta"><span>Claves con apartado</span><strong class="dm-cifra">{% if cifras.con_apartado %}<a href="?modo=apartados">{{ cifras.con_apartado }}</a>{% else %}0{% endif %}</strong></div>
+</div>
+{% include "djangom/ui/_pestanas.html" with pestanas=pestanas etiqueta="Secciones del inventario" %}
+{% if pestana == "material" %}{% include "almacen/inventario/_material.html" %}{% else %}
+{% vistas request %}
+<form class="dm-filtros" id="inv-filtros" method="get" role="search" aria-label="Filtrar existencias">
+  <details class="dm-filtros-plegable">
+    <summary>Filtros <span data-filtros-activos></span></summary>
+    <div class="dm-filtros-cuerpo">
+      <div class="dm-campo"><label for="{{ filtro.q.id_for_label }}">Buscar</label><input type="search" name="q" id="{{ filtro.q.id_for_label }}" value="{{ filtro.q.value|default:'' }}" placeholder="Clave o descripción" maxlength="120" data-autosubmit></div>
+      <div class="dm-campo"><label for="{{ filtro.modo.id_for_label }}">Mostrar</label>{{ filtro.modo }}</div>
+      <div class="dm-campo"><label for="{{ filtro.marca.id_for_label }}">Marca</label>{{ filtro.marca }}</div>
+      <div class="dm-campo"><label for="{{ filtro.ubicacion.id_for_label }}">Ubicación</label>{{ filtro.ubicacion }}</div>
+      <noscript><button class="dm-btn" type="submit">Filtrar</button></noscript>
+      {% if hay_filtros %}<a class="dm-btn" href="?">Quitar filtros</a>{% endif %}
+    </div>
+  </details>
+</form>
+{% chips_filtros filtro %}
+<div data-dm-resultados="inv-filtros">
+{% if pagina.object_list %}
+{% barra_seleccion "sel-inventario" etiqueta="Acciones con las claves elegidas" %}<button class="dm-btn" type="submit" formaction="{% url 'almacen:inventario' %}?{% if query %}{{ query }}&amp;{% endif %}exportar=xlsx" data-descarga="Generando Excel…">{% icon "download" %} Exportar las elegidas</button>{% endbarra_seleccion %}
+<table class="dm-tabla" data-compacta data-dm-seleccion="sel-inventario">
+  <caption>{{ pagina.paginator.count }} clave{{ pagina.paginator.count|pluralize }}</caption>
+  <thead><tr><th scope="col" class="dm-seleccion-marca"><input type="checkbox" aria-label="Elegir todas las claves de esta página"></th><th scope="col">Clave</th><th scope="col">Descripción</th>
+    <th scope="col" class="dm-cifra">Físico</th>{% if empresas %}<th scope="col">Por empresa</th>{% endif %}<th scope="col" class="dm-cifra">Apartado</th><th scope="col" class="dm-cifra">Disponible</th>
+    <th scope="col" class="dm-cifra">Mínimo</th>{% if puede.costos %}<th scope="col" class="dm-cifra">Valor</th>{% endif %}</tr></thead>
+  <tbody>{% for p in pagina %}
+    <tr>
+      <td class="dm-seleccion-marca"><input type="checkbox" name="ids" value="{{ p.pk }}" form="sel-inventario" aria-label="Elegir {{ p.codigo }}"></td>
+      <td data-etiqueta="Clave" data-movil="meta"><a class="al-clave" href="{% url 'almacen:producto_kardex' p.pk %}">{{ p.codigo }}</a></td>
+      <td data-etiqueta="Descripción" class="al-desc" data-movil="titulo"><a class="co-fila-titulo" href="{% url 'almacen:producto_kardex' p.pk %}">{{ p.fila.descripcion }}{% if p.bajo_minimo and p.minimo > 0 %} <span class="dm-estado" data-tono="aviso">Bajo mínimo</span>{% endif %}{% if p.fila.marca or p.fila.ubicacion %}<br><small class="co-tenue">{{ p.fila.marca|default:"Sin marca" }} · {{ p.fila.ubicacion|default:"sin ubicación" }}</small>{% endif %}</a></td>
+      <td data-etiqueta="Físico" class="dm-cifra">{{ p.existencia|cantidad }}</td>
+      {% if empresas %}<td data-etiqueta="Por empresa"><small class="co-tenue">{% for nombre, fisico in p.fila.por_empresa %}{% if fisico %}{{ nombre }} {{ fisico|cantidad }} {% endif %}{% empty %}—{% endfor %}</small></td>{% endif %}
+      <td data-etiqueta="Apartado" class="dm-cifra{% if p.apartado > 0 %} al-aviso{% else %} co-tenue{% endif %}">{{ p.apartado|cantidad }}</td>
+      <td data-etiqueta="Disponible" class="dm-cifra {% if p.disponible > 0 %}al-bien{% else %}al-error{% endif %}" data-movil="cifra">{{ p.disponible|cantidad }}</td>
+      <td data-etiqueta="Mínimo" class="dm-cifra co-tenue">{% if p.minimo %}{{ p.minimo|cantidad }}{% else %}—{% endif %}</td>
+      {% if puede.costos %}<td data-etiqueta="Valor" class="dm-cifra">{{ p.valor|dinero }}</td>{% endif %}
+    </tr>{% endfor %}
+  </tbody>
+</table>
+{% include "djangom/catalogo/_paginacion.html" %}
+{% else %}<div class="dm-vacio"><h2>Sin resultados</h2><p>{% if hay_filtros %}Ninguna clave con estos filtros.{% else %}Aún no hay productos inventariables.{% endif %}</p>{% if hay_filtros %}<a class="dm-btn" href="?">Quitar filtros</a>{% elif puede.editar %}<a class="dm-btn" href="{% url 'almacen:ajuste' %}">Capturar existencia</a>{% endif %}</div>{% endif %}
+</div>
+<div class="dm-acciones al-pie">
+  <a class="dm-btn dm-btn-chico" href="?{% if query %}{{ query }}&amp;{% endif %}exportar=xlsx" data-descarga="Generando Excel…">{% icon "download" %} Exportar a Excel</a>
+  <a class="dm-btn dm-btn-chico" href="{% url 'almacen:marcas' %}">Marcas</a>
+  <a class="dm-btn dm-btn-chico" href="{% url 'almacen:ubicaciones' %}">Ubicaciones</a>
+  {% if puede.editar %}<a class="dm-btn dm-btn-chico" href="{% url 'almacen:ajuste' %}">Ajuste manual</a>
+  {% if varios_almacenes %}<a class="dm-btn dm-btn-chico" href="{% url 'almacen:traspaso' %}">Traspaso entre almacenes</a>{% endif %}{% endif %}
+</div>
+{% endif %}
+{% endblock %}

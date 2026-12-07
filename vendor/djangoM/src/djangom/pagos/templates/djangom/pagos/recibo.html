@@ -1,0 +1,50 @@
+{% extends plantilla_base %}{% load static djangom_formato %}
+{% comment %}Recibo (vistas_cobro.recibo): las filas de un grupo con su total, los reversos, aplicar un anticipo y
+revertir con motivo. Las cifras salen de recibos.contexto_recibo y de saldos.{% endcomment %}
+{% block title %}Recibo {{ pago.folio }}{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'djangom/pagos/pagos.css' %}">{% endblock %}
+{% block encabezado %}{% if es_reverso %}Reverso{% else %}Recibo{% endif %} {{ pago.folio }}{% endblock %}
+{% block acciones %}
+{% if es_cobro %}<a class="dm-btn" href="{% url 'djangom_pagos:bandeja' %}">Cobranza</a>{% elif not persona %}<a class="dm-btn" href="{% url 'djangom_pagos:proveedores' %}">Pagos a proveedores</a>{% endif %}
+{% if contacto %}<a class="dm-btn" href="{% url 'djangom_pagos:cuenta' contacto.pk %}?direccion={{ pago.direccion }}&amp;moneda={{ pago.moneda }}">Estado de cuenta</a>{% endif %}
+<a class="dm-btn dm-btn-primario" href="{% url 'djangom_pagos:recibo_pdf' pago.grupo %}">PDF</a>
+{% endblock %}
+{% block contenido %}
+<section class="dm-tarjeta">
+  <dl class="dm-dl">
+    <dt>{% if es_cobro %}Cliente{% elif persona %}Beneficiario{% else %}Proveedor{% endif %}</dt><dd>{{ beneficiario }}</dd>
+    <dt>Fecha</dt><dd>{{ pago.fecha|fecha_corta }}</dd>
+    {% if pago.forma_pago %}<dt>Forma de pago</dt><dd>{{ pago.forma_pago }} {{ pago.get_forma_pago_display }}</dd>{% endif %}
+    {% if pago.referencia %}<dt>Referencia</dt><dd>{{ pago.referencia }}</dd>{% endif %}
+    <dt>Total</dt><dd><strong>{{ total|dinero:pago.moneda }}</strong> ({{ con_letra }})</dd>
+    {% if pago.notas %}<dt>Notas</dt><dd>{{ pago.notas }}</dd>{% endif %}
+  </dl>
+</section>
+<table class="dm-tabla">
+  <thead><tr><th scope="col">Documento</th><th scope="col">Tipo</th><th scope="col" class="dm-cifra">Monto</th><th scope="col"><span class="dm-pagos-oculto">Acción</span></th></tr></thead>
+  <tbody>
+  {% for f in filas %}
+    <tr><td data-etiqueta="Documento">{{ f.documento_texto|default:"Saldo a favor" }}</td>
+      <td data-etiqueta="Tipo"><span class="dm-chip" data-tono="{{ f.tono }}">{{ f.get_tipo_display }}</span>{% if f.esta_revertida %} <span class="dm-chip" data-tono="error">Revertida</span>{% endif %}{% if f.disponible %} <span class="dm-chip" data-tono="activo">Quedan {{ f.disponible|dinero:f.moneda }}</span>{% endif %}</td>
+      <td data-etiqueta="Monto" class="dm-cifra">{{ f.monto|dinero:f.moneda }}</td>
+      <td>{% if f.puede_revertirse %}<form autocomplete="off" method="post" action="{% url 'djangom_pagos:revertir_fila' f.pk %}" class="dm-pagos-en-linea">{% csrf_token %}<input name="motivo" required placeholder="Motivo" aria-label="Motivo del reverso"><button class="dm-btn dm-btn-chico dm-btn-peligro" type="submit">Revertir</button></form>{% endif %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% for r in reversos %}<p class="dm-aviso" data-tono="error">Revertido en <a href="{% url 'djangom_pagos:recibo' r.grupo %}">{{ r.folio }}</a>: {{ r.notas }}</p>{% endfor %}
+{% for a, form_aplicar in aplicar %}
+<form class="dm-form dm-tarjeta" method="post" action="{% url 'djangom_pagos:aplicar' a.pk %}">
+  {% csrf_token %}{{ form_aplicar.grupo }}<h2>Aplicar el anticipo</h2>
+  <div class="dm-campo dm-pagos-doble"><label for="{{ form_aplicar.documento.id_for_label }}">{{ form_aplicar.documento.label }}</label>{{ form_aplicar.documento }}</div>
+  <div class="dm-campo"><label for="{{ form_aplicar.monto.id_for_label }}">Monto</label>{{ form_aplicar.monto }}</div>
+  <div class="dm-acciones"><button class="dm-btn dm-btn-primario" type="submit">Aplicar</button></div>
+</form>
+{% endfor %}
+{% if puede_revertir %}
+<form class="dm-form dm-tarjeta" method="post" action="{% url 'djangom_pagos:revertir_recibo' pago.grupo %}">
+  {% csrf_token %}<h2>Revertir el recibo completo</h2>
+  <div class="dm-campo"><label for="id_motivo">Motivo</label>{{ form_motivo.motivo }}</div>
+  <div class="dm-acciones"><button class="dm-btn dm-btn-peligro" type="submit">Revertir recibo</button></div>
+</form>
+{% endif %}
+{% endblock %}

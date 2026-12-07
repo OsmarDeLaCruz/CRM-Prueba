@@ -1,0 +1,57 @@
+{% extends plantilla_base %}{% load static %}
+{% comment %}Pantalla de referencia: ventas por caja, turno y mes o rango, con el filtro de no facturadas, insumo de la factura global.{% endcomment %}
+{% block title %}Ventas de mostrador{% endblock %}
+{% block cabeza %}{{ block.super }}
+<link rel="stylesheet" href="{% static 'djangom/periodo/periodo.css' %}">
+<script src="{% static 'djangom/periodo/periodo.js' %}" defer></script>
+{% endblock %}
+{% block encabezado %}Ventas de mostrador{% endblock %}
+{% block acciones %}
+<a class="dm-btn" href="{% url 'djangom_pos:turnos' %}">Turnos</a>
+<a class="dm-btn" href="{% url 'djangom_pos:exportar' %}{% if consulta %}?{{ consulta }}{% endif %}" data-descarga="Generando Excel…">Exportar a Excel</a>
+{% endblock %}
+{% block contenido %}
+<form class="dm-filtros" method="get" role="search" aria-label="Filtrar las ventas">
+  <div class="dm-campo"><label for="dm-pos-caja">Caja</label>
+    <select id="dm-pos-caja" name="caja" data-autosubmit><option value="">Todas</option>
+      {% for c in cajas %}<option value="{{ c.pk }}"{% if filtros.caja.pk == c.pk %} selected{% endif %}>{{ c.nombre }}</option>{% endfor %}
+    </select></div>
+  <div class="dm-campo"><label for="dm-pos-estado">Estado</label>
+    <select id="dm-pos-estado" name="estado" data-autosubmit><option value="">Todos</option>
+      {% for clave, texto in estados %}<option value="{{ clave }}"{% if filtros.estado == clave %} selected{% endif %}>{{ texto }}</option>{% endfor %}
+    </select></div>
+  <div class="dm-campo"><label><input type="checkbox" name="no_facturadas" value="1"{% if filtros.no_facturadas %} checked{% endif %} data-autosubmit> Solo no facturadas</label></div>
+  {% if filtros.turno %}<input type="hidden" name="turno" value="{{ filtros.turno }}">{% endif %}
+  {% include "djangom/periodo/filtro.html" with etiqueta_periodo="Fecha" %}
+  <button class="dm-btn" type="submit">Filtrar</button>
+</form>
+{% if aviso_periodo %}<p class="dm-aviso" data-tono="aviso" role="status">{{ aviso_periodo }}</p>{% endif %}
+{% if filas %}
+<table class="dm-tabla" data-compacta>
+  <thead><tr><th>Folio</th><th>Fecha</th><th>Caja</th><th>Turno</th><th>Formas</th><th>Estado</th><th class="dm-cifra">Total</th></tr></thead>
+  <tbody>
+  {% for f in filas %}
+    <tr>
+      <td data-movil="titulo"><a href="{% url 'djangom_pos:venta' f.m.pk %}">{{ f.m.venta }}</a></td>
+      <td data-movil="meta">{{ f.m.venta.fecha|date:"d/m/Y" }}</td>
+      <td data-movil="meta">{{ f.m.turno.caja.nombre }}</td>
+      <td data-movil="meta">{{ f.m.turno.folio }}</td>
+      <td data-movil="meta">{{ f.formas }}</td>
+      <td data-movil="estado"><span class="dm-chip" data-tono="{% if f.m.estado == 'vigente' %}bien{% else %}aviso{% endif %}">{{ f.m.get_estado_display }}</span></td>
+      <td class="dm-cifra" data-movil="cifra">${{ f.m.venta.total|floatformat:"2g" }}{% if totales|length > 1 %} {{ f.m.venta.moneda }}{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+  <tfoot>
+  {% for moneda, t in totales.items %}
+    <tr><th colspan="6" data-etiqueta="">Total sin canceladas{% if totales|length > 1 %} en {{ moneda }}{% endif %}</th><td class="dm-cifra" data-etiqueta="Total">${{ t.total|floatformat:"2g" }}{% if totales|length > 1 %} {{ moneda }}{% endif %}</td></tr>
+  {% empty %}
+    <tr><th colspan="6" data-etiqueta="">Total sin canceladas</th><td class="dm-cifra" data-etiqueta="Total">$0.00</td></tr>
+  {% endfor %}
+  </tfoot>
+</table>
+{% include "djangom/ui/_paginacion.html" with pagina=pagina %}
+{% else %}
+<p class="dm-vacio">Sin ventas en este periodo.</p>
+{% endif %}
+{% endblock %}

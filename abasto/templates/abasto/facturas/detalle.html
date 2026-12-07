@@ -1,0 +1,63 @@
+{% extends plantilla_base %}{% load djangom_formato djangom_registro %}
+{% comment %}Ficha de la factura de un proveedor (vistas_facturas.detalle): datos, vencimiento y saldo, sus órdenes, la
+comparación por partida contra lo pedido y lo recibido con esta factura, las recepciones ligadas, pagos y cancelación.{% endcomment %}
+{% block title %}{{ factura.titulo }} · COEBSA{% endblock %}
+{% block encabezado %}{{ factura.titulo }} · {{ factura.proveedor.nombre }}{% endblock %}
+{% block contenido %}
+{% url 'compras:facturas' as lista_url %}{% include "abasto/compras/_migas.html" with lista="Facturas de proveedor" lista_url=lista_url actual=factura.numero %}
+{% if factura.estado == "cancelada" %}<p class="dm-aviso" data-tono="error"><strong>Cancelada:</strong> {{ factura.motivo_cancelacion }}</p>{% endif %}
+{% for aviso in factura.avisos %}<p class="dm-aviso" data-tono="aviso">{{ aviso }}</p>{% endfor %}
+<section class="dm-tarjeta" aria-labelledby="fp-datos">
+  <h2 id="fp-datos">Datos</h2>
+  <dl class="dm-dl">
+    <dt>Razón social</dt><dd>{{ razon.nombre_corto|default:"—" }}</dd>
+    <dt>Folio fiscal (UUID)</dt><dd>{{ factura.uuid|default:"Capturada sin CFDI" }}</dd>
+    <dt>Fecha</dt><dd>{{ factura.fecha|fecha_corta }}</dd>
+    <dt>Vence</dt><dd>{{ factura.vencimiento|fecha_corta }}{% if vencida %} <span class="dm-estado" data-tono="error">Vencida</span>{% endif %}</dd>
+    <dt>Subtotal</dt><dd>{{ factura.subtotal|dinero:factura.moneda }}</dd>
+    <dt>IVA y otros trasladados</dt><dd>{{ factura.traslados|dinero:factura.moneda }}</dd>
+    {% if factura.retenciones %}<dt>Retenciones</dt><dd>{{ factura.retenciones|dinero:factura.moneda }}</dd>{% endif %}
+    <dt>Total</dt><dd><strong>{{ factura.total|dinero:factura.moneda }}</strong>{% if factura.moneda != "MXN" %} · TC {{ factura.tipo_cambio|cantidad }}{% endif %}</dd>
+    <dt>Estado de pago</dt><dd><span class="dm-estado" data-tono="{{ factura.tono }}">{{ factura.get_estado_display }}</span> · pagado {{ pagado|dinero:factura.moneda }} · saldo {{ saldo|dinero:factura.moneda }}</dd>
+    <dt>Órdenes de compra</dt><dd>{% for o in ordenes %}<a href="{% url 'compras:orden_detalle' o.pk %}">{{ o.folio }}</a>{% if not forloop.last %}, {% endif %}{% empty %}Sin orden{% endfor %}</dd>
+  </dl>
+</section>
+
+<section class="dm-tarjeta" aria-labelledby="fp-comparativo">
+  <h2 id="fp-comparativo">Partidas contra la orden y la recepción</h2>
+  {% if comparativo %}<table class="dm-tabla" data-compacta>
+    <thead><tr><th scope="col">Orden</th><th scope="col">Partida</th><th scope="col" class="dm-cifra">Pedido</th><th scope="col" class="dm-cifra">Recibido con esta factura</th><th scope="col" class="dm-cifra">Facturado</th><th scope="col" class="dm-cifra">Costo de la orden</th><th scope="col" class="dm-cifra">Costo facturado</th></tr></thead>
+    <tbody>{% for f in comparativo %}<tr{% if f.diferencias %} data-tono="aviso"{% endif %}>
+      <td data-etiqueta="Orden">{% if f.orden %}{{ f.orden.folio }}{% else %}Sin orden{% endif %}</td>
+      <td data-etiqueta="Partida" data-movil="titulo">{% if f.codigo %}{{ f.codigo }} · {% endif %}{{ f.descripcion|truncatechars:80 }}{% for d in f.diferencias %}<br><span class="dm-estado" data-tono="aviso">Diferencia</span> {{ d }}{% endfor %}</td>
+      <td data-etiqueta="Pedido" class="dm-cifra">{% if f.pedido is not None %}{{ f.pedido|cantidad }}{% else %}—{% endif %}</td>
+      <td data-etiqueta="Recibido" class="dm-cifra">{% if f.recibido is not None %}{{ f.recibido|cantidad }}{% else %}—{% endif %}</td>
+      <td data-etiqueta="Facturado" class="dm-cifra">{{ f.facturado|cantidad }}</td>
+      <td data-etiqueta="Costo de la orden" class="dm-cifra">{% if f.costo_orden is not None %}{{ f.costo_orden|precio:factura.moneda }}{% else %}—{% endif %}</td>
+      <td data-etiqueta="Costo facturado" class="dm-cifra">{% if f.costo_factura is not None %}{{ f.costo_factura|precio:factura.moneda }}{% else %}—{% endif %}</td>
+    </tr>{% endfor %}</tbody>
+  </table>{% else %}<p class="dm-vacio">Sin partidas ni orden de compra.</p>{% endif %}
+</section>
+
+<section class="dm-tarjeta" aria-labelledby="fp-recepciones">
+  <h2 id="fp-recepciones">Entrada al almacén</h2>
+  {% if recepciones %}<ul>{% for r in recepciones %}<li>Recepción {{ r.recepcion.numero }} de <a href="{% url 'compras:orden_detalle' r.recepcion.orden.pk %}">{{ r.recepcion.orden.folio }}</a> · {{ r.recepcion.fecha|fecha_corta }}{% if r.recepcion.estado == "revertida" %} · revertida{% endif %}</li>{% endfor %}</ul>
+  {% else %}<p class="co-tenue">Ninguna recepción física está ligada a esta factura todavía: al registrar lo que llegó en su orden, elige esta factura en «Factura registrada».</p>{% endif %}
+</section>
+
+<section class="dm-tarjeta" id="pagos" aria-labelledby="fp-pagos">
+  <h2 id="fp-pagos">Pagos</h2>
+  {% if pagos %}<ul>{% for p in pagos %}<li>{{ p.fecha|fecha_corta }} · {{ p.folio }} · {{ p.monto|dinero:factura.moneda }}{% if p.referencia %} · {{ p.referencia }}{% endif %}</li>{% endfor %}</ul>{% else %}<p class="co-tenue">Sin pagos registrados.</p>{% endif %}
+  {% if puede_pagar %}<form class="dm-form" method="post" action="{% url 'compras:factura_pagar' factura.pk %}">{% csrf_token %}
+    <div class="co-campos">{% for campo in form_pago %}{% if campo.is_hidden %}{{ campo }}{% else %}{% include "djangom/ui/_campo.html" with campo=campo %}{% endif %}{% endfor %}</div>
+    <div class="dm-acciones"><button class="dm-btn dm-btn-primario" type="submit">Registrar pago</button></div>
+  </form>{% endif %}
+</section>
+
+{% if puede_cancelar %}<details class="dm-tarjeta"><summary class="dm-btn dm-btn-fantasma">Cancelar factura</summary>
+  <form class="dm-form" method="post" action="{% url 'compras:factura_cancelar' factura.pk %}">{% csrf_token %}
+    {% for campo in form_cancelar %}{% include "djangom/ui/_campo.html" with campo=campo %}{% endfor %}
+    <div class="dm-acciones"><button class="dm-btn dm-btn-peligro" type="submit">Cancelar factura</button></div>
+  </form></details>{% endif %}
+{% linea_tiempo registros titulo="Actividad" vacio="Sin movimientos todavía." %}
+{% endblock %}

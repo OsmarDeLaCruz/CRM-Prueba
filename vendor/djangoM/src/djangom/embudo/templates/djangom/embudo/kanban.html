@@ -1,0 +1,10 @@
+{% extends "djangom/tablero/tablero.html" %}{% load static %}
+{% comment %}Tablero del embudo (`TableroEmbudo.plantilla`): la página de djangom.tablero con las pestañas del módulo junto
+a sus filtros y «Nueva oportunidad». Las tarjetas son _tarjeta.html.{% endcomment %}
+{% block cabeza %}{{ block.super }}
+<link rel="stylesheet" href="{% static 'djangom/embudo/embudo.css' %}">{% endblock %}
+{% block acciones %}{% if puede_editar %}<a class="dm-btn dm-btn-primario" href="{% url 'djangom_embudo:nueva' %}">Nueva oportunidad</a>{% endif %}{% endblock %}
+{% block barra %}<div class="dm-embudo-barra">
+  {% include "djangom/embudo/_pestanas.html" %}
+  {{ block.super }}
+</div>{% endblock %}

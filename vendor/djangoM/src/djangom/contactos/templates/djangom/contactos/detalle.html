@@ -1,0 +1,159 @@
+{% extends plantilla_base %}{% load static djangom_formato %}
+{% comment %}Detalle de un contacto (vistas.detalle): cabecera fija y pestañas por enlace (?pestana=, djangom/ui/_pestanas.html).
+Solo llega al contexto lo de la pestaña activa (`pestana`): «datos» (datos, datos fiscales, direcciones, personas de
+contacto y el bloque `secciones_extra`), una por sección registrada (djangom.contactos.secciones, en `seccion`),
+«actividades» (djangom.actividades), «documentos» (djangom.adjuntos) e «historial».
+Direcciones y personas se capturan en <dialog> con form[data-dm-form] (app.js): data-dm-llenar trae el action y los
+valores de la que se edita. Un proyecto puede extender esta plantilla y llenar el bloque `secciones_extra`.{% endcomment %}
+{% block title %}{{ contacto.nombre }}{% endblock %}
+{% block cabeza %}{{ block.super }}
+<link rel="stylesheet" href="{% static 'djangom/contactos/contactos.css' %}">
+{% if pestana == "historial" %}<link rel="stylesheet" href="{% static 'djangom/auditoria/auditoria.css' %}">{% endif %}
+{% if pestana == "documentos" %}<link rel="stylesheet" href="{% static 'djangom/adjuntos/adjuntos.css' %}">
+<script src="{% static 'djangom/adjuntos/adjuntos.js' %}" defer></script>{% endif %}
+{% endblock %}
+{% block encabezado %}{{ contacto.nombre }}{% endblock %}
+{% block acciones %}
+{% if puede_editar %}<a class="dm-btn dm-btn-primario" href="{% url 'djangom_contactos:editar' contacto.pk %}">Editar</a>{% endif %}
+{% if puede_administrar %}<a class="dm-btn" href="{% url 'djangom_contactos:fusionar' contacto.pk %}">Juntar duplicado</a>{% endif %}
+{% if puede_editar %}{% if contacto.activo %}
+<form method="post" action="{% url 'djangom_contactos:archivar' contacto.pk %}" data-confirmar="¿Archivar «{{ contacto.nombre }}»?" data-confirmar-detalle="Sale de las listas; su historia se conserva y puedes reactivarlo cuando quieras." data-confirmar-boton="Archivar">{% csrf_token %}<button class="dm-btn" type="submit">Archivar</button></form>
+{% else %}
+<form method="post" action="{% url 'djangom_contactos:reactivar' contacto.pk %}">{% csrf_token %}<button class="dm-btn" type="submit">Reactivar</button></form>
+{% endif %}{% endif %}
+{% endblock %}
+{% block contenido %}
+<div class="dm-contactos-cabecera">
+  {% if contacto.nombre_comercial %}<p class="dm-contactos-sub">{{ contacto.nombre_comercial }}</p>{% endif %}
+  <p class="dm-contactos-chips">
+    <span class="dm-chip" data-tono="neutro">{% if contacto.es_empresa %}Empresa{% else %}Persona{% endif %}</span>
+    {% for r in contacto.roles %}<span class="dm-chip" data-tono="activo">{{ r }}</span>{% endfor %}
+    {% if not contacto.activo %}<span class="dm-chip" data-tono="aviso">Archivado</span>{% endif %}
+    {% for e in etiquetas %}<span class="dm-chip" data-tono="{{ e.tono }}">{{ e.nombre }}</span>{% endfor %}
+  </p>
+</div>
+{% include "djangom/ui/_pestanas.html" with pestanas=pestanas etiqueta="Secciones del contacto" %}
+
+{% if pestana == "datos" %}
+<div class="dm-contactos-rejilla" id="datos">
+  <section class="dm-tarjeta" aria-labelledby="dm-contactos-datos">
+    <h2 id="dm-contactos-datos">Datos</h2>
+    <dl class="dm-dl">
+      <dt>Teléfono</dt><dd>{% if contacto.telefono %}<a href="{{ contacto.llamada }}">{{ contacto.telefono_legible }}</a>{% if contacto.whatsapp %} · <a href="{{ contacto.whatsapp }}" target="_blank" rel="noopener">WhatsApp</a>{% endif %}{% else %}—{% endif %}</dd>
+      <dt>Correo</dt><dd>{% if contacto.correo %}<a href="mailto:{{ contacto.correo }}">{{ contacto.correo }}</a>{% else %}—{% endif %}</dd>
+      <dt>Sitio web</dt><dd>{% if contacto.sitio %}<a href="{% if '://' not in contacto.sitio %}https://{% endif %}{{ contacto.sitio }}" target="_blank" rel="noopener">{{ contacto.sitio }}</a>{% else %}—{% endif %}</dd>
+      <dt>Responsable</dt><dd>{% if contacto.responsable %}{{ contacto.responsable.get_full_name|default:contacto.responsable.get_username }}{% else %}Sin responsable{% endif %}</dd>
+      <dt>Alta</dt><dd><time datetime="{{ contacto.creado|date:'c' }}">{{ contacto.creado|fecha_corta }}</time></dd>
+      {% if contacto.notas %}<dt>Notas</dt><dd>{{ contacto.notas|linebreaksbr }}</dd>{% endif %}
+    </dl>
+  </section>
+  <section class="dm-tarjeta" aria-labelledby="dm-contactos-fiscal">
+    <h2 id="dm-contactos-fiscal">Datos fiscales</h2>
+    {% if contacto.rfc %}
+    <p class="dm-contactos-chips">{% if contacto.rfc_generico %}<span class="dm-chip" data-tono="neutro">RFC genérico</span>{% elif contacto.datos_fiscales_completos %}<span class="dm-chip" data-tono="bien">Listo para facturar</span>{% else %}<span class="dm-chip" data-tono="aviso">Faltan datos para facturar</span>{% endif %}</p>
+    <dl class="dm-dl">
+      <dt>RFC</dt><dd class="dm-contactos-rfc">{{ contacto.rfc }}</dd>
+      <dt>Razón social</dt><dd>{{ contacto.razon_social|default:"—" }}</dd>
+      <dt>Régimen</dt><dd>{% if contacto.regimen_fiscal %}{{ contacto.regimen_fiscal }} · {{ contacto.get_regimen_fiscal_display }}{% else %}—{% endif %}</dd>
+      <dt>CP fiscal</dt><dd>{{ contacto.cp_fiscal|default:"—" }}</dd>
+      <dt>Uso del CFDI</dt><dd>{% if contacto.uso_cfdi %}{{ contacto.uso_cfdi }} · {{ contacto.get_uso_cfdi_display }}{% else %}—{% endif %}</dd>
+    </dl>
+    {% else %}
+    <p class="dm-contactos-tenue">Sin datos fiscales.{% if puede_editar %} <a href="{% url 'djangom_contactos:editar' contacto.pk %}">Agrégalos</a> para poder facturarle.{% endif %}</p>
+    {% endif %}
+  </section>
+</div>
+
+<section class="dm-tarjeta" id="direcciones" aria-labelledby="dm-contactos-direcciones">
+  <div class="dm-contactos-titulo">
+    <h2 id="dm-contactos-direcciones">Direcciones</h2>
+    {% if puede_editar %}<button class="dm-btn dm-btn-chico" type="button" data-dm-abrir="dm-dialogo-direccion" data-dm-llenar="{{ llenar_direccion_nueva }}">Agregar dirección</button>{% endif %}
+  </div>
+  {% if direcciones %}
+  <ul class="dm-contactos-lista">
+    {% for d, llenar in direcciones %}
+    <li>
+      <div class="dm-contactos-elemento">
+        <p class="dm-contactos-chips"><span class="dm-chip" data-tono="neutro">{{ d.get_tipo_display }}</span>{% if d.principal %}<span class="dm-chip" data-tono="activo">Principal</span>{% endif %}</p>
+        <p>{{ d.texto }}</p>
+      </div>
+      {% if puede_editar %}<div class="dm-acciones">
+        <button class="dm-btn dm-btn-chico" type="button" data-dm-abrir="dm-dialogo-direccion" data-dm-llenar="{{ llenar }}">Editar</button>
+        <form method="post" action="{% url 'djangom_contactos:direccion_quitar' d.pk %}" data-confirmar="¿Quitar esta dirección?" data-confirmar-detalle="{{ d.texto }}" data-confirmar-boton="Quitar" data-confirmar-peligro>{% csrf_token %}<button class="dm-btn dm-btn-chico dm-btn-peligro" type="submit">Quitar</button></form>
+      </div>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="dm-contactos-tenue">Sin direcciones.</p>{% endif %}
+</section>
+
+{% if contacto.es_empresa or personas %}
+<section class="dm-tarjeta" id="personas" aria-labelledby="dm-contactos-personas">
+  <div class="dm-contactos-titulo">
+    <h2 id="dm-contactos-personas">Personas de contacto</h2>
+    {% if puede_editar and contacto.es_empresa %}<button class="dm-btn dm-btn-chico" type="button" data-dm-abrir="dm-dialogo-persona" data-dm-llenar="{{ llenar_persona_nueva }}">Agregar persona</button>{% endif %}
+  </div>
+  {% if personas %}
+  <ul class="dm-contactos-lista">
+    {% for p, llenar in personas %}
+    <li>
+      <div class="dm-contactos-elemento">
+        <p><strong>{{ p.nombre }}</strong>{% if p.puesto %} · {{ p.puesto }}{% endif %}{% if p.principal %} <span class="dm-chip" data-tono="activo">Principal</span>{% endif %}</p>
+        <p class="dm-contactos-medios">{% if p.telefono %}<a href="tel:+{{ p.telefono }}">{{ p.telefono_legible }}</a>{% endif %}{% if p.correo %}<a href="mailto:{{ p.correo }}">{{ p.correo }}</a>{% endif %}{% if not p.telefono and not p.correo %}<span class="dm-contactos-tenue">Sin teléfono ni correo</span>{% endif %}</p>
+      </div>
+      {% if puede_editar %}<div class="dm-acciones">
+        <button class="dm-btn dm-btn-chico" type="button" data-dm-abrir="dm-dialogo-persona" data-dm-llenar="{{ llenar }}">Editar</button>
+        <form method="post" action="{% url 'djangom_contactos:persona_quitar' p.pk %}" data-confirmar="¿Quitar a {{ p.nombre }}?" data-confirmar-boton="Quitar" data-confirmar-peligro>{% csrf_token %}<button class="dm-btn dm-btn-chico dm-btn-peligro" type="submit">Quitar</button></form>
+      </div>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="dm-contactos-tenue">Sin personas de contacto.</p>{% endif %}
+</section>
+{% endif %}
+
+{% block secciones_extra %}{% endblock %}
+{% if puede_editar %}
+<dialog class="dm-dialogo" id="dm-dialogo-direccion">
+  <h2 data-dm-hueco="titulo">Nueva dirección</h2>
+  <form autocomplete="off" class="dm-form" method="post" action="{% url 'djangom_contactos:direccion_nueva' contacto.pk %}" data-dm-form>
+    {% csrf_token %}
+    {% for campo in form_direccion.visible_fields %}{% if campo.name == "calle" %}{% include "djangom/ui/_campo.html" with campo=campo ancho="completo" %}{% else %}{% include "djangom/ui/_campo.html" with campo=campo %}{% endif %}{% endfor %}
+    <div class="dm-acciones">
+      <button class="dm-btn dm-btn-primario" type="submit">Guardar</button>
+      <button class="dm-btn" type="button" data-dm-cerrar>Cancelar</button>
+    </div>
+  </form>
+</dialog>
+{% if contacto.es_empresa %}
+<dialog class="dm-dialogo" id="dm-dialogo-persona">
+  <h2 data-dm-hueco="titulo">Nueva persona de contacto</h2>
+  <form autocomplete="off" class="dm-form" method="post" action="{% url 'djangom_contactos:persona_nueva' contacto.pk %}" data-dm-form>
+    {% csrf_token %}
+    {% for campo in form_persona.visible_fields %}{% include "djangom/ui/_campo.html" with campo=campo %}{% endfor %}
+    <div class="dm-acciones">
+      <button class="dm-btn dm-btn-primario" type="submit">Guardar</button>
+      <button class="dm-btn" type="button" data-dm-cerrar>Cancelar</button>
+    </div>
+  </form>
+</dialog>
+{% endif %}
+{% endif %}
+{% elif pestana == "actividades" %}
+{% include "djangom/actividades/del_objeto.html" with objeto=contacto %}
+{% elif pestana == "documentos" %}
+{% include "djangom/adjuntos/del_objeto.html" with objeto=contacto %}
+{% elif pestana == "historial" %}
+<div class="dm-tarjeta" id="historial">
+  {% include "djangom/auditoria/historial.html" with registros=registros titulo_historial="Historial" %}
+</div>
+{% elif seccion %}
+<section class="dm-tarjeta" id="{{ seccion.ancla }}" aria-labelledby="{{ seccion.ancla }}-titulo">
+  {% if seccion.acciones %}<div class="dm-contactos-titulo">
+    <h2 id="{{ seccion.ancla }}-titulo">{{ seccion.titulo }}</h2>
+    {{ seccion.acciones }}
+  </div>{% else %}<h2 id="{{ seccion.ancla }}-titulo">{{ seccion.titulo }}</h2>{% endif %}
+  {{ seccion.html }}
+</section>
+{% endif %}
+{% endblock %}

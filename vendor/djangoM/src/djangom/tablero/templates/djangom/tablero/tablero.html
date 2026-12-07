@@ -1,0 +1,17 @@
+{% extends plantilla_base|default:"djangom/base.html" %}{% load static %}
+{% comment %}
+Página del tablero (djangom.tablero.vistas.tablero, o `Tablero.plantilla` si el proyecto la extiende). Contexto: tablero
+(la declaración), columnas (ColumnaArmada: columna, tarjetas, total, ocultas, url_mas, pide), filtros (el form de
+`Tablero.filtros` o None), puede_mover, url_mover, tablero_id y lo que agregue Tablero.contexto().
+Bloque `barra`: lo de arriba del tablero (los filtros); quien extiende suma pestañas con {{ block.super }}.
+Los data-dm-* los lee tablero.js (contrato en su comentario inicial). Sin JS se ve todo y no se mueve nada.
+{% endcomment %}
+{% block title %}{{ tablero.titulo }}{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'djangom/tablero/tablero.css' %}">
+{% if puede_mover %}<script src="{% static 'djangom/tablero/vendor/Sortable.min.js' %}" defer></script>
+<script src="{% static 'djangom/tablero/tablero.js' %}" defer></script>{% endif %}{% endblock %}
+{% block encabezado %}{{ tablero.titulo }}{% endblock %}
+{% block contenido %}
+{% block barra %}{% if filtros %}{% include "djangom/tablero/_filtros.html" %}{% endif %}{% endblock %}
+{% include "djangom/tablero/_tablero.html" %}
+{% endblock %}

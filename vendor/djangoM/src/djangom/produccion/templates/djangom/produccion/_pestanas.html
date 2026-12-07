@@ -1,0 +1,8 @@
+{% comment %}Pestañas del módulo. `seccion` marca la actual.{% endcomment %}<nav class="dm-pestanas" aria-label="Vistas de producción">
+  <a href="{% url 'djangom_produccion:lista' %}"{% if seccion == "lista" %} aria-current="page"{% endif %}>Órdenes</a>
+  <a href="{% url 'djangom_produccion:tablero' %}"{% if seccion == "tablero" %} aria-current="page"{% endif %}>Tablero</a>
+  <a href="{% url 'djangom_produccion:retrasos' %}"{% if seccion == "retrasos" %} aria-current="page"{% endif %}>Retrasos</a>
+  <a href="{% url 'djangom_produccion:variacion' %}"{% if seccion == "variacion" %} aria-current="page"{% endif %}>Variación</a>
+  <a href="{% url 'djangom_produccion:listas' %}"{% if seccion == "listas" %} aria-current="page"{% endif %}>Listas</a>
+  <a href="{% url 'djangom_produccion:etapas' %}"{% if seccion == "etapas" %} aria-current="page"{% endif %}>Etapas</a>
+</nav>

@@ -1,0 +1,38 @@
+{% extends plantilla_base %}{% load djangom_formato djangom_vistas %}
+{% block title %}Inventario físico · COEBSA{% endblock %}
+{% block cabeza %}{{ block.super }}{% include "almacen/_cabeza.html" %}{% endblock %}
+{% block encabezado %}Inventario físico{% endblock %}
+{% block contenido %}
+<p class="co-tenue co-subtitulo">Cada conteo congela la existencia al abrirse; al cerrarlo se ajusta solo la diferencia contada.</p>
+{% if puede.editar %}<section class="dm-tarjeta al-bloque"><h2>Nuevo conteo</h2>
+<form class="dm-form" method="post" data-dm-form>{% csrf_token %}
+  {% if form.non_field_errors %}<ul class="dm-errores">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  {% for campo in form %}{% include "djangom/ui/_campo.html" with campo=campo %}{% endfor %}
+  <div class="dm-acciones"><button class="dm-btn dm-btn-primario" type="submit">Abrir conteo</button></div>
+</form></section>{% endif %}
+{% vistas request %}
+<form class="dm-filtros" id="con-filtros" method="get" role="search" aria-label="Filtrar conteos">
+  <div class="dm-campo"><label for="{{ filtro.estado.id_for_label }}">Estado</label>{{ filtro.estado }}</div>
+  <noscript><button class="dm-btn" type="submit">Filtrar</button></noscript>
+</form>
+{% chips_filtros filtro %}
+<div data-dm-resultados="con-filtros">
+{% if pagina.object_list %}
+<table class="dm-tabla" data-compacta>
+  <caption>{{ pagina.paginator.count }} conteo{{ pagina.paginator.count|pluralize }}</caption>
+  <thead><tr><th scope="col">Folio</th><th scope="col">Nombre o notas</th><th scope="col">Empresa</th><th scope="col">Abierto</th><th scope="col" class="dm-cifra">Contadas</th><th scope="col" class="dm-cifra">Con diferencia</th><th scope="col">Estado</th><th scope="col">Cerrado</th></tr></thead>
+  <tbody>{% for c in pagina %}<tr>
+    <td data-etiqueta="Folio" data-movil="meta"><a class="al-clave" href="{% url 'almacen:conteo' c.pk %}">{{ c.folio }}</a></td>
+    <td data-etiqueta="Nombre o notas" data-movil="titulo"><a class="co-fila-titulo" href="{% url 'almacen:conteo' c.pk %}">{{ c.notas|default:"—" }}</a></td>
+    <td data-etiqueta="Empresa">{{ c.almacen.razon_social|default:c.almacen }}</td>
+    <td data-etiqueta="Abierto">{{ c.creado|fecha_corta }}</td>
+    <td data-etiqueta="Contadas" class="dm-cifra">{{ c.n_contadas }} de {{ c.n_partidas }}</td>
+    <td data-etiqueta="Con diferencia" class="dm-cifra">{{ c.n_diferencias }}</td>
+    <td data-etiqueta="Estado" data-movil="estado"><span class="dm-estado" data-tono="{% if c.estado == 'abierto' %}aviso{% elif c.estado == 'aplicado' %}bien{% else %}neutro{% endif %}">{% if c.estado == 'aplicado' %}Cerrado{% else %}{{ c.get_estado_display }}{% endif %}</span></td>
+    <td data-etiqueta="Cerrado">{{ c.cerrado|fecha_hora|default:"—" }}</td>
+  </tr>{% endfor %}</tbody>
+</table>
+{% include "djangom/catalogo/_paginacion.html" %}
+{% else %}<div class="dm-vacio">{% if filtro.estado.value %}<h2>Sin resultados</h2><p>Ningún conteo en ese estado.</p><a class="dm-btn" href="?">Ver todos</a>{% else %}<h2>Sin conteos</h2><p>Abre el primer conteo con el formulario de arriba para capturar lo que hay en el almacén.</p>{% endif %}</div>{% endif %}
+</div>
+{% endblock %}

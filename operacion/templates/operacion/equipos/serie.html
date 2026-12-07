@@ -1,0 +1,32 @@
+{% extends plantilla_base %}{% load static djangom_formato %}
+{% comment %}Ficha única de un número de serie (vistas_equipos.equipo_serie): cada pieza de acta que lo lleva, con
+cliente, equipo, OT, remisiones, factura, servicios y documentos; y la base instalada y las OT con esa serie.{% endcomment %}
+{% block title %}Serie {{ numero }} · COEBSA{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'operacion/operacion.css' %}">{% endblock %}
+{% block encabezado %}Serie {{ numero }}{% endblock %}
+{% block contenido %}
+{% url 'operacion:equipos' as equipos_url %}{% include "operacion/_migas.html" with seccion="Equipos" seccion_url=equipos_url actual=numero %}
+<p class="co-tenue">Todo lo que lleva el número de serie {{ numero }}.</p>
+{% for p in piezas %}
+<section class="dm-tarjeta" aria-labelledby="serie-acta-{{ p.pk }}">
+  <h2 id="serie-acta-{{ p.pk }}"><a href="{% url 'operacion:equipo_detalle' p.acta.pk %}">Acta {{ p.acta.folio }}</a> · pieza {{ p.orden }}{% if p.componentes %} · {{ p.componentes|join:", "|lower }}{% endif %}</h2>
+  <dl class="dm-dl">
+    <dt>Cliente</dt><dd>{% if p.acta.cliente %}{{ p.acta.cliente.nombre }}{% else %}—{% endif %}</dd>
+    <dt>Equipo</dt><dd>{{ p.acta.marca }} {{ p.acta.modelo|default:"" }}{% if not p.acta.marca and not p.acta.modelo %}—{% endif %}</dd>
+    <dt>Series de la pieza</dt><dd>{% for t, v in p.numeros %}{{ t }} {{ v }}{% if not forloop.last %} · {% endif %}{% endfor %}</dd>
+    <dt>Estado del acta</dt><dd>{{ p.acta.get_estado_display }}{% if p.acta.fecha_entrega %} · entregada el {{ p.acta.fecha_entrega|fecha_corta }}{% endif %}</dd>
+    <dt>Orden de trabajo</dt><dd>{% if p.acta.orden_trabajo %}{% if p.url_ot %}<a href="{{ p.url_ot }}">{{ p.acta.orden_trabajo.folio }}</a>{% else %}{{ p.acta.orden_trabajo.folio }}{% endif %}{% else %}—{% endif %}</dd>
+    <dt>Remisiones</dt><dd>{% for r, url in p.remisiones %}{% if url %}<a href="{{ url }}">{{ r.folio }}</a>{% else %}{{ r.folio }}{% endif %}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</dd>
+    <dt>Factura</dt><dd>{{ p.facturas|join:", "|default:"—" }}</dd>
+  </dl>
+  <h3>Servicios</h3>
+  {% if p.servicios %}<ul>{% for s in p.servicios %}<li>{{ s.fecha|fecha_corta }} · {{ s.get_tipo_display }}: {{ s.descripcion|truncatechars:160 }}</li>{% endfor %}</ul>{% else %}<p class="co-tenue">Sin servicios registrados.</p>{% endif %}
+  <h3>Documentos</h3>
+  {% if p.archivos %}<ul>{% for a in p.archivos %}<li><a href="{% url 'operacion:equipo_archivo_ver' p.acta.pk a.pk %}">{{ a.nombre|default:a }}</a>{% if a.tipo %} · {{ a.tipo }}{% endif %}</li>{% endfor %}</ul>{% else %}<p class="co-tenue">Sin documentos.</p>{% endif %}
+</section>
+{% endfor %}
+{% if remisiones_sueltas %}<section class="dm-tarjeta"><h2>Remisiones que la nombran</h2><ul>{% for r, url in remisiones_sueltas %}<li><a href="{{ url }}">{{ r.folio }}</a>{% if r.factura %} · factura {{ r.factura }}{% endif %}</li>{% endfor %}</ul></section>{% endif %}
+{% if ordenes %}<section class="dm-tarjeta"><h2>Órdenes de trabajo</h2><ul>{% for e in ordenes %}<li><a href="{% url 'operacion:ot_detalle' e.orden_trabajo.pk %}">{{ e.orden_trabajo.folio }}</a> · equipo {{ e.orden }}{% if e.bomba %} · {{ e.bomba }}{% endif %}</li>{% endfor %}</ul></section>{% endif %}
+{% if base %}<section class="dm-tarjeta"><h2>Base instalada</h2><ul>{% for e, url in base %}<li>{% if url %}<a href="{{ url }}">{{ e.cliente.nombre }}</a>{% else %}{{ e.cliente.nombre }}{% endif %} · {{ e }}</li>{% endfor %}</ul></section>{% endif %}
+{% if not piezas and not ordenes and not base and not remisiones_sueltas %}<p class="dm-vacio">No hay nada con el número de serie {{ numero }}.</p>{% endif %}
+{% endblock %}

@@ -1,0 +1,57 @@
+{% load static djangom_bloques %}<!DOCTYPE html>
+{% comment %}Marco de página de djangom.ui para las pantallas de los módulos cuando el proyecto no da el suyo
+(DJANGOM["PLANTILLA_BASE"], que debe tener los mismos bloques). Sin marca, sin consultas y sin {% url %}.
+Bloques: title, cabeza (CSS y JS de la página), navegacion (vacío: el menú del proyecto), encabezado (el h1),
+acciones (botones junto al título), contenido y final (antes de </body>: diálogos globales como la paleta). Los mensajes de Django van arriba del contenido; la región existe
+aunque no haya, para que un aviso agregado después se anuncie. Clases y tokens en static/djangom/ui/ui.css.{% endcomment %}
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{% endblock %}</title>
+{% comment %}Inter de djangoM: la precarga evita el salto de la fuente del sistema a Inter en la primera visita.{% endcomment %}
+<link rel="preload" href="{% static 'djangom/ui/fuentes/InterVariable.woff2' %}" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{% static 'djangom/ui/fuentes/inter.css' %}">
+<link rel="stylesheet" href="{% static 'djangom/ui/ui.css' %}">
+<link rel="stylesheet" href="{% static 'djangom/ui/app.css' %}">
+<link rel="stylesheet" href="{% static 'djangom/ui/registro.css' %}">
+<link rel="stylesheet" href="{% static 'djangom/ui/riel.css' %}">
+<link rel="stylesheet" href="{% static 'djangom/ui/seleccion.css' %}">
+{% comment %}Comportamiento de djangom/ui en nueve archivos; defer respeta este orden, que importa (nucleo.js lo explica).{% endcomment %}
+<script src="{% static 'djangom/ui/nucleo.js' %}" defer></script>
+<script src="{% static 'djangom/ui/formularios.js' %}" defer></script>
+<script src="{% static 'djangom/ui/dialogos.js' %}" defer></script>
+<script src="{% static 'djangom/ui/borradores.js' %}" defer></script>
+<script src="{% static 'djangom/ui/navegacion.js' %}" defer></script>
+<script src="{% static 'djangom/ui/htmx.js' %}" defer></script>
+<script src="{% static 'djangom/ui/autocompletar.js' %}" defer></script>
+<script src="{% static 'djangom/ui/riel.js' %}" defer></script>
+<script src="{% static 'djangom/ui/seleccion.js' %}" defer></script>
+{% block cabeza %}{% endblock %}
+</head>
+{% comment %}data-usuario: borradores.js no restaura el borrador que dejó otra persona en la misma pestaña.
+hx-headers: el token para los POST de htmx y de nucleo.js en pantallas sin formulario (la hoja); pedirlo fija la cookie,
+sin la que esos POST daban 403.{% endcomment %}
+<body class="dm-cuerpo"{% if request.user.is_authenticated %} data-usuario="{{ request.user.pk }}"{% endif %}{% if csrf_token %} hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'{% endif %}>
+<a class="dm-saltar" href="#dm-contenido">Saltar al contenido</a>
+{% block navegacion %}{% endblock %}
+<div class="dm-pagina">
+  {% comment %}Sin título ni acciones no hay encabezado (una ficha con cabecera_registro trae su propio h1); sin título,
+  no hay h1 vacío.{% endcomment %}
+  {% capturar dm_titulo %}{% block encabezado %}{% endblock %}{% endcapturar %}{% capturar dm_acciones %}{% block acciones %}{% endblock %}{% endcapturar %}
+  {% if dm_titulo or dm_acciones %}<div class="dm-encabezado">
+    {% if dm_titulo %}<h1>{{ dm_titulo }}</h1>{% endif %}
+    <div class="dm-acciones">{{ dm_acciones }}</div>
+  </div>{% endif %}
+  <div class="dm-mensajes" role="status">
+    {% for mensaje in messages %}
+    <p class="dm-aviso" data-tono="{% if mensaje.level_tag == 'success' %}bien{% elif mensaje.level_tag == 'warning' %}aviso{% elif mensaje.level_tag == 'error' %}error{% else %}neutro{% endif %}">{{ mensaje }}</p>
+    {% endfor %}
+  </div>
+  <main class="dm-contenido" id="dm-contenido" tabindex="-1">
+    {% block contenido %}{% endblock %}
+  </main>
+</div>
+{% block final %}{% endblock %}
+</body>
+</html>

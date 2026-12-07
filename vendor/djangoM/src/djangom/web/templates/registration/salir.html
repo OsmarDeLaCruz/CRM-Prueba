@@ -1,0 +1,12 @@
+{% extends "registration/caja.html" %}
+{% comment %}GET /salir/ (escrito a mano o desde un marcador), de djangom.web.vistas.Salir. Cerrar sesión sigue siendo solo
+por POST.{% endcomment %}
+{% block title %}Cerrar sesión{% endblock %}
+{% block encabezado %}Cerrar sesión{% endblock %}
+{% block contenido %}
+<p class="dm-caja-lead">¿Cierras tu sesión en este equipo?</p>
+<form method="post" action="{% url 'logout' %}" data-dm-salir>{% csrf_token %}
+  <button class="dm-btn dm-btn-primario" type="submit">Cerrar sesión</button>
+</form>
+<a class="dm-btn" href="/">Volver al inicio</a>
+{% endblock %}

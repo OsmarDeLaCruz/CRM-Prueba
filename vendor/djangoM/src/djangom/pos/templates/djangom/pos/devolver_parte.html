@@ -1,0 +1,29 @@
+{% extends plantilla_base %}
+{% comment %}Pantalla de referencia: devolver una parte de una venta de mostrador, por líneas y cantidades.{% endcomment %}
+{% block title %}Devolver una parte de {{ mostrador.venta }}{% endblock %}
+{% block encabezado %}Devolver una parte de {{ mostrador.venta }}{% endblock %}
+{% block acciones %}
+<a class="dm-btn" href="{% url 'djangom_pos:venta' mostrador.pk %}">Volver a la venta</a>
+{% endblock %}
+{% block contenido %}
+{% if errores %}<ul class="dm-errores" role="alert">{% for texto in errores %}<li>{{ texto }}</li>{% endfor %}</ul>{% endif %}
+<form autocomplete="off" class="dm-form" method="post">{% csrf_token %}
+  <input type="hidden" name="clave" value="{{ clave }}">
+  <table class="dm-tabla" data-compacta>
+    <thead><tr><th>Producto</th><th class="dm-cifra">Vendido</th><th class="dm-cifra">Por devolver</th><th>Devuelve</th></tr></thead>
+    <tbody>{% for l in lineas %}<tr>
+      <td data-movil="titulo">{{ l.codigo }} · {{ l.descripcion }}</td>
+      <td class="dm-cifra" data-movil="meta">{{ l.cantidad|floatformat:"-4" }}</td>
+      <td class="dm-cifra" data-movil="cifra">{{ l.disponible|floatformat:"-4" }}</td>
+      <td data-movil="accion"><label class="dm-ayuda" for="dm-pos-cant-{{ l.partida }}">Cantidad</label>
+        <input id="dm-pos-cant-{{ l.partida }}" name="cantidad_{{ l.partida }}" inputmode="decimal" value="{{ l.capturado }}"{% if not l.disponible %} disabled{% endif %}></td>
+    </tr>{% endfor %}</tbody>
+  </table>
+  <div class="dm-campo"><label for="dm-pos-motivo-p">Motivo</label><textarea id="dm-pos-motivo-p" name="motivo" maxlength="500" required>{{ motivo }}</textarea></div>
+  <div class="dm-campo"><label for="dm-pos-forma-p">Sale en</label>
+    <select id="dm-pos-forma-p" name="forma_pago"><option value="">La forma en que entró</option>
+      {% for f in formas_devolucion %}<option value="{{ f.forma }}"{% if f.forma == forma_pago %} selected{% endif %}>{{ f.nombre }}</option>{% endfor %}
+    </select></div>
+  <button class="dm-btn dm-btn-peligro" type="submit" data-confirmar="Se emite la nota de crédito y sale el dinero. No se deshace.">Devolver y reembolsar</button>
+</form>
+{% endblock %}

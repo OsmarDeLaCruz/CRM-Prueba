@@ -1,0 +1,75 @@
+{% extends plantilla_base %}{% load static djangom_formato djangom_iconos %}
+{% comment %}Pagos a proveedores (vistas_cobro.proveedores): las filas de caja del lado «pago», de la más nueva a la más vieja.
+Filtros por GET: proveedor y un periodo opcional de djangom.periodo sobre la fecha de pago (mes, rango o atajo de
+calendario; nunca una ventana móvil). Las sumas por moneda salen de la vista.{% endcomment %}
+{% block title %}Pagos a proveedores{% endblock %}
+{% block cabeza %}{{ block.super }}
+<link rel="stylesheet" href="{% static 'djangom/pagos/pagos.css' %}">
+{% if periodo %}<link rel="stylesheet" href="{% static 'djangom/periodo/periodo.css' %}">
+<script src="{% static 'djangom/periodo/periodo.js' %}" defer></script>{% endif %}
+{% endblock %}
+{% block encabezado %}Pagos a proveedores{% endblock %}
+{% block acciones %}
+{% include "djangom/pagos/_nav.html" %}
+{% if puede_pagar %}<a class="dm-btn" href="{% url 'djangom_pagos:caja' %}">Caja</a>{% endif %}
+{% if puede_pagar %}<a class="dm-btn dm-btn-primario" href="{% url 'djangom_pagos:proveedor_nuevo' %}{% if proveedor %}?proveedor={{ proveedor }}{% endif %}">Registrar pago</a>{% endif %}
+{% endblock %}
+{% block contenido %}
+<form class="dm-filtros" method="get" action="{% url 'djangom_pagos:proveedores' %}" role="search" aria-label="Filtrar los pagos">
+  <div class="dm-campo">
+    <label for="dm-pagos-proveedor">Proveedor</label>
+    <select id="dm-pagos-proveedor" name="proveedor" data-autosubmit>
+      <option value="">Todos</option>
+      {% for c in lista_proveedores %}<option value="{{ c.pk }}"{% if proveedor == c.pk %} selected{% endif %}>{{ c.nombre }}</option>{% endfor %}
+    </select>
+  </div>
+  {% if periodo %}
+  {% include "djangom/periodo/filtro.html" with etiqueta_periodo="Fecha de pago" %}
+  <a class="dm-btn dm-btn-chico" href="?{{ sin_periodo }}">Quitar periodo</a>
+  {% else %}
+  <a class="dm-btn" href="?{{ con_periodo }}">{% icon "calendar-grid" tamano=16 %} Elegir periodo</a>
+  {% endif %}
+  <button class="dm-btn" type="submit">Filtrar</button>
+</form>
+{% if aviso_periodo %}<p class="dm-aviso" data-tono="aviso" role="status">{{ aviso_periodo }}</p>{% endif %}
+{% if pagos %}
+<div class="dm-pagos-resumen" role="status">
+  {% for moneda, total in totales %}<p><span>Pagado{% if totales|length > 1 %} en {{ moneda }}{% endif %}</span> <strong class="dm-cifra">{{ total|dinero:moneda }}</strong></p>{% endfor %}
+  <p class="dm-pagos-tenue">{{ pagina.paginator.count }} movimiento{{ pagina.paginator.count|pluralize }}</p>
+</div>
+<table class="dm-tabla">
+  <thead>
+    <tr><th scope="col">Folio</th><th scope="col">Fecha</th><th scope="col">Proveedor</th><th scope="col">Tipo</th>
+      <th scope="col">Documento</th><th scope="col" class="dm-cifra">Monto</th></tr>
+  </thead>
+  <tbody>
+  {% for p in pagos %}
+    <tr>
+      <td data-etiqueta="Folio"><a href="{% url 'djangom_pagos:recibo' p.grupo %}">{{ p.folio }}</a></td>
+      <td data-etiqueta="Fecha">{{ p.fecha|fecha_corta }}</td>
+      <td data-etiqueta="Proveedor">{{ p.contacto.nombre }}</td>
+      <td data-etiqueta="Tipo"><span class="dm-chip" data-tono="{{ p.tono }}">{{ p.get_tipo_display }}</span>{% if p.forma_pago %} <span class="dm-pagos-tenue">{{ p.get_forma_pago_display }}</span>{% endif %}</td>
+      <td data-etiqueta="Documento">{{ p.documento_texto|default:"Anticipo" }}</td>
+      <td data-etiqueta="Monto" class="dm-cifra">{{ p.monto|dinero:p.moneda }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% if pagina.paginator.num_pages > 1 %}
+<nav class="dm-paginacion" aria-label="Páginas">
+  <span>Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
+  <ul>
+    {% if pagina.has_previous %}<li><a href="?{% if consulta %}{{ consulta }}&amp;{% endif %}pagina={{ pagina.previous_page_number }}" rel="prev">Anterior</a></li>{% endif %}
+    <li><span aria-current="page">{{ pagina.number }}</span></li>
+    {% if pagina.has_next %}<li><a href="?{% if consulta %}{{ consulta }}&amp;{% endif %}pagina={{ pagina.next_page_number }}" rel="next">Siguiente</a></li>{% endif %}
+  </ul>
+</nav>
+{% endif %}
+{% else %}
+<div class="dm-vacio">
+  {% if proveedor or periodo %}<h2>Sin resultados</h2><p>Ningún pago coincide con estos filtros.</p>
+  <a class="dm-btn" href="{% url 'djangom_pagos:proveedores' %}">Quitar filtros</a>
+  {% else %}<h2>Sin pagos todavía</h2><p>Aquí aparecen los pagos a proveedores en cuanto se registren.</p>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

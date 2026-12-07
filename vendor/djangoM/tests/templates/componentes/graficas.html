@@ -1,0 +1,37 @@
+{% extends "componentes/_base.html" %}{% load static %}
+{% comment %}Catálogo: gráficas SVG de djangom.graficas (tests/componentes/graficas.py, docs/componentes/graficas.md).
+data-caso es solo para las pruebas; no es parte del contrato del componente.{% endcomment %}
+
+{% block cabeza %}<link rel="stylesheet" href="{% static 'djangom/graficas/graficas.css' %}">{% endblock %}
+
+{% block muestra %}
+<section class="cat-estado cat-ancho" data-estado="reposo">
+  <h2>Columnas con escala modular, meta y el mes en curso parcial</h2>
+  <div data-caso="miles">{{ miles }}</div>
+</section>
+
+<section class="cat-estado cat-ancho" data-estado="millones">
+  <h2>Caso con millones: el eje sale del máximo visible, nunca de un paso fijo</h2>
+  <div data-caso="millones">{{ millones }}</div>
+</section>
+
+<section class="cat-estado cat-ancho" data-estado="una-serie">
+  <h2>Líneas: una sola serie, con un hueco sin dato</h2>
+  <div data-caso="una-serie">{{ una_serie }}</div>
+</section>
+
+<section class="cat-estado" data-estado="largo">
+  <h2>Caso largo: barras con etiquetas largas y cifras de nueve dígitos</h2>
+  <div data-caso="barras">{{ barras }}</div>
+</section>
+
+<section class="cat-estado" data-estado="por-venir">
+  <h2>Sin datos todavía: el año que empieza (todo «Por venir»)</h2>
+  <div data-caso="por-venir">{{ por_venir }}</div>
+</section>
+
+<section class="cat-estado" data-estado="vacio">
+  <h2>Vacío: sin datos en el periodo</h2>
+  <div data-caso="vacio">{% if vacia %}{{ vacia }}{% else %}<div class="dm-vacio"><h3>Sin ventas en el periodo</h3><p>Elige otro mes o un rango más amplio.</p></div>{% endif %}</div>
+</section>
+{% endblock %}

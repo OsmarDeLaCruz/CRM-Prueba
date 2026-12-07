@@ -1,0 +1,9 @@
+{% extends plantilla_base|default:"djangom/base.html" %}{% load static %}
+{% block title %}Firmas de {{ objeto }}{% endblock %}
+{% block cabeza %}{{ block.super }}
+<link rel="stylesheet" href="{% static 'djangom/firmas/firmas.css' %}">
+{% endblock %}
+{% block encabezado %}Firmas de {{ objeto }}{% endblock %}
+{% block contenido %}
+{% include "djangom/firmas/del_objeto.html" %}
+{% endblock %}

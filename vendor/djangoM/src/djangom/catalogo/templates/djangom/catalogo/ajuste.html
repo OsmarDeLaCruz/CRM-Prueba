@@ -1,0 +1,52 @@
+{% extends plantilla_base %}{% load static djangom_formato %}
+{% comment %}Ajuste masivo del precio base: el formulario, la vista previa (sin escribir nada) y el botón de aplicar, que
+manda la firma de la vista previa: si un precio cambió entre tanto, se vuelve a mostrar en vez de aplicar a ciegas.{% endcomment %}
+{% block title %}Ajuste masivo de precios{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'djangom/catalogo/catalogo.css' %}">{% endblock %}
+{% block encabezado %}Ajuste masivo de precios{% endblock %}
+{% block acciones %}<a class="dm-btn" href="{% url 'djangom_catalogo:productos' %}">Catálogo</a>{% endblock %}
+
+{% block contenido %}
+{% if aviso %}<p class="dm-aviso" data-tono="aviso" role="alert">{{ aviso }}</p>{% endif %}
+<section class="dm-tarjeta">
+  <form autocomplete="off" class="dm-form" method="post" novalidate>
+    {% csrf_token %}<input type="hidden" name="accion" value="previa">
+    {% if form.non_field_errors %}<div class="dm-errores" role="alert"><ul>{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+    {% include "djangom/ui/_campo.html" with campo=form.categoria %}
+    {% include "djangom/ui/_campo.html" with campo=form.porcentaje %}
+    {% include "djangom/ui/_campo.html" with campo=form.redondeo %}
+    {% include "djangom/ui/_campo.html" with campo=form.subcategorias ancho="completo" %}
+    <p class="dm-ayuda">Cambia el precio base de los productos activos. Los que no tienen precio no se tocan. Nada se guarda hasta que apliques.</p>
+    <div class="dm-acciones"><button class="dm-btn dm-btn-primario" type="submit">Ver cómo quedaría</button></div>
+  </form>
+</section>
+
+{% if previa %}
+<section class="dm-tarjeta" aria-labelledby="cat-previa">
+  <h2 id="cat-previa">Vista previa</h2>
+  {% if ajustes %}
+  <table class="dm-tabla">
+    <caption>{{ ajustes|length }} producto{{ ajustes|length|pluralize }}</caption>
+    <thead><tr><th scope="col">Producto</th><th scope="col" class="dm-cifra">Antes</th><th scope="col" class="dm-cifra">Después</th><th scope="col" class="dm-cifra">Diferencia</th></tr></thead>
+    <tbody>
+      {% for a in ajustes %}
+      <tr>
+        <td data-etiqueta="Producto"><span><a href="{% url 'djangom_catalogo:producto' a.producto.pk %}">{{ a.producto.codigo }}</a> <span class="dm-cat-nombre">{{ a.producto.nombre }}</span></span></td>
+        <td data-etiqueta="Antes" class="dm-cifra">{{ a.antes|precio:a.producto.moneda }}</td>
+        <td data-etiqueta="Después" class="dm-cifra">{{ a.despues|precio:a.producto.moneda }}</td>
+        <td data-etiqueta="Diferencia" class="dm-cifra">{% if a.diferencia > 0 %}+{% endif %}{{ a.diferencia|precio:a.producto.moneda }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <form autocomplete="off" method="post" data-confirmar="¿Aplicar el ajuste a {{ ajustes|length }} producto{{ ajustes|length|pluralize }}?" data-confirmar-detalle="El cambio queda en el historial de cada producto." data-confirmar-boton="Aplicar">
+    {% csrf_token %}<input type="hidden" name="accion" value="aplicar"><input type="hidden" name="firma" value="{{ firma }}">
+    {% for campo in form %}{% if campo.name == "subcategorias" %}{% if campo.value %}<input type="hidden" name="subcategorias" value="on">{% endif %}{% else %}<input type="hidden" name="{{ campo.html_name }}" value="{{ campo.value|default_if_none:'' }}">{% endif %}{% endfor %}
+    <div class="dm-acciones dm-cat-guardar"><button class="dm-btn dm-btn-primario" type="submit">Aplicar ajuste</button></div>
+  </form>
+  {% else %}
+  <p class="dm-ayuda">Ningún producto con precio en esa categoría.</p>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

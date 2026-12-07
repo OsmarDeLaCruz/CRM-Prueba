@@ -1,0 +1,24 @@
+{% extends plantilla_base %}
+{% comment %}Listas de materiales de referencia (vistas.listas).{% endcomment %}
+{% block title %}Listas de materiales{% endblock %}
+{% block encabezado %}Listas de materiales{% endblock %}
+{% block acciones %}{% if puede_editar %}<a class="dm-btn dm-btn-primario" href="{% url 'djangom_produccion:lista_nueva' %}">Nueva lista</a>{% endif %}{% endblock %}
+{% block contenido %}
+{% include "djangom/produccion/_pestanas.html" %}
+<form class="dm-filtros" method="get" aria-label="Filtrar listas">
+  <div class="dm-campo"><label for="dm-listas-estado">Estado</label>
+    <select id="dm-listas-estado" name="estado" data-autosubmit><option value="">Todos</option>{% for valor, nombre in estados %}<option value="{{ valor }}"{% if estado == valor %} selected{% endif %}>{{ nombre }}</option>{% endfor %}</select></div>
+  <button class="dm-btn" type="submit">Filtrar</button>
+</form>
+{% if listas %}
+<table class="dm-tabla" data-compacta>
+  <thead><tr><th scope="col">Producto</th><th scope="col">Versión</th><th scope="col">Estado</th></tr></thead>
+  <tbody>{% for l in listas %}<tr>
+    <td data-movil="titulo"><a href="{{ l.get_absolute_url }}">{{ l.producto.codigo }}</a> {{ l.producto.nombre }}</td>
+    <td data-movil="meta">v{{ l.version }}</td>
+    <td data-movil="estado"><span class="dm-chip" data-tono="{% if l.estado == 'vigente' %}bien{% else %}neutro{% endif %}">{{ l.get_estado_display }}</span></td>
+  </tr>{% endfor %}</tbody>
+</table>
+{% include "djangom/ui/_paginacion.html" %}
+{% else %}<div class="dm-vacio"><h2>Sin listas</h2><p>Ninguna lista coincide.</p></div>{% endif %}
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "djangom/base.html" %}{% load djangom_sinconexion %}
+{% block title %}Varios{% endblock %}
+{% block cabeza %}{% sinconexion_cabecera %}{% endblock %}
+{% block encabezado %}Varios{% endblock %}
+{% block contenido %}
+<form method="post" action="/sc/varios/" enctype="multipart/form-data" data-dm-sinconexion="Varios" data-dm-form="quedar" id="varios">
+  {% csrf_token %}
+  <div class="dm-campo"><label for="id_titulo">Título</label><input id="id_titulo" name="titulo" required></div>
+  <div class="dm-campo"><label for="id_fotos">Fotos</label><input id="id_fotos" name="fotos" type="file" multiple></div>
+  <div class="dm-campo"><label for="id_etiquetas">Etiquetas</label>
+    <select id="id_etiquetas" name="etiquetas" multiple><option value="a">A</option><option value="b">B</option><option value="c">C</option></select></div>
+  <div class="dm-campo"><label><input type="checkbox" name="urgente" value="1" checked> Urgente</label></div>
+  <button class="dm-btn dm-btn-primario" type="submit">Guardar</button>
+</form>
+{% endblock %}

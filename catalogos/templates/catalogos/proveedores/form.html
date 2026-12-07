@@ -1,0 +1,8 @@
+{% extends plantilla_base %}{% load static %}
+{% block title %}{{ titulo }} · COEBSA{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'catalogos/catalogos.css' %}">{% endblock %}
+{% block encabezado %}{{ titulo }}{% endblock %}
+{% block contenido %}
+{% if proveedor %}{% url 'catalogos:proveedor_detalle' proveedor.pk as cancelar %}{% else %}{% url 'catalogos:proveedores' as cancelar %}{% endif %}
+{% include "catalogos/_form_contacto.html" with titulo_ficha="Compra: moneda, crédito, entrega y marcas" cancelar=cancelar %}
+{% endblock %}

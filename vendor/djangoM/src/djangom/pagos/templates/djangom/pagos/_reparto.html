@@ -1,0 +1,27 @@
+{% load djangom_formato %}{% comment %}Vista previa del reparto (servicios.repartir): qué recibe cada pedido, cuánto le queda y el
+anticipo. Lo pinta cobrar.html y, a un POST de la vista previa (botón sin JS o cobro.js al escribir), la vista lo
+devuelve solo, con `es_previa`: entonces también trae por qué no se pudo repartir. Tabla y no lista: con montos de
+millones, la lista partía «pedido: monto · le quedan» en tres renglones a 320 px y las cifras no se alineaban.{% endcomment %}
+{% if reparto %}{% with m=form.cleaned_data.moneda %}
+<table class="dm-tabla" aria-label="Vista previa del reparto">
+  <caption>Así se reparte {{ reparto.monto|dinero:m }}</caption>
+  <thead><tr><th scope="col">Pedido</th><th scope="col" class="dm-cifra">Se aplica</th><th scope="col" class="dm-cifra">Le queda</th></tr></thead>
+  <tbody>
+  {% for f in reparto.filas %}
+    <tr><td data-etiqueta="Pedido">{{ f.titulo }}</td><td data-etiqueta="Se aplica" class="dm-cifra">{{ f.monto|dinero:m }}</td>
+      <td data-etiqueta="Le queda" class="dm-cifra">{{ f.queda|dinero:m }}</td></tr>
+  {% endfor %}
+  {% if reparto.anticipo %}
+    <tr><td data-etiqueta="Pedido">Anticipo (saldo a favor)</td><td data-etiqueta="Se aplica" class="dm-cifra">{{ reparto.anticipo|dinero:m }}</td>
+      <td></td></tr>
+  {% endif %}
+  </tbody>
+</table>
+{% endwith %}
+{% elif es_previa and form.is_bound %}
+<ul class="dm-errores">
+  {% for campo in form %}{% for e in campo.errors %}<li>{{ campo.label }}: {{ e }}</li>{% endfor %}{% endfor %}
+  {% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}
+  {% for p in pendientes %}{% for e in p.errores %}<li>{{ p.titulo }}: {{ e }}</li>{% endfor %}{% endfor %}
+</ul>
+{% endif %}

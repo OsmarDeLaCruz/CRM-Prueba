@@ -1,0 +1,111 @@
+{% extends plantilla_base %}{% load static djangom_iconos djangom_formato djangom_registro %}
+{% comment %}Ficha de una oportunidad (vistas_crm._detalle y _ficha): cabecera con las etapas del embudo y la etapa siguiente como
+acción primaria (en la última abierta, «Marcar ganada»); datos, registro de seguimiento y una sola línea de tiempo con
+seguimientos, documentos e historial. Al lado, etapa, cotización ligada, documentos y otras oportunidades del cliente.{% endcomment %}
+{% block title %}{{ o.titulo }} · CRM · COEBSA{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'comercial/crm.css' %}">{% endblock %}
+{% block encabezado %}{% endblock %}
+{% block contenido %}
+<div class="dm-ficha" data-dm-paleta-contexto="En {{ o.titulo|truncatechars:40 }}">
+<div class="dm-ficha-principal">
+{% cabecera_registro cab %}{% if editable %}
+  {% if etapa_siguiente %}<form method="post" action="{% url 'comercial:oportunidad_mover' o.pk %}">{% csrf_token %}<input type="hidden" name="etapa" value="{{ etapa_siguiente.pk }}"><button class="dm-btn dm-btn-primario" type="submit" data-dm-comando="Pasar a «{{ etapa_siguiente.nombre }}» {{ o.titulo|truncatechars:40 }}">Pasar a «{{ etapa_siguiente.nombre }}»</button></form>{% endif %}
+  <form method="post" action="{% url 'comercial:oportunidad_ganar' o.pk %}" data-confirmar="¿Marcar «{{ o.titulo }}» como ganada?">{% csrf_token %}<button class="dm-btn{% if not etapa_siguiente %} dm-btn-primario{% endif %}" type="submit" data-dm-comando="Marcar ganada {{ o.titulo|truncatechars:40 }}">Marcar ganada</button></form>
+  <button class="dm-btn dm-btn-fantasma" type="button" data-dm-abrir="cr-perder" data-dm-comando="Marcar perdida {{ o.titulo|truncatechars:40 }}">Marcar perdida</button>
+{% elif puede_editar and not o.etapa.abierta %}
+  <form method="post" action="{% url 'comercial:oportunidad_reabrir' o.pk %}" data-confirmar="¿Reabrir «{{ o.titulo }}»?">{% csrf_token %}<button class="dm-btn" type="submit" data-dm-comando="Reabrir {{ o.titulo|truncatechars:40 }}">Reabrir</button></form>
+{% endif %}{% endcabecera_registro %}
+{% if ficha.accion_vencida %}<p class="dm-aviso" data-tono="error">La próxima acción venció el {{ ficha.fecha_proxima_accion|fecha_corta }}: {{ ficha.proxima_accion }}.</p>{% endif %}
+{% if importes.alerta %}<p class="dm-aviso" data-tono="error">La venta ({{ importes.venta|dinero:importes.moneda }}) es menor que el costo ({{ importes.costo|dinero:importes.moneda }}). Revisa precios o costos de la cotización.</p>{% endif %}
+{% if o.etapa.perdida and o.motivo_perdida or o.nota_perdida %}<p class="dm-aviso" data-tono="error"><strong>Perdida</strong>{% if o.motivo_perdida %}: {{ o.motivo_perdida }}{% endif %}{% if o.nota_perdida %} · {{ o.nota_perdida }}{% endif %}</p>{% endif %}
+
+<section class="dm-tarjeta" aria-labelledby="cr-datos-t">
+  <h2 id="cr-datos-t">Datos de la oportunidad</h2>
+  <form class="dm-form" method="post" action="{% url 'comercial:oportunidad_editar' o.pk %}" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<ul class="dm-errores">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+    <fieldset class="co-campos"{% if not puede_editar %} disabled{% endif %}>
+    {% for campo in form %}{% if campo.name == "notas" %}{% include "djangom/ui/_campo.html" with campo=campo ancho="completo" %}{% else %}{% include "djangom/ui/_campo.html" with campo=campo %}{% endif %}{% endfor %}
+    </fieldset>
+    {% if puede_editar %}<div class="dm-acciones"><button class="dm-btn" type="submit" data-dm-comando="Guardar los datos de {{ o.titulo|truncatechars:40 }}">Guardar</button></div>{% endif %}
+  </form>
+  <details class="cr-categorias"><summary>Qué significa cada categoría</summary><dl class="dm-dl">{% for texto, descripcion in categorias %}<dt>{{ texto }}</dt><dd>{{ descripcion }}</dd>{% endfor %}</dl></details>
+</section>
+
+{% if puede_editar %}<section class="dm-tarjeta" id="seguimientos" aria-labelledby="cr-seg-t">
+  <h2 id="cr-seg-t">Registrar seguimiento</h2>
+  <form class="dm-form" method="post" action="{% url 'comercial:oportunidad_seguimiento' o.pk %}" novalidate>
+    {% csrf_token %}
+    {% if seguimiento_form.non_field_errors %}<ul class="dm-errores">{% for e in seguimiento_form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+    {% for campo in seguimiento_form %}{% if campo.name == "descripcion" %}{% include "djangom/ui/_campo.html" with campo=campo ancho="completo" %}{% else %}{% include "djangom/ui/_campo.html" with campo=campo %}{% endif %}{% endfor %}
+    <div class="dm-acciones"><button class="dm-btn" type="submit" data-dm-comando="Registrar seguimiento de {{ o.titulo|truncatechars:40 }}">Registrar seguimiento</button></div>
+  </form>
+</section>{% endif %}
+
+<div id="historial">
+  <form class="dm-filtros cr-filtro-resultado" method="get" action="#historial">
+    <div class="dm-campo"><label for="cr-resultado">Ver solo los seguimientos con resultado</label><select id="cr-resultado" name="resultado" data-autosubmit><option value="">Todo el historial</option>{% for r in resultados %}<option value="{{ r.pk }}"{% if resultado_elegido == r.pk|stringformat:"s" %} selected{% endif %}>{{ r.nombre }}</option>{% endfor %}</select></div>
+    <noscript><button class="dm-btn" type="submit">Filtrar</button></noscript>
+  </form>
+  {% if resultado_elegido %}{% linea_tiempo eventos titulo="Historial" vacio="Todavía no hay seguimientos con ese resultado." %}{% else %}{% linea_tiempo eventos titulo="Historial" vacio="Sin movimientos todavía." %}{% endif %}
+</div>
+</div>
+
+<aside class="dm-ficha-lado" aria-label="Cotización, documentos y oportunidades relacionadas">
+<section class="dm-tarjeta" aria-labelledby="cr-resumen-t">
+  <h2 id="cr-resumen-t">Etapa</h2>
+  <dl class="dm-dl">
+    <dt>Etapa</dt><dd>{{ o.etapa.nombre }}</dd>
+    <dt>Probabilidad</dt><dd>{{ o.probabilidad_efectiva }} %{% if o.probabilidad_propia %} <span class="co-tenue">(manual)</span>{% elif o.etapa.abierta %} <span class="co-tenue">(de la etapa)</span>{% endif %}</dd>
+    <dt>Categoría</dt><dd><span class="dm-estado" data-tono="{{ tono_categoria|default:'neutro' }}" title="{{ descripcion_categoria }}">{{ ficha.get_categoria_forecast_display }}</span></dd>
+  </dl>
+  {% if editable %}<form class="cr-mover" method="post" action="{% url 'comercial:oportunidad_mover' o.pk %}">{% csrf_token %}
+    {% include "djangom/ui/_campo.html" with campo=mover_form.etapa %}
+    <button class="dm-btn" type="submit">Cambiar etapa</button>
+  </form>{% endif %}
+</section>
+
+<section class="dm-tarjeta" aria-labelledby="cr-cot-t">
+  <h2 id="cr-cot-t">Cotización ligada</h2>
+  {% if cotizacion %}
+  <p class="co-en-linea">{% if url_cotizacion %}<a href="{{ url_cotizacion }}"><strong>{{ cotizacion.folio }}</strong></a>{% else %}<strong>{{ cotizacion.folio }}</strong>{% endif %}<span class="dm-estado" data-tono="neutro">{{ cotizacion.get_estado_display }}</span></p>
+  {% if importes.marcas %}<table class="dm-tabla cr-marcas" data-compacta>
+    <thead><tr><th scope="col">Marca</th><th scope="col" class="dm-cifra">Venta</th><th scope="col" class="dm-cifra">Costo</th></tr></thead>
+    <tbody>{% for m in importes.marcas %}<tr{% if m.alerta %} class="cr-alerta"{% endif %}><td data-etiqueta="Marca" data-movil="titulo">{{ m.marca }}{% if m.alerta %} <span class="dm-estado" data-tono="error">Bajo costo</span>{% endif %}</td><td data-etiqueta="Venta" class="dm-cifra" data-movil="meta">{{ m.venta|dinero:importes.moneda }}</td><td data-etiqueta="Costo" class="dm-cifra" data-movil="cifra">{{ m.costo|dinero:importes.moneda }}</td></tr>{% endfor %}</tbody>
+    <tfoot><tr><th scope="row">Total sin impuestos</th><td data-etiqueta="Venta" class="dm-cifra" data-movil="meta">{{ importes.venta|dinero:importes.moneda }}</td><td data-etiqueta="Costo" class="dm-cifra" data-movil="cifra">{{ importes.costo|dinero:importes.moneda }}</td></tr></tfoot>
+  </table>{% else %}<p class="dm-vacio">La cotización no tiene partidas.</p>{% endif %}
+  {% if editable %}<form method="post" action="{% url 'comercial:oportunidad_desligar' o.pk %}" data-confirmar="¿Desligar la cotización {{ cotizacion.folio }}?" data-confirmar-detalle="La cotización no se borra.">{% csrf_token %}<button class="dm-btn dm-btn-chico dm-btn-fantasma" type="submit">Desligar</button></form>{% endif %}
+  {% else %}<p class="dm-vacio">Sin cotización ligada.</p>{% endif %}
+  {% if editable %}
+  <form class="cr-ligar" method="post" action="{% url 'comercial:oportunidad_ligar' o.pk %}">{% csrf_token %}
+    {% include "djangom/ui/_campo.html" with campo=ligar_form.cotizacion %}
+    <button class="dm-btn" type="submit">{% if cotizacion %}Cambiar{% else %}Ligar existente{% endif %}</button>
+  </form>
+  {% if url_nueva_cotizacion %}<p><a class="dm-btn dm-btn-chico" href="{{ url_nueva_cotizacion }}" data-dm-comando="Nueva cotización para {{ o.titulo|truncatechars:40 }}">Nueva cotización</a></p>{% endif %}
+  {% endif %}
+</section>
+
+<section class="dm-tarjeta" id="documentos" aria-labelledby="cr-doc-t">
+  <h2 id="cr-doc-t">Documentos <span class="dm-cuenta">{{ adjuntos|length }}</span></h2>
+  {% if adjuntos %}<ul class="cr-documentos">{% for d in adjuntos %}<li>
+    <a href="{% url 'comercial:oportunidad_adjunto' o.pk d.pk %}">{{ d.nombre }}</a> <span class="co-tenue">{{ d.subido_en|fecha_corta }}</span>
+    {% if puede_editar %}<form method="post" action="{% url 'comercial:oportunidad_adjunto_quitar' o.pk d.pk %}" data-confirmar="¿Quitar «{{ d.nombre }}»?" data-confirmar-detalle="Queda archivado en la bitácora.">{% csrf_token %}<button class="dm-btn dm-btn-chico dm-btn-fantasma" type="submit">Quitar</button></form>{% endif %}
+  </li>{% endfor %}</ul>{% else %}<p class="dm-vacio">Sin documentos.</p>{% endif %}
+  {% if puede_editar %}<form class="dm-form cr-subir" method="post" action="{% url 'comercial:oportunidad_adjunto_subir' o.pk %}" enctype="multipart/form-data">{% csrf_token %}
+    {% include "djangom/ui/_campo.html" with campo=adjunto_form.archivo %}
+    <div class="dm-acciones"><button class="dm-btn" type="submit">Subir</button></div>
+  </form>{% endif %}
+</section>
+
+{% relacionados otras %}
+</aside>
+</div>
+
+{% if editable %}<dialog class="dm-dialogo" id="cr-perder" aria-labelledby="cr-perder-t">
+  <h2 id="cr-perder-t">Marcar «{{ o.titulo }}» como perdida</h2>
+  <form method="post" action="{% url 'comercial:oportunidad_perder' o.pk %}" novalidate>{% csrf_token %}
+    {% for campo in perder_form %}{% include "djangom/ui/_campo.html" with campo=campo %}{% endfor %}
+    <div class="dm-confirmar-pie"><button type="button" class="dm-btn" data-dm-cerrar>Volver</button><button type="submit" class="dm-btn dm-btn-peligro">Marcar perdida</button></div>
+  </form>
+</dialog>{% endif %}
+{% endblock %}

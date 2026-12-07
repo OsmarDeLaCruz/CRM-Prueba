@@ -1,0 +1,112 @@
+{% extends plantilla_base|default:"djangom/base.html" %}{% load static %}
+{% comment %}
+Hoja de djangom.hoja (vistas.pagina): filtros por GET, la tabla con edición por celda (hoja.js) y la barra para cambiar
+varias filas (masivo.js). Sin JS la tabla se lee y se pagina igual. En el teléfono es de solo lectura, una tarjeta por
+fila (dm-tabla con data-etiqueta). Los atributos data-* que leen los JS están en el comentario inicial de hoja.js.
+{% endcomment %}
+{% block title %}{{ hoja.titulo }}{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'djangom/hoja/hoja.css' %}">
+<script src="{% static 'djangom/ui/seleccion.js' %}" defer></script>
+<script src="{% static 'djangom/hoja/hoja.js' %}" defer></script>
+<script src="{% static 'djangom/hoja/masivo.js' %}" defer></script>
+{% if hoja.periodo %}<link rel="stylesheet" href="{% static 'djangom/periodo/periodo.css' %}">
+<script src="{% static 'djangom/periodo/periodo.js' %}" defer></script>{% endif %}{% endblock %}
+{% block encabezado %}{{ hoja.titulo }}{% endblock %}
+{% block acciones %}<a class="dm-btn" href="{{ urls.exportar }}{% if qs %}?{{ qs }}{% endif %}" data-descarga="Generando Excel…">Exportar a Excel</a>{% endblock %}
+{% block contenido %}
+<form class="dm-filtros dm-hoja-filtros" method="get" role="search" aria-label="Filtrar {{ hoja.titulo|lower }}">
+  {% if hoja.busqueda or hoja.busqueda_telefono %}
+  <div class="dm-campo dm-hoja-buscar">
+    <label for="dm-hoja-q">Buscar</label>
+    <input type="search" id="dm-hoja-q" name="q" value="{{ estado.q }}" autocomplete="off">
+  </div>
+  {% endif %}
+  {% for f in filtros %}
+  <div class="dm-campo">
+    <label for="dm-hoja-f-{{ f.filtro.campo }}">{{ f.filtro.titulo }}</label>
+    <select id="dm-hoja-f-{{ f.filtro.campo }}" name="{{ f.filtro.campo }}" data-autosubmit>
+      <option value="">Todos</option>
+      {% for valor, texto in f.opciones %}<option value="{{ valor }}"{% if valor == f.valor %} selected{% endif %}>{{ texto }}</option>{% endfor %}
+    </select>
+  </div>
+  {% endfor %}
+  {% if estado.orden %}<input type="hidden" name="orden" value="{{ estado.orden }}">{% endif %}
+  {% if hoja.periodo %}{% if periodo %}
+  {% include "djangom/periodo/filtro.html" with etiqueta_periodo=hoja.titulo_periodo %}
+  <a class="dm-btn dm-btn-chico" href="?{{ sin_periodo }}">Quitar periodo</a>
+  {% else %}
+  <a class="dm-btn" href="?{{ con_periodo }}">Elegir periodo</a>
+  {% endif %}{% endif %}
+  <div class="dm-acciones">
+    <button class="dm-btn" type="submit">Buscar</button>
+    {% if estado.hay_filtros %}<a class="dm-btn dm-btn-chico" href="{{ urls.hoja }}{% if estado.orden %}?orden={{ estado.orden|urlencode }}{% endif %}">Limpiar</a>{% endif %}
+  </div>
+</form>
+{% for aviso in estado.avisos %}<p class="dm-aviso" data-tono="aviso" role="status">{{ aviso }}</p>{% endfor %}
+
+{% if filas %}
+<div class="dm-hoja" data-dm-hoja data-url-celda="{{ urls.celda }}" data-url-masivo="{{ urls.masivo }}" data-url-opciones="{{ urls.opciones }}" data-max-masivo="{{ hoja.max_masivo }}"{% if editores %} data-editores="dm-hoja-editores"{% endif %}>
+  <p class="dm-hoja-resumen" id="dm-hoja-resumen">{{ pagina.paginator.count }} fila{{ pagina.paginator.count|pluralize }}{% if periodo %} · {{ periodo.etiqueta }}{% endif %}{% if editores %}<span class="dm-hoja-ayuda"> · Clic o Enter para editar; Esc cancela; Tab y flechas para moverse.</span>{% endif %}</p>
+  {% if editores %}{{ editores|json_script:"dm-hoja-editores" }}{% endif %}
+  <div class="dm-hoja-marco">
+    <table class="dm-tabla dm-hoja-tabla" role="grid" aria-labelledby="dm-hoja-titulo" aria-describedby="dm-hoja-resumen" aria-rowcount="{{ pagina.paginator.count|add:1 }}" style="--dm-hoja-ancho: calc({{ ancho_total }}ch + {{ encabezados|length }} * var(--dm-hoja-relleno))">
+      <caption class="dm-hoja-oculto" id="dm-hoja-titulo">{{ hoja.titulo }}</caption>
+      <colgroup>
+        {% if masivo %}<col class="dm-hoja-col-marca">{% endif %}
+        {% for e in encabezados %}<col style="width: calc({{ e.columna.ancho }}ch + var(--dm-hoja-relleno))">{% endfor %}
+        {% if con_detalle %}<col class="dm-hoja-col-abrir">{% endif %}
+      </colgroup>
+      <thead>
+        <tr aria-rowindex="1">
+          {% if masivo %}<th scope="col" class="dm-hoja-marca"><input type="checkbox" data-dm-hoja-todas aria-label="Elegir todas las filas de esta página"></th>{% endif %}
+          {% for e in encabezados %}
+          <th scope="col"{% if e.sentido %} aria-sort="{{ e.sentido }}"{% endif %}{% if e.columna.cifra %} class="dm-cifra"{% endif %}>{% if e.url_orden %}<a href="?{{ e.url_orden }}">{{ e.columna.titulo }}{% if e.sentido == "ascending" %} <span aria-hidden="true">&#8593;</span>{% elif e.sentido == "descending" %} <span aria-hidden="true">&#8595;</span>{% endif %}</a>{% else %}{{ e.columna.titulo }}{% endif %}</th>
+          {% endfor %}
+          {% if con_detalle %}<th scope="col"><span class="dm-hoja-oculto">Ficha</span></th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for fila in filas %}
+        <tr data-pk="{{ fila.pk }}" data-titulo="{{ fila.titulo }}" aria-rowindex="{{ pagina.start_index|add:forloop.counter }}">
+          {% if masivo %}<td class="dm-hoja-marca" tabindex="-1"><input type="checkbox" data-dm-hoja-marca aria-label="Elegir «{{ fila.titulo }}»" tabindex="-1"></td>{% endif %}
+          {% for c in fila.celdas %}<td data-campo="{{ c.columna.campo }}" data-etiqueta="{{ c.columna.titulo }}"{% if c.editable %} data-original="{{ c.crudo }}" aria-readonly="false"{% else %} aria-readonly="true"{% endif %}{% if c.columna.cifra %} class="dm-cifra"{% endif %} tabindex="-1"{% if c.texto|length > c.columna.ancho %} title="{{ c.texto }}"{% endif %}><span class="dm-hoja-valor">{{ c.texto }}</span></td>{% endfor %}
+          {% if con_detalle %}<td class="dm-hoja-abrir" tabindex="-1"><a href="{{ fila.url }}" tabindex="-1">Abrir<span class="dm-hoja-oculto"> «{{ fila.titulo }}»</span></a></td>{% endif %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if masivo %}
+  <div class="dm-hoja-barra" data-dm-hoja-barra role="region" aria-label="Cambiar varias filas" hidden>
+    <span class="dm-hoja-barra-conteo" data-dm-hoja-conteo aria-live="polite"></span>
+    <label class="dm-hoja-barra-campo"><span>Cambiar</span>
+      <select data-dm-hoja-campo>
+        {% for campo, e in editores.items %}{% if e.masiva %}<option value="{{ campo }}">{{ e.titulo }}</option>{% endif %}{% endfor %}
+      </select>
+    </label>
+    <span class="dm-hoja-barra-a">a</span>
+    <span class="dm-hoja-barra-valor" data-dm-hoja-valor></span>
+    <button type="button" class="dm-btn dm-btn-primario dm-btn-chico" data-dm-hoja-aplicar>Aplicar</button>
+    <button type="button" class="dm-btn dm-btn-chico" data-dm-hoja-quitar>Quitar selección</button>
+  </div>
+  {% endif %}
+  <p class="dm-hoja-oculto" data-dm-hoja-anuncio role="status" aria-live="polite"></p>
+</div>
+{% else %}
+<div class="dm-vacio">
+  <h2>{% if estado.hay_filtros %}Nada coincide{% else %}Todavía no hay filas{% endif %}</h2>
+  <p>{% if estado.hay_filtros %}Prueba con otra búsqueda o quita los filtros.{% else %}Lo que se dé de alta aparece aquí.{% endif %}</p>
+</div>
+{% endif %}
+
+{% if paginas %}
+<nav class="dm-paginacion" aria-label="Páginas">
+  <span>{{ pagina.start_index }}–{{ pagina.end_index }} de {{ pagina.paginator.count }}</span>
+  <ul>
+    {% if paginas.anterior %}<li><a href="?{{ paginas.anterior }}" rel="prev">Anterior</a></li>{% endif %}
+    {% for p in paginas.numeros %}{% if p.hueco %}<li><span aria-disabled="true">…</span></li>{% elif p.actual %}<li><span aria-current="page">{{ p.numero }}</span></li>{% else %}<li><a href="?{{ p.qs }}">{{ p.numero }}</a></li>{% endif %}{% endfor %}
+    {% if paginas.siguiente %}<li><a href="?{{ paginas.siguiente }}" rel="next">Siguiente</a></li>{% endif %}
+  </ul>
+</nav>
+{% endif %}
+{% endblock %}

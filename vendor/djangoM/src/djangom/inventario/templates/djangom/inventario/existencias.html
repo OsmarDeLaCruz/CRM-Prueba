@@ -1,0 +1,68 @@
+{% extends plantilla_base %}{% load static djangom_formato %}
+{% comment %}Existencias por producto: en un almacén o en todos, con apartado, disponible, costo promedio, valor y mínimo
+(Producto.extra). Búsqueda sin acentos, filtros, exportar a Excel y paginación.{% endcomment %}
+{% block title %}Existencias{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'djangom/inventario/inventario.css' %}">{% endblock %}
+{% block encabezado %}Existencias{% endblock %}
+{% block acciones %}{% include "djangom/inventario/_nav.html" with aqui="existencias" %}{% endblock %}
+
+{% block contenido %}
+<dl class="dm-inv-resumen">
+  <div><dt>Valor del inventario{% if filtro.cleaned_data.almacen %} en {{ filtro.cleaned_data.almacen }}{% endif %}</dt><dd>{{ valor_total|dinero }}</dd></div>
+  <div><dt>Productos</dt><dd>{{ pagina.paginator.count }}</dd></div>
+  <div><dt>Bajo mínimo</dt><dd>{% if bajo_minimo %}<a href="?estado=bajo_minimo">{{ bajo_minimo }}</a>{% else %}0{% endif %}</dd></div>
+</dl>
+
+{% if puede.editar %}<div class="dm-acciones dm-inv-tipos" aria-label="Registrar un movimiento">{% include "djangom/inventario/_tipos.html" %}</div>{% endif %}
+
+<form class="dm-filtros" method="get" role="search" aria-label="Buscar en las existencias">
+  <div class="dm-campo">
+    <label for="{{ filtro.q.id_for_label }}">Buscar</label>
+    <input type="search" name="q" id="{{ filtro.q.id_for_label }}" value="{{ filtro.q.value|default:'' }}" placeholder="Código o nombre" maxlength="120">
+  </div>
+  <div class="dm-campo"><label for="{{ filtro.almacen.id_for_label }}">{{ filtro.almacen.label }}</label>{{ filtro.almacen }}</div>
+  <div class="dm-campo"><label for="{{ filtro.categoria.id_for_label }}">{{ filtro.categoria.label }}</label>{{ filtro.categoria }}</div>
+  <div class="dm-campo"><label for="{{ filtro.estado.id_for_label }}">{{ filtro.estado.label }}</label>{{ filtro.estado }}</div>
+  <button class="dm-btn" type="submit">Filtrar</button>
+  {% if hay_filtros %}<a class="dm-btn" href="{% url 'djangom_inventario:existencias' %}">Quitar filtros</a>{% endif %}
+</form>
+
+{% if pagina.object_list %}
+<table class="dm-tabla">
+  <caption>{{ pagina.paginator.count }} producto{{ pagina.paginator.count|pluralize }}{% if filtro.cleaned_data.almacen %} en {{ filtro.cleaned_data.almacen }}{% else %} en todos los almacenes{% endif %}</caption>
+  <thead>
+    <tr><th scope="col">Producto</th><th scope="col">Categoría</th><th scope="col" class="dm-cifra">Existencia</th>
+      <th scope="col" class="dm-cifra">Apartado</th><th scope="col" class="dm-cifra">Disponible</th>
+      <th scope="col" class="dm-cifra">Costo promedio</th><th scope="col" class="dm-cifra">Valor</th></tr>
+  </thead>
+  <tbody>
+    {% for p in pagina %}
+    <tr data-href="{% url 'djangom_inventario:kardex' p.pk %}{% if filtro.cleaned_data.almacen %}?almacen={{ filtro.cleaned_data.almacen.pk }}{% endif %}">
+      <td data-etiqueta="Producto"><span><a href="{% url 'djangom_inventario:kardex' p.pk %}{% if filtro.cleaned_data.almacen %}?almacen={{ filtro.cleaned_data.almacen.pk }}{% endif %}">{{ p.codigo }}</a>
+        <span class="dm-inv-nombre">{{ p.nombre }}</span>{% if not p.activo %} <span class="dm-chip" data-tono="neutro">Archivado</span>{% endif %}</span></td>
+      <td data-etiqueta="Categoría">{{ p.ruta_categoria|default:"—" }}</td>
+      <td data-etiqueta="Existencia" class="dm-cifra"><span{% if p.existencia < 0 %} class="dm-inv-negativo"{% endif %}>{{ p.existencia|cantidad }} {{ p.unidad_legible }}{% if p.bajo_minimo %} <span class="dm-chip" data-tono="aviso" title="Mínimo: {{ p.minimo|cantidad }}">Bajo mínimo</span>{% endif %}</span></td>
+      <td data-etiqueta="Apartado" class="dm-cifra">{{ p.apartado|cantidad }}</td>
+      <td data-etiqueta="Disponible" class="dm-cifra">{{ p.disponible|cantidad }}</td>
+      <td data-etiqueta="Costo promedio" class="dm-cifra">{{ p.promedio|precio }}</td>
+      <td data-etiqueta="Valor" class="dm-cifra">{{ p.valor|dinero }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% include "djangom/catalogo/_paginacion.html" %}
+{% else %}
+<div class="dm-vacio">
+  {% if hay_filtros %}<h2>Sin resultados</h2><p>Ningún producto con estos filtros.</p>
+  <a class="dm-btn" href="{% url 'djangom_inventario:existencias' %}">Quitar filtros</a>
+  {% elif not almacenes %}<h2>Falta un almacén</h2><p>Da de alta el primer almacén para empezar a llevar existencias.</p>
+  <a class="dm-btn dm-btn-primario" href="{% url 'djangom_inventario:almacenes' %}">Almacenes</a>
+  {% else %}<h2>Sin productos inventariables</h2><p>Los productos del catálogo marcados como inventariables aparecen aquí.</p>{% endif %}
+</div>
+{% endif %}
+
+<div class="dm-acciones dm-inv-pie">
+  <a class="dm-btn dm-btn-chico" href="?{% if query %}{{ query }}&amp;{% endif %}exportar=xlsx" data-descarga="Generando Excel…">Exportar a Excel</a>
+  {% if puede.editar %}<a class="dm-btn dm-btn-chico" href="{% url 'djangom_inventario:importar' %}">Importar existencias iniciales</a>{% endif %}
+</div>
+{% endblock %}

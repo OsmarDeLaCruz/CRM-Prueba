@@ -1,0 +1,13 @@
+/* Levantamientos y portal: solo lo que djangom.ui no cubre. */
+.co-folio { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.co-ambar { color: var(--dm-aviso-tinta); font-size: .85em; white-space: nowrap; }
+.co-nota { font-size: .85em; margin-top: .5rem; }
+.co-glosario summary { cursor: pointer; font-weight: 600; }
+.co-glosario .dm-dl { margin-top: .75rem; }
+.co-sin-borde { border: 0; padding: 0; margin: 0; min-width: 0; }
+.co-campos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); gap: .75rem 1rem; }
+.co-campos [data-ancho="completo"] { grid-column: 1 / -1; }
+.co-barra-guardar { position: sticky; bottom: 0; background: var(--dm-fondo, #fff); padding: .75rem 0; }
+.co-piezas { list-style: none; padding: 0; margin: 0; display: grid; gap: .75rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); }
+.co-pieza p { margin: .15rem 0; }
+.co-lista-archivos { padding-left: 1.2rem; }

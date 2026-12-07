@@ -1,0 +1,43 @@
+{% extends plantilla_base %}{% load djangom_formato %}
+{% comment %}Alertas de cotización duplicada (vistas_duplicadas.listado). Solo las ven Dirección y Administración: quien
+revisa decide si la cotización es nueva (sigue su curso) o una duplicada (se cancela).{% endcomment %}
+{% block title %}Cotizaciones duplicadas · COEBSA{% endblock %}
+{% block encabezado %}Cotizaciones duplicadas{% endblock %}
+{% block acciones %}<a class="dm-btn" href="{% url 'comercial:cotizaciones' %}">Cotizaciones</a>{% endblock %}
+{% block contenido %}
+<p class="co-tenue co-subtitulo">Cotizaciones guardadas que se parecen a otra del mismo cliente (mismas partidas y cantidades). Solo Dirección y Administración ven este aviso; el vendedor no.</p>
+<section class="dm-tarjeta" aria-labelledby="co-dup-pendientes">
+  <h2 id="co-dup-pendientes">Por revisar</h2>
+  {% if pendientes %}<table class="dm-tabla" data-compacta>
+    <thead><tr><th scope="col">Cotización</th><th scope="col">Cliente</th><th scope="col">Vendedor</th><th scope="col">Se parece a</th><th scope="col"><span class="co-oculto">Decidir</span></th></tr></thead>
+    <tbody>{% for a in pendientes %}
+      <tr>
+        <td data-etiqueta="Cotización" data-movil="titulo"><a href="{% url 'comercial:cotizacion_detalle' a.cotizacion_id %}"><strong>{{ a.cotizacion.folio }}</strong></a><span class="co-tenue"> · {{ a.cotizacion.venta.fecha|fecha_corta }}</span></td>
+        <td data-etiqueta="Cliente">{{ a.cotizacion.venta.cliente.nombre_comercial|default:a.cotizacion.venta.cliente.nombre }}</td>
+        <td data-etiqueta="Vendedor">{% if a.cotizacion.venta.vendedor %}{{ a.cotizacion.venta.vendedor.get_full_name|default:a.cotizacion.venta.vendedor.get_username }}{% else %}—{% endif %}</td>
+        <td data-etiqueta="Se parece a">{% if a.parecida_visible %}<a href="{% url 'comercial:cotizacion_detalle' a.parecida_id %}">{{ a.parecida.folio }}</a><span class="co-tenue"> · {% if a.parecida.venta.vendedor %}{{ a.parecida.venta.vendedor.get_full_name|default:a.parecida.venta.vendedor.get_username }}{% else %}—{% endif %}</span>{% else %}Una cotización de otra empresa{% endif %}</td>
+        <td data-etiqueta="Decidir" data-movil="accion">
+          <form method="post" action="{% url 'comercial:alerta_duplicada_resolver' a.pk %}">{% csrf_token %}
+            <button class="dm-btn dm-btn-chico" type="submit" name="decision" value="nueva">Es nueva</button>
+            <button class="dm-btn dm-btn-chico dm-btn-peligro" type="submit" name="decision" value="duplicada">Es duplicada</button>
+          </form>
+        </td>
+      </tr>{% endfor %}
+    </tbody>
+  </table>{% else %}<p class="dm-vacio">No hay cotizaciones por revisar.</p>{% endif %}
+</section>
+{% if resueltas %}<section class="dm-tarjeta" aria-labelledby="co-dup-resueltas">
+  <h2 id="co-dup-resueltas">Revisadas recientemente</h2>
+  <table class="dm-tabla" data-compacta>
+    <thead><tr><th scope="col">Cotización</th><th scope="col">Se parecía a</th><th scope="col">Decisión</th><th scope="col">Revisó</th></tr></thead>
+    <tbody>{% for a in resueltas %}
+      <tr>
+        <td data-etiqueta="Cotización" data-movil="titulo"><a href="{% url 'comercial:cotizacion_detalle' a.cotizacion_id %}">{{ a.cotizacion.folio }}</a></td>
+        <td data-etiqueta="Se parecía a">{% if a.parecida_visible %}<a href="{% url 'comercial:cotizacion_detalle' a.parecida_id %}">{{ a.parecida.folio }}</a>{% else %}Una cotización de otra empresa{% endif %}</td>
+        <td data-etiqueta="Decisión" data-movil="estado"><span class="dm-chip" data-tono="{% if a.estado == 'nueva' %}bien{% else %}neutro{% endif %}">{{ a.get_estado_display }}</span></td>
+        <td data-etiqueta="Revisó">{% if a.resuelta_por %}{{ a.resuelta_por.get_full_name|default:a.resuelta_por.get_username }}{% else %}—{% endif %} · {{ a.resuelta_en|fecha_corta }}</td>
+      </tr>{% endfor %}
+    </tbody>
+  </table>
+</section>{% endif %}
+{% endblock %}

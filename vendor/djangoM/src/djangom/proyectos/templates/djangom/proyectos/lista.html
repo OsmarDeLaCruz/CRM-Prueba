@@ -1,0 +1,49 @@
+{% extends plantilla_base %}
+{% comment %}Listado de referencia (vistas.lista): filtros por GET y el saldo de cada proyecto.{% endcomment %}
+{% block title %}Proyectos{% endblock %}
+{% block encabezado %}Proyectos{% endblock %}
+{% block acciones %}
+<a class="dm-btn" href="{% url 'djangom_proyectos:horas' %}">Horas</a>
+{% if puede_editar %}<a class="dm-btn dm-btn-primario" href="{% url 'djangom_proyectos:nuevo' %}">Nuevo proyecto</a>{% endif %}
+{% endblock %}
+{% block contenido %}
+<form class="dm-filtros" method="get" role="search" aria-label="Filtrar proyectos">
+  <div class="dm-campo">
+    <label for="dm-proyectos-q">Buscar</label>
+    <input id="dm-proyectos-q" type="search" name="q" value="{{ filtros.q }}" placeholder="Proyecto o contacto" autocomplete="off">
+  </div>
+  <div class="dm-campo">
+    <label for="dm-proyectos-estado">Estado</label>
+    <select id="dm-proyectos-estado" name="estado">
+      <option value="abiertos"{% if filtros.estado == "abiertos" %} selected{% endif %}>Abiertos</option>
+      <option value="todos"{% if filtros.estado == "todos" %} selected{% endif %}>Todos</option>
+      {% for valor, texto in estados %}<option value="{{ valor }}"{% if filtros.estado == valor %} selected{% endif %}>{{ texto }}</option>{% endfor %}
+    </select>
+  </div>
+  <button class="dm-btn" type="submit">Filtrar</button>
+</form>
+{% if filas %}
+<table class="dm-tabla" data-compacta>
+  <caption>{{ pagina.paginator.count }} proyecto{{ pagina.paginator.count|pluralize }}</caption>
+  <thead>
+    <tr><th scope="col">Proyecto</th><th scope="col">Contacto</th><th scope="col">Responsable</th><th scope="col">Estado</th>
+      <th scope="col">Consumo</th><th scope="col" class="dm-cifra">Saldo</th></tr>
+  </thead>
+  <tbody>
+  {% for f in filas %}
+    <tr>
+      <td data-movil="titulo"><a href="{{ f.p.get_absolute_url }}">{{ f.p.nombre }}</a></td>
+      <td data-movil="meta">{{ f.p.contacto.nombre }}</td>
+      <td data-movil="meta">{% if f.p.responsable %}{{ f.p.responsable.get_full_name|default:f.p.responsable.get_username }}{% else %}Sin responsable{% endif %}</td>
+      <td data-movil="meta">{{ f.p.get_estado_display }}</td>
+      <td data-movil="estado"><span class="dm-chip" data-tono="{{ f.saldo.tono }}">{{ f.saldo.estado }}</span></td>
+      <td class="dm-cifra" data-movil="cifra">{{ f.saldo.saldo }} h</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% include "djangom/proyectos/_paginacion.html" %}
+{% else %}
+<div class="dm-vacio"><h2>Sin proyectos</h2><p>Ningún proyecto coincide con estos filtros.</p></div>
+{% endif %}
+{% endblock %}

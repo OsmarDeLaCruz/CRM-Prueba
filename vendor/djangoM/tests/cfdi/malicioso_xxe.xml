@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE cfdi:Comprobante [
+  <!ENTITY secreto SYSTEM "file:///etc/passwd">
+]>
+<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" Version="4.0" Serie="X" Folio="1" Fecha="2026-10-01T10:15:00" SubTotal="1.00" Moneda="MXN" Total="1.00" TipoDeComprobante="I" Exportacion="01" LugarExpedicion="44100">
+  <cfdi:Emisor Rfc="PRV020202CD3" Nombre="&secreto;" RegimenFiscal="601"/>
+  <cfdi:Receptor Rfc="EMP010101AB2" Nombre="EMPRESA DE EJEMPLO" DomicilioFiscalReceptor="44100" RegimenFiscalReceptor="601" UsoCFDI="G01"/>
+  <cfdi:Conceptos>
+    <cfdi:Concepto ClaveProdServ="01010101" Cantidad="1" ClaveUnidad="H87" Descripcion="&secreto;" ValorUnitario="1.00" Importe="1.00" ObjetoImp="01"/>
+  </cfdi:Conceptos>
+  <cfdi:Complemento>
+    <tfd:TimbreFiscalDigital Version="1.1" UUID="11111111-2222-4333-8444-555555555555" FechaTimbrado="2026-10-01T10:16:02"/>
+  </cfdi:Complemento>
+</cfdi:Comprobante>

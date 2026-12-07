@@ -1,0 +1,13 @@
+{% load djangom_automatizaciones %}{% comment %}Aprobar o rechazar la aprobación `a`: un solo motivo, opcional al aprobar y obligatorio al rechazar.{% endcomment %}<form autocomplete="off" class="dm-autom-decidir" method="post" action="{% url 'djangom_automatizaciones:aprobar' a.pk %}" novalidate>{% csrf_token %}
+  {% with errs=errores|de:"motivo" %}<div class="dm-campo">
+    <label for="dm-autom-motivo-{{ a.pk }}">Motivo</label>
+    <textarea id="dm-autom-motivo-{{ a.pk }}" name="motivo" rows="2" aria-describedby="dm-autom-motivo-{{ a.pk }}-ayuda{% if errs %} dm-autom-motivo-{{ a.pk }}-error{% endif %}"{% if errs %} aria-invalid="true"{% endif %}>{{ motivo }}</textarea>
+    <p class="dm-ayuda" id="dm-autom-motivo-{{ a.pk }}-ayuda">Opcional al aprobar; obligatorio al rechazar.</p>
+    {% if errs %}<ul class="dm-errores" id="dm-autom-motivo-{{ a.pk }}-error">{% for e in errs %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  </div>{% endwith %}
+  {% include "djangom/automatizaciones/_errores.html" with nombre="__all__" %}
+  <div class="dm-acciones">
+    <button class="dm-btn dm-btn-primario" type="submit">Aprobar</button>
+    <button class="dm-btn dm-btn-peligro" type="submit" formaction="{% url 'djangom_automatizaciones:rechazar' a.pk %}">Rechazar</button>
+  </div>
+</form>

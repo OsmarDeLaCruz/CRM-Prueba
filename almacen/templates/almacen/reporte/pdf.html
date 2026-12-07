@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>{{ titulo }}</title>
+<style>{{ css }}
+{{ css_documentos }}
+@page { size: {{ pagina }}; @bottom-left { content: "{{ pie }}"; } }</style></head>
+<body class="dm-pdf">
+{% include "djangom/documentos/_emisor_pdf.html" %}
+{% for t in tablas %}
+<header class="dm-pdf-h"><h1>{{ titulo }}</h1><p class="dm-pdf-sub">{{ t.tabla.subtitulo }}</p>{% if generado %}<p class="dm-pdf-gen">{{ generado }}</p>{% endif %}</header>
+<table class="dm-pdf-tabla">
+  <thead><tr>{% for c in t.columnas %}<th class="{{ c.clase }}">{{ c.titulo }}</th>{% endfor %}</tr></thead>
+  <tbody>{% for fila in t.filas %}<tr>{% for c in fila %}<td class="{{ c.clase }}">{{ c.texto }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+  {% if t.totales %}<tfoot><tr>{% for c in t.totales %}<td class="{{ c.clase }}">{{ c.texto }}</td>{% endfor %}</tr></tfoot>{% endif %}
+</table>
+{% endfor %}
+</body></html>

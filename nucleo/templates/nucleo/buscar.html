@@ -1,0 +1,17 @@
+{% extends plantilla_base %}
+{% block title %}Buscar · COEBSA{% endblock %}
+{% block encabezado %}Buscar{% endblock %}
+{% block contenido %}
+<form class="dm-filtros" method="get" role="search">
+  <div class="dm-campo"><label for="campo-q">Folio, cliente o producto</label><input id="campo-q" type="search" name="q" value="{{ q }}" autofocus></div>
+  <div class="dm-acciones"><button class="dm-btn dm-btn-primario" type="submit">Buscar</button></div>
+</form>
+{% if q|length < minimo %}<p class="dm-vacio">Escribe al menos dos letras: busca en clientes, cotizaciones, oportunidades, órdenes de trabajo, remisiones, equipos, productos, órdenes de compra y proveedores. Con <kbd>⌘K</kbd> buscas desde cualquier pantalla.</p>
+{% else %}{% for grupo, ver_todos, filas in grupos %}
+<section class="dm-tarjeta co-busqueda-grupo">
+  <h2 class="co-seccion">{{ grupo }}</h2>
+  <table class="dm-tabla" data-compacta><tbody>{% for texto, detalle, url in filas %}<tr><td data-etiqueta="{{ grupo }}" data-movil="titulo">{% if url %}<a href="{{ url }}"><strong>{{ texto }}</strong></a>{% else %}<strong>{{ texto }}</strong>{% endif %}</td><td data-etiqueta="Detalle">{{ detalle|default:"—" }}</td></tr>{% endfor %}</tbody></table>
+  {% if ver_todos and filas|length >= limite %}<p><a href="{{ ver_todos }}">Ver todos en {{ grupo|lower }}</a></p>{% endif %}
+</section>
+{% empty %}<p class="dm-vacio">Sin resultados para «{{ q }}».</p>{% endfor %}{% endif %}
+{% endblock %}

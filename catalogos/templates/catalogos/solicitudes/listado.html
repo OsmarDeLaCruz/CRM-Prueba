@@ -1,0 +1,26 @@
+{% extends plantilla_base %}{% load djangom_formato %}
+{% block title %}Solicitudes de producto · COEBSA{% endblock %}
+{% block encabezado %}Solicitudes de producto{% endblock %}
+{% block contenido %}
+{% include "nucleo/_migas.html" with actual="Solicitudes de producto" config=True %}
+<p class="co-tenue co-subtitulo">Productos que se pidieron desde una cotización y ya se usan con una clave provisional (SOL-). Dirección los aprueba o los elimina; al aprobar, Almacén completa la clave, el precio y los demás datos.</p>
+<nav class="dm-vistas" aria-label="Estado">{% for clave, texto in estados.items %}<a class="dm-vista" href="?estado={{ clave }}"{% if clave == estado %} aria-current="page"{% endif %}>{{ texto }}{% if clave != "todas" %} <span class="dm-vista-cuenta">{% if clave == "pendiente" %}{{ cuentas.pendiente }}{% elif clave == "aprobada" %}{{ cuentas.aprobada }}{% else %}{{ cuentas.eliminada }}{% endif %}</span>{% endif %}</a>{% endfor %}</nav>
+{% if filas %}
+<div class="dm-tabla-caja"><table class="dm-tabla">
+  <thead><tr><th>Clave</th><th>Producto</th><th>Pidió</th><th>Estado</th><th></th></tr></thead>
+  <tbody>{% for s, url in filas %}
+    <tr>
+      <td data-etiqueta="Clave">{% if url %}<a href="{{ url }}">{{ s.codigo }}</a>{% else %}{{ s.codigo }}{% endif %}</td>
+      <td data-etiqueta="Producto"><strong>{{ s.nombre }}</strong>{% if s.descripcion %}<br><span class="co-tenue">{{ s.descripcion|truncatechars:160 }}</span>{% endif %}</td>
+      <td data-etiqueta="Pidió">{{ s.solicitado_por.get_full_name|default:s.solicitado_por.username|default:"—" }}<br><span class="co-tenue">{{ s.creada|date:"d/m/Y H:i" }}</span></td>
+      <td data-etiqueta="Estado">{{ s.get_estado_display }}{% if s.por_completar %}<br><span class="co-tenue">Almacén por completar</span>{% endif %}{% if s.motivo %}<br><span class="co-tenue">{{ s.motivo }}</span>{% endif %}</td>
+      <td>{% if puede_resolver and s.estado == "pendiente" %}
+        <form method="post" action="{% url 'configuracion:solicitud_aprobar' s.pk %}" class="co-en-linea">{% csrf_token %}<button class="dm-btn dm-btn-chico dm-btn-primario" type="submit">Aprobar</button></form>
+        {% endif %}
+        {% if puede_resolver and s.estado != "eliminada" %}<form method="post" action="{% url 'configuracion:solicitud_eliminar' s.pk %}" class="co-en-linea" data-confirmar="¿Eliminar la solicitud? Si el producto no se ha usado, se borra; si ya está en una cotización, se desactiva."  data-confirmar-boton="Eliminar">{% csrf_token %}<input type="text" name="motivo" maxlength="200" placeholder="Motivo (opcional)" aria-label="Motivo"><button class="dm-btn dm-btn-chico dm-btn-peligro" type="submit">Eliminar</button></form>{% endif %}
+        {% if puede_completar and s.por_completar and url %}<a class="dm-btn dm-btn-chico" href="{% url 'catalogos:producto_editar' s.producto_id %}">Completar datos</a>{% endif %}</td>
+    </tr>{% endfor %}
+  </tbody>
+</table></div>
+{% else %}<p class="co-tenue">No hay solicitudes en esta vista.</p>{% endif %}
+{% endblock %}

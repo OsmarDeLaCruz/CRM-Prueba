@@ -1,0 +1,9 @@
+<dialog class="dm-dialogo" id="{{ id_rapido|default:'cat-dialogo-rapido' }}">
+  <h2>{{ titulo_rapido }}</h2>
+  <form class="dm-form" method="post" action="{{ accion_rapida }}" data-dm-form="{{ modo_rapido|default:'recargar' }}"{% if destino_rapido %} data-co-cliente-rapido="{{ destino_rapido }}"{% endif %}>
+    {% csrf_token %}
+    {% for campo in form_rapido.visible_fields %}{% include "djangom/ui/_campo.html" with campo=campo %}{% endfor %}
+    <p class="dm-ayuda">El RFC, el régimen y el código postal fiscal pueden quedar vacíos aquí, o el RFC solo, sin código postal ni régimen: el cliente se guarda y se avisa que falta. Sin ellos no se podrá facturar. Complétalos en la ficha.</p>
+    <div class="dm-acciones"><button class="dm-btn dm-btn-primario" type="submit">{{ boton_rapido|default:"Guardar y abrir" }}</button><button class="dm-btn" type="button" data-dm-cerrar>Cancelar</button></div>
+  </form>
+</dialog>

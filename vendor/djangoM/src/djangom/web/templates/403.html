@@ -1,0 +1,12 @@
+{% extends "registration/caja.html" %}
+{% comment %}PermissionDenied. El proyecto que quiera dejarla dentro de su marco (para no dejar a nadie sin salida con
+sesión) pone su propia 403.html que extienda su base.{% endcomment %}
+{% block title %}Sin acceso{% endblock %}
+{% block encabezado %}Sin acceso{% endblock %}
+{% block contenido %}
+<div class="dm-pagina-error">
+  <p class="dm-caja-lead">No tienes permiso para abrir esta página.</p>
+  <p>Si la necesitas, pídesela al administrador.</p>
+  <a class="dm-btn dm-btn-primario" href="/">Ir al inicio</a>
+</div>
+{% endblock %}

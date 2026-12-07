@@ -1,0 +1,39 @@
+{
+ "object": "whatsapp_business_account",
+ "entry": [
+  {
+   "id": "102290129340398",
+   "changes": [
+    {
+     "value": {
+      "messaging_product": "whatsapp",
+      "metadata": {
+       "display_phone_number": "15550783881",
+       "phone_number_id": "106540352242922"
+      },
+      "statuses": [
+       {
+        "id": "wamid.SALIENTE",
+        "status": "failed",
+        "timestamp": "1750030074",
+        "recipient_id": "16505551234",
+        "errors": [
+         {
+          "code": 131050,
+          "title": "This message was not delivered",
+          "message": "This message was not delivered",
+          "error_data": {
+           "details": "Recipient opted out."
+          },
+          "href": "/docs/whatsapp/cloud-api/support/error-codes/"
+         }
+        ]
+       }
+      ]
+     },
+     "field": "messages"
+    }
+   ]
+  }
+ ]
+}

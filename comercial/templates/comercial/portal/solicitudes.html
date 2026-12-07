@@ -1,0 +1,40 @@
+{% extends plantilla_base %}{% load static djangom_formato djangom_vistas djangom_seleccion %}
+{% block title %}Solicitudes del portal · COEBSA{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'comercial/levantamientos.css' %}">{% endblock %}
+{% block encabezado %}Solicitudes del portal{% endblock %}
+{% block contenido %}
+<p class="co-tenue co-subtitulo">Piezas que los clientes piden cotizar y visitas que piden desde el portal.</p>
+{% vistas request etiqueta="Estado de las solicitudes" %}
+{% if clase == "visita" %}<form class="dm-filtros co-separado" method="get" role="search" aria-label="Filtrar visitas">
+  <input type="hidden" name="clase" value="visita"><input type="hidden" name="estado" value="{{ actual }}">
+  <div class="dm-campo"><label for="sp-tipo">Tipo de visita</label><select id="sp-tipo" name="tipo"><option value="">Todos los tipos</option>{% for valor, texto in tipos %}<option value="{{ valor }}"{% if valor == tipo %} selected{% endif %}>{{ texto }}</option>{% endfor %}</select></div>
+  <button class="dm-btn" type="submit">Filtrar</button>
+</form>{% endif %}
+<div>
+{% if filas %}
+  <table class="dm-tabla co-separado" data-compacta{% if puede_atender %} data-dm-seleccion="sel-solicitudes"{% endif %}>
+    <thead><tr>{% if puede_atender %}<th scope="col" class="dm-seleccion-marca"><input type="checkbox" aria-label="Elegir todas las solicitudes"></th>{% endif %}<th scope="col">Fecha</th><th scope="col">Cliente</th><th scope="col">Pieza o visita</th><th scope="col" class="dm-cifra">Cantidad</th><th scope="col">Comentario</th><th scope="col">Estado</th><th scope="col"><span class="co-oculto">Seguimiento</span></th></tr></thead>
+    <tbody>{% for f in filas %}{% with s=f.s %}<tr>
+      {% if puede_atender %}<td class="dm-seleccion-marca">{% if s.estado != "cotizada" %}<input type="checkbox" name="ids" value="{{ s.pk }}" form="sel-solicitudes" aria-label="Elegir la solicitud de {% if s.es_visita %}{{ s.get_tipo_visita_display }}{% else %}{{ s.producto.codigo }}{% endif %}">{% endif %}</td>{% endif %}
+      <td data-etiqueta="Fecha" data-movil="meta">{{ s.fecha|cuando }}</td>
+      <td data-etiqueta="Cliente" data-movil="titulo">{% if f.url_cliente %}<a href="{{ f.url_cliente }}">{{ s.cliente.nombre_comercial|default:s.cliente.nombre }}</a>{% else %}{{ s.cliente.nombre_comercial|default:s.cliente.nombre }}{% endif %}</td>
+      {% if s.es_visita %}<td data-etiqueta="Visita">Visita · {{ s.get_tipo_visita_display }} <span class="dm-estado" data-tono="{% if s.prioridad == "urgente" %}error{% else %}neutro{% endif %}">{% if s.prioridad == "urgente" %}Urgente{% else %}Programada · {{ s.fecha_preferida|fecha_corta }}{% endif %}</span></td>
+      <td data-etiqueta="Cantidad" class="dm-cifra">—</td>
+      <td data-etiqueta="Comentario">{{ s.mensaje|truncatechars:120 }}<br><span class="co-tenue">{{ s.contacto_nombre|default:"Sin nombre" }}{% if s.contacto_telefono %} · {{ s.contacto_telefono }}{% endif %}{% if s.contacto_correo %} · {{ s.contacto_correo }}{% endif %}</span></td>
+      {% else %}<td data-etiqueta="Pieza"><span class="co-folio">{{ s.producto.codigo }}</span> {{ s.producto.nombre }}</td>
+      <td data-etiqueta="Cantidad" class="dm-cifra" data-movil="cifra">{{ s.cantidad|cantidad }}</td>
+      <td data-etiqueta="Comentario">{{ s.mensaje|default:"—"|truncatechars:120 }}</td>{% endif %}
+      <td data-etiqueta="Estado" data-movil="estado"><span class="dm-estado" data-tono="{{ f.tono }}">{{ s.get_estado_display }}</span></td>
+      {% if s.es_visita %}<td data-etiqueta="Seguimiento">{% if f.url_oportunidad %}<a href="{{ f.url_oportunidad }}">Ver oportunidad</a>{% endif %}{% if f.url_levantamiento %}{% if f.url_oportunidad %} · {% endif %}<a href="{{ f.url_levantamiento }}">Ver levantamiento {{ s.levantamiento.folio }}</a>{% endif %}{% if puede_atender %}<form method="post" action="{% url 'comercial:solicitud_portal_visita' s.pk %}">{% csrf_token %}{% if puede_oportunidad and not s.oportunidad_id %}<button class="dm-btn dm-btn-chico" type="submit" name="destino" value="oportunidad">Crear oportunidad</button>{% endif %}{% if puede_levantamiento and not s.levantamiento_id %}<button class="dm-btn dm-btn-chico" type="submit" name="destino" value="levantamiento">Crear levantamiento</button>{% endif %}</form>{% endif %}</td>
+      {% else %}<td data-etiqueta="Cotización">{% if s.cotizacion %}{% if f.url_cotizacion %}<a href="{{ f.url_cotizacion }}">Ver cotización {{ s.cotizacion.folio }}</a>{% else %}{{ s.cotizacion.folio }}{% endif %}{% elif puede_cotizar %}<form method="post" action="{% url 'comercial:solicitudes_portal_accion' %}">{% csrf_token %}<input type="hidden" name="estado" value="{{ actual }}"><button class="dm-btn dm-btn-chico" type="submit" name="unica" value="{{ s.pk }}">Cotizar</button></form>{% endif %}</td>{% endif %}
+    </tr>{% endwith %}{% endfor %}</tbody>
+  </table>
+  {% if filas|length >= tope %}<p class="co-tenue">Se muestran las {{ tope }} más recientes.</p>{% endif %}
+  {% if puede_atender %}
+  {% barra_seleccion "sel-solicitudes" etiqueta="Acciones con las solicitudes elegidas" %}<button class="dm-btn" type="submit" name="accion" value="atender" formaction="{% url 'comercial:solicitudes_portal_accion' %}?estado={{ actual|urlencode }}">Marcar atendidas</button>{% if puede_cotizar %}<button class="dm-btn dm-btn-primario" type="submit" name="accion" value="cotizar" formaction="{% url 'comercial:solicitudes_portal_accion' %}?estado={{ actual|urlencode }}">Generar cotización</button>{% endif %}{% endbarra_seleccion %}
+  <p class="co-tenue">Marca solicitudes para atenderlas o cotizarlas juntas. Una cotización junta piezas de un solo cliente; el precio de lista se convierte a pesos con el tipo de cambio de Parámetros. Las visitas no se cotizan: se atienden creando su oportunidad o su levantamiento.</p>{% endif %}
+{% else %}
+<div class="dm-vacio co-separado"><h2>Sin solicitudes</h2><p>Cuando un cliente pida una cotización desde el portal aparecerá aquí.</p>{% if actual != "todas" %}<a class="dm-btn" href="?estado=todas">Ver todas</a>{% endif %}</div>
+{% endif %}
+</div>
+{% endblock %}

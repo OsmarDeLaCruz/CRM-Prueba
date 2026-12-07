@@ -1,0 +1,61 @@
+{% extends plantilla_base %}{% load static djangom_opciones %}
+{% comment %}Listado de contactos (djangom.contactos.vistas.listado). Los filtros van por GET y cada select se envía
+al cambiar (data-autosubmit de app.js); sin JS, con «Filtrar». Con htmx en la página del proyecto, el form pide solo
+los resultados: la vista responde _resultados.html a una petición HX-Request.{% endcomment %}
+{% block title %}{{ nombre_listado }}{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'djangom/contactos/contactos.css' %}">{% endblock %}
+{% block encabezado %}{{ nombre_listado }}{% endblock %}
+{% block acciones %}
+<a class="dm-btn" href="{% url 'djangom_contactos:exportar' %}{% if consulta %}?{{ consulta }}{% endif %}" data-descarga="Generando Excel…">Exportar a Excel</a>
+{% if puede_administrar %}<a class="dm-btn" href="{% url 'djangom_contactos:importar' %}">Importar</a>{% endif %}
+{% if puede_editar %}<a class="dm-btn dm-btn-primario" href="{% url 'djangom_contactos:nuevo' %}">Nuevo contacto</a>{% endif %}
+{% endblock %}
+{% block contenido %}
+<form class="dm-filtros" method="get" action="{% url 'djangom_contactos:listado' %}" role="search" aria-label="Filtrar contactos"
+      hx-get="{% url 'djangom_contactos:listado' %}" hx-target="#dm-contactos-resultados" hx-push-url="true">
+  <div class="dm-campo dm-contactos-buscar">
+    <label for="dm-contactos-q">Buscar</label>
+    <input id="dm-contactos-q" type="search" name="q" value="{{ filtros.q }}" placeholder="Nombre, RFC, correo o teléfono" autocomplete="off">
+  </div>
+  <div class="dm-campo">
+    <label for="dm-contactos-rol">Rol</label>
+    <select id="dm-contactos-rol" name="rol" data-autosubmit>
+      <option value="">Clientes y proveedores</option>
+      {% for clave, nombre in roles.items %}<option value="{{ clave }}"{% if filtros.rol == clave %} selected{% endif %}>{{ nombre }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="dm-campo">
+    <label for="dm-contactos-tipo">Tipo</label>
+    <select id="dm-contactos-tipo" name="tipo" data-autosubmit>
+      <option value="">Empresas y personas</option>
+      {% for clave, nombre in tipos %}<option value="{{ clave }}"{% if filtros.tipo == clave %} selected{% endif %}>{{ nombre }}</option>{% endfor %}
+    </select>
+  </div>
+  {% if etiquetas %}
+  <div class="dm-campo">
+    <label for="dm-contactos-etiqueta">Etiqueta</label>
+    <select id="dm-contactos-etiqueta" name="etiqueta" data-autosubmit>
+      <option value="">Todas</option>
+      {% for e in etiquetas %}<option value="{{ e.pk }}"{% if filtros.etiqueta == e.pk %} selected{% endif %}>{{ e.nombre }}</option>{% endfor %}
+    </select>
+  </div>
+  {% endif %}
+  <div class="dm-campo">
+    <label for="dm-contactos-responsable">Responsable</label>
+    <select id="dm-contactos-responsable" name="responsable" data-autosubmit>
+      <option value="">Todos</option>
+      <option value="yo"{% if filtros.responsable == "yo" %} selected{% endif %}>Los míos</option>
+      <option value="sin"{% if filtros.responsable == "sin" %} selected{% endif %}>Sin responsable</option>
+      {% opciones_usuarios responsables filtros.responsable %}
+    </select>
+  </div>
+  <div class="dm-campo">
+    <label for="dm-contactos-estado">Estado</label>
+    <select id="dm-contactos-estado" name="estado" data-autosubmit>
+      {% for clave, nombre in estados.items %}<option value="{{ clave }}"{% if filtros.estado == clave %} selected{% endif %}>{{ nombre }}</option>{% endfor %}
+    </select>
+  </div>
+  <button class="dm-btn" type="submit">Filtrar</button>
+</form>
+<div id="dm-contactos-resultados" class="dm-contactos-resultados">{% include "djangom/contactos/_resultados.html" %}</div>
+{% endblock %}

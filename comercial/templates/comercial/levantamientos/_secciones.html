@@ -1,0 +1,9 @@
+{% for clave, titulo, campos in form.secciones %}
+<section class="dm-tarjeta co-separado" id="seccion-{{ clave }}" aria-labelledby="titulo-{{ clave }}">
+  <h2 id="titulo-{{ clave }}">{{ titulo }}</h2>
+  {% if clave == "interno" %}<p class="co-tenue">No se comparte con el cliente.</p>{% endif %}
+  <div class="co-campos">
+  {% for campo, completo in campos %}{% if completo %}{% include "djangom/ui/_campo.html" with campo=campo ancho="completo" %}{% else %}{% include "djangom/ui/_campo.html" with campo=campo %}{% endif %}{% endfor %}
+  </div>
+</section>
+{% endfor %}

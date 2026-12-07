@@ -1,0 +1,94 @@
+/* djangom.embudo: solo lo que ningún componente de djangom.ui cubre. Estado: en incubación.
+   Colores en tokens --dm-* (los define ui.css o el proyecto). */
+
+.dm-embudo-tenue { color: var(--dm-tenue); }
+.dm-embudo-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dm-embudo-atrasada { color: var(--dm-aviso-tinta); font-weight: 600; }
+.dm-embudo-oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.dm-embudo-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+/* El documento y su «Quitar documento» en la misma línea si caben; el botón baja si el nombre es largo. */
+.dm-embudo-documento { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.dm-embudo-documento > span { min-width: 0; overflow-wrap: anywhere; }
+
+/* Pestañas y filtro de arriba: en una línea en escritorio, apilados en el teléfono. Sin margen propio: lo separa el
+   gap de .dm-contenido, y el margen se le sumaba (30 px bajo las pestañas contra 16 entre lo demás). */
+.dm-embudo-barra { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 16px; }
+.dm-embudo-pestanas { display: flex; gap: 4px; padding: 3px; border: 1px solid var(--dm-linea); border-radius: var(--dm-radio);
+  background: var(--dm-superficie); }
+.dm-embudo-pestanas a { padding: 6px 14px; border-radius: var(--dm-radio-chico); color: var(--dm-tinta); font-size: 14px;
+  font-weight: 600; text-decoration: none; }
+.dm-embudo-pestanas a:hover { background: var(--dm-fondo); }
+.dm-embudo-pestanas a[aria-current="page"] { background: var(--dm-primario); color: var(--dm-primario-tinta); }
+.dm-embudo-barra .dm-filtros { margin: 0; padding: 0; border: 0; background: none; }
+.dm-filtros .dm-embudo-buscar { flex: 2 1 240px; max-width: 360px; }
+/* Crece en su renglón y deja «Filtrar» al final de él; con 100 % el botón quedaba solo en un renglón aparte. */
+.dm-embudo-cierre { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 14px; }
+
+/* Tarjeta del tablero. */
+.dm-tablero-tarjeta p { margin: 4px 0 0; }
+.dm-embudo-t-contacto { color: var(--dm-tenue); font-size: 13.5px; }
+.dm-embudo-t-cifras { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.dm-embudo-t-monto { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.dm-embudo-t-prob { color: var(--dm-tenue); font-size: 13px; font-variant-numeric: tabular-nums; }
+.dm-embudo-t-datos { display: flex; flex-wrap: wrap; gap: 2px 12px; color: var(--dm-tenue); font-size: 13px; }
+.dm-embudo-t-siguiente { padding-top: 6px; border-top: 1px solid var(--dm-linea); font-size: 13px; }
+
+/* Lista. */
+.dm-embudo-tabla .dm-tabla tbody td:first-child { white-space: normal; min-width: 14rem; }
+.dm-embudo-nombre { display: grid; gap: 2px; justify-items: start; }
+.dm-embudo-nombre > a { font-weight: 600; }
+.dm-embudo-tabla { overflow-x: auto; }
+
+/* Detalle. */
+.dm-embudo-rejilla { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 16px; }
+.dm-embudo-titulo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px;
+  margin: 0 0 12px; }
+.dm-tarjeta .dm-embudo-titulo h2 { margin: 0; }
+.dm-embudo-mover { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; }
+.dm-embudo-mover select { min-height: var(--dm-control-chico, 34px); }
+.dm-embudo-linea { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.dm-embudo-linea > li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 10px 0 10px 18px;
+  border-left: 2px solid var(--dm-linea); position: relative; font-size: 14px; }
+/* El punto va a la altura del chip (primer renglón), no al centro: en el teléfono el paso ocupa dos o tres renglones. */
+.dm-embudo-linea > li::before { content: ""; position: absolute; left: -6px; top: 21px; width: 10px; height: 10px;
+  margin-top: -5px; border-radius: 50%; background: var(--dm-linea-fuerte); }
+.dm-embudo-linea > li[aria-current="step"]::before { background: var(--dm-primario); }
+.dm-acciones > form { display: contents; }
+#historial .dm-auditoria-titulo { margin: 0 0 12px; font-size: 16px; }
+
+/* Formulario (página y diálogo). */
+.dm-embudo-form { display: grid; gap: 16px; }
+.dm-embudo-pie { justify-content: flex-start; }
+.dm-form-dialogo { display: grid; gap: 16px; }
+
+/* Sección del contacto. */
+.dm-embudo-lista { display: grid; margin: 0 0 12px; padding: 0; list-style: none; }
+.dm-embudo-lista > li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 10px 0;
+  border-top: 1px solid var(--dm-linea); }
+.dm-embudo-lista > li:first-child { padding-top: 0; border-top: 0; }
+.dm-embudo-lista > li > a { flex: 1 1 12rem; font-weight: 600; }
+
+/* Indicadores. */
+.dm-embudo-cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 12px; }
+.dm-embudo-cifras .dm-tarjeta { margin: 0; }
+.dm-embudo-cifras p { margin: 0; }
+.dm-embudo-cifra-titulo { color: var(--dm-tenue); font-size: 13.5px; font-weight: 600; }
+.dm-embudo-cifra { margin: 2px 0 !important; font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.dm-embudo-cifras .dm-embudo-tenue { font-size: 13px; }
+.dm-embudo-grafica { margin: 12px 0; min-width: 0; }
+.dm-embudo-pasos { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: 14px; }
+.dm-embudo-pasos > li { display: flex; justify-content: space-between; gap: 12px; }
+.dm-embudo-rejilla > .dm-tarjeta { margin: 0; min-width: 0; }
+/* El mes y la etapa son encabezado de fila: en escritorio se leen como dato y en el teléfono titulan la tarjeta, en
+   lugar de un renglón «Mes · ene 2026» igual a los de las cifras. */
+.dm-embudo-tabla tbody th, .dm-embudo-compacta tbody th { font-weight: 400; }
+
+@media screen and (max-width: 640px) {
+  .dm-embudo-barra { align-items: stretch; flex-direction: column; }
+  .dm-embudo-pestanas { justify-content: space-between; }
+  .dm-embudo-pestanas a { flex: 1; text-align: center; }
+  .dm-embudo-tabla .dm-tabla tbody td:first-child { min-width: 0; }
+  .dm-embudo-tabla tbody th, .dm-embudo-compacta tbody th { font-weight: 700; }
+  .dm-filtros .dm-embudo-buscar { max-width: none; }
+  .dm-embudo-pie .dm-btn { flex: 1 1 auto; }
+}

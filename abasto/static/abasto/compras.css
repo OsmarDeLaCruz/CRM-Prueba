@@ -1,0 +1,18 @@
+/* Captura de la orden de compra: documentos.css cambia la rejilla de renglones por ancho de ventana, sin contar la
+   barra lateral del marco; entre 761 y 1280 px el renglón no cabía y «Quitar» se salía de la tarjeta. */
+@media screen and (min-width: 761px) and (max-width: 1280px) {
+  .dm-documento-renglon { grid-template-columns: 32px minmax(0, 1fr) minmax(0, 1.4fr) 5rem 6.5rem 4rem 6rem 4.5rem; }
+}
+.co-oc-entrega { grid-column: 2 / 4; }
+.dm-tabla.co-recepcion th, .dm-tabla.co-recepcion tbody td { white-space: normal; }
+.co-recepcion .dm-ayuda { display: block; }
+.co-recepcion input[type="number"] { width: 7rem; }
+/* En la tarjeta del teléfono la tabla no pinta encabezados: con dos campos por renglón, cada uno necesita su rótulo. */
+@media screen and (max-width: 640px) {
+  label.co-rotulo-tel { position: static; flex: 1 1 100%; width: auto; height: auto; clip-path: none; white-space: normal;
+    color: var(--dm-tenue); font-weight: 400; text-align: left; }
+  .co-recepcion input[type="number"] { flex: 1 1 100%; width: 100%; min-height: 44px; font-size: 16px; }
+}
+@media screen and (max-width: 760px) { .co-oc-entrega { grid-column: 1 / -1; } }
+@media (min-width: 641px) { .dm-tabla td[data-etiqueta="Fecha"] { white-space: nowrap; } }
+.dm-tabla td[data-etiqueta="Marcar"] input[type="checkbox"] { width: 20px; height: 20px; }

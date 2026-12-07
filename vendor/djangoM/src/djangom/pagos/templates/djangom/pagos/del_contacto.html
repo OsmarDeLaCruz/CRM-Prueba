@@ -1,0 +1,21 @@
+{% load djangom_formato %}{% comment %}Sección «Cuenta» en el detalle de un contacto (djangom.contactos.secciones; la registra pagos
+en ready()). Contexto de apps._seccion_del_contacto: saldo por dirección y moneda, anticipos y últimos pagos.{% endcomment %}
+{% for c in cuentas %}
+<p>{{ c.titulo }} ({{ c.moneda }}): <strong>{{ c.saldo.por_cobrar|dinero:c.moneda }}</strong>{% if c.saldo.vencido %} · vencido {{ c.saldo.vencido|dinero:c.moneda }}{% endif %}{% if c.saldo.a_favor %} · a favor {{ c.saldo.a_favor|dinero:c.moneda }}{% endif %}
+  · <a href="{% url 'djangom_pagos:cuenta' contacto.pk %}?direccion={{ c.direccion }}&amp;moneda={{ c.moneda }}">Estado de cuenta</a>
+  {% if puede_devolver and c.saldo.a_favor %} · <a href="{% url 'djangom_pagos:devolver' contacto.pk %}?direccion={{ c.direccion }}&amp;moneda={{ c.moneda }}">Devolver</a>{% endif %}</p>
+{% endfor %}
+{% if puede_cobrar or puede_pagar %}<p>{% if puede_cobrar %}<a class="dm-btn dm-btn-chico dm-btn-primario" href="{% url 'djangom_pagos:cobrar' %}?cliente={{ contacto.pk }}">Registrar cobro</a>{% endif %}
+  {% if puede_pagar %}<a class="dm-btn dm-btn-chico" href="{% url 'djangom_pagos:proveedor_nuevo' %}?proveedor={{ contacto.pk }}">Registrar pago</a>{% endif %}</p>{% endif %}
+{% if ultimos %}
+<table class="dm-tabla">
+  <thead><tr><th scope="col">Recibo</th><th scope="col">Fecha</th><th scope="col">Tipo</th><th scope="col" class="dm-cifra">Monto</th></tr></thead>
+  <tbody>
+  {% for p in ultimos %}
+    <tr><td data-etiqueta="Recibo"><a href="{% url 'djangom_pagos:recibo' p.grupo %}">{{ p.folio }}</a></td><td data-etiqueta="Fecha">{{ p.fecha|fecha_corta }}</td>
+      <td data-etiqueta="Tipo"><span class="dm-chip" data-tono="{{ p.tono }}">{{ p.get_tipo_display }}</span></td>
+      <td data-etiqueta="Monto" class="dm-cifra">{{ p.monto|dinero:p.moneda }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}

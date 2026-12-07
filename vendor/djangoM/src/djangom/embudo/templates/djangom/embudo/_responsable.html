@@ -1,0 +1,10 @@
+{% load djangom_opciones %}{% comment %}Select de responsable de un form GET (data-autosubmit lo envía al cambiar). Contexto: responsable (el
+elegido: "", "yo", "sin" o una pk) y responsables (usuarios con alguna oportunidad visible).{% endcomment %}<div class="dm-campo">
+  <label for="dm-embudo-responsable">Responsable</label>
+  <select id="dm-embudo-responsable" name="responsable" data-autosubmit>
+    <option value="">Todos</option>
+    <option value="yo"{% if responsable == "yo" %} selected{% endif %}>Las mías</option>
+    <option value="sin"{% if responsable == "sin" %} selected{% endif %}>Sin responsable</option>
+    {% opciones_usuarios responsables responsable %}
+  </select>
+</div>

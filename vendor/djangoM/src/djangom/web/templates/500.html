@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+{% comment %}Django la pinta sin request ni contexto, y puede venir de que algo grande falló (la base, el manifest de
+estáticos). Por eso no hereda, no usa {% static %} ni {% url %} y trae su CSS en línea: debe pintarse pase lo que pase.
+400.html la extiende y cambia solo los textos (bloques titulo, encabezado, lead y texto). El proyecto que quiera su
+marca aquí pone su propia 500.html, con el logo por ruta fija.{% endcomment %}
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block titulo %}Algo falló{% endblock %}</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; background: #f2f3f5;
+         color: #1d2330; font: 15px/1.5 system-ui, "Segoe UI", sans-serif; }
+  .dm-caja { width: min(420px, 100%); background: #fff; border-radius: 16px; box-shadow: 0 12px 40px rgba(0, 0, 0, .12); }
+  h1 { margin: 0; padding: 22px 28px 0; font-size: 19px; line-height: 1.25; }
+  .dm-caja-cuerpo { padding: 14px 28px 28px; }
+  .dm-caja-lead { font-weight: 600; margin: 4px 0 8px; }
+  p { margin: 0 0 12px; }
+  a { display: flex; align-items: center; justify-content: center; min-height: 44px; margin-top: 20px; border-radius: 999px;
+      background: #1f4fa3; color: #fff; font-weight: 600; text-decoration: none; }
+  a:focus-visible { outline: 2px solid #1f4fa3; outline-offset: 2px; }
+  @media (max-width: 640px) { h1 { padding: 18px 20px 0; } .dm-caja-cuerpo { padding: 12px 20px 24px; } }
+</style>
+</head>
+<body>
+<main class="dm-caja">
+  <h1>{% block encabezado %}Algo falló{% endblock %}</h1>
+  <div class="dm-caja-cuerpo">
+    <p class="dm-caja-lead">{% block lead %}Algo falló de nuestro lado.{% endblock %}</p>
+    <p>{% block texto %}Ya quedó registrado. Vuelve a intentarlo en un momento; si estabas guardando algo, revisa si se guardó antes de repetirlo.{% endblock %}</p>
+    <a href="/">Ir al inicio</a>
+  </div>
+</main>
+</body>
+</html>

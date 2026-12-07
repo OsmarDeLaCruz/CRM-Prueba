@@ -1,0 +1,61 @@
+{% extends plantilla_base %}{% load static djangom_iconos djangom_opciones %}
+{% comment %}Listado de ventas (vistas.listado). Filtros por GET: búsqueda (folio o cliente), estado, vendedor y un periodo
+opcional de djangom.periodo sobre la fecha de la venta (nunca una ventana móvil) y los filtros que registran otros módulos
+(«Mostrar», djangom.ventas.secciones). Cada select se envía al cambiar
+(data-autosubmit); sin JS, con «Filtrar». Con htmx en la página del proyecto, el form pide solo _resultados.html.{% endcomment %}
+{% block title %}Ventas{% endblock %}
+{% block cabeza %}{{ block.super }}
+<link rel="stylesheet" href="{% static 'djangom/documentos/documentos.css' %}">
+<link rel="stylesheet" href="{% static 'djangom/ventas/ventas.css' %}">
+{% if periodo %}<link rel="stylesheet" href="{% static 'djangom/periodo/periodo.css' %}">
+<script src="{% static 'djangom/periodo/periodo.js' %}" defer></script>{% endif %}
+{% endblock %}
+{% block encabezado %}Ventas{% endblock %}
+{% block acciones %}
+<a class="dm-btn" href="{% url 'djangom_ventas:exportar' %}{% if consulta %}?{{ consulta }}{% endif %}" data-descarga="Generando Excel…">Exportar a Excel</a>
+{% if puede_editar %}<a class="dm-btn dm-btn-primario" href="{% url 'djangom_ventas:nueva' %}{% if cliente_filtrado %}?cliente={{ cliente_filtrado.pk }}{% endif %}">Nueva cotización</a>{% endif %}
+{% endblock %}
+{% block contenido %}
+<form class="dm-filtros" method="get" action="{% url 'djangom_ventas:listado' %}" role="search" aria-label="Filtrar ventas"
+      hx-get="{% url 'djangom_ventas:listado' %}" hx-target="#dm-ventas-resultados" hx-push-url="true">
+  <div class="dm-campo dm-documento-buscar">
+    <label for="dm-ventas-q">Buscar</label>
+    <input id="dm-ventas-q" type="search" name="q" value="{{ filtros.q }}" placeholder="Folio, cliente o RFC" autocomplete="off">
+  </div>
+  <div class="dm-campo">
+    <label for="dm-ventas-estado">Estado</label>
+    <select id="dm-ventas-estado" name="estado" data-autosubmit>
+      <option value="">Todas</option>
+      {% for clave, nombre in estados.items %}<option value="{{ clave }}"{% if filtros.estado == clave %} selected{% endif %}>{{ nombre }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="dm-campo">
+    <label for="dm-ventas-vendedor">Vendedor</label>
+    <select id="dm-ventas-vendedor" name="vendedor" data-autosubmit>
+      <option value="">Todos</option>
+      <option value="yo"{% if filtros.vendedor == "yo" %} selected{% endif %}>Las mías</option>
+      {% opciones_usuarios vendedores filtros.vendedor %}
+    </select>
+  </div>
+  {% if filtros_extra %}
+  <div class="dm-campo">
+    <label for="dm-ventas-extra">Mostrar</label>
+    <select id="dm-ventas-extra" name="extra" data-autosubmit>
+      <option value="">Todo</option>
+      {% for x in filtros_extra %}<option value="{{ x.clave }}"{% if filtros.extra == x.clave %} selected{% endif %}>{{ x.texto }}</option>{% endfor %}
+    </select>
+  </div>
+  {% endif %}
+  {% if cliente_filtrado %}<input type="hidden" name="cliente" value="{{ cliente_filtrado.pk }}">{% endif %}
+  {% if periodo %}
+  {% include "djangom/periodo/filtro.html" with etiqueta_periodo="Fecha" %}
+  <a class="dm-btn dm-btn-chico" href="?{{ sin_periodo }}">Quitar periodo</a>
+  {% else %}
+  <a class="dm-btn" href="?{{ con_periodo }}">{% icon "calendar-grid" tamano=16 %} Elegir periodo</a>
+  {% endif %}
+  <button class="dm-btn" type="submit">Filtrar</button>
+</form>
+{% if cliente_filtrado %}{% url 'djangom_contactos:detalle' cliente_filtrado.pk as url_cliente %}<p class="dm-aviso" data-tono="neutro">Solo las de {% if url_cliente %}<a href="{{ url_cliente }}">{{ cliente_filtrado.nombre }}</a>{% else %}{{ cliente_filtrado.nombre }}{% endif %}. <a href="?{{ sin_cliente }}">Ver las de todos</a></p>{% endif %}
+{% if aviso_periodo %}<p class="dm-aviso" data-tono="aviso" role="status">{{ aviso_periodo }}</p>{% endif %}
+<div id="dm-ventas-resultados" class="dm-documento-resultados">{% include "djangom/ventas/_resultados.html" %}</div>
+{% endblock %}

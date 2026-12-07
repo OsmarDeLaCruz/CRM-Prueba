@@ -1,0 +1,13 @@
+{% comment %}Barra de etapas (djangom.ui.registro.Etapa, estados hecho|actual|alerta|pendiente|perdida). La etapa en curso
+(actual, alerta o perdida) lleva aria-current="step"; el estado de cada una se lee en texto oculto. Bajo 640 px solo la
+en curso dice su nombre y las demás quedan como puntos. Con más de 5 etapas (dm-etapas-compactas) las hechas y pendientes
+quedan como palomita o número y solo la en curso dice su nombre; cada paso lleva el nombre completo en title.
+Uso: {% load djangom_registro %}{% etapas lista etiqueta="Etapas del trámite" %}
+  o  {% include "djangom/ui/_etapas.html" with etapas=lista etiqueta="Etapas del trámite" %}{% endcomment %}
+{% with compactas=etapas|length|default:0 %}<ol class="dm-etapas{% if compactas > 5 %} dm-etapas-compactas{% endif %}" aria-label="{{ etiqueta|default:'Etapas' }}">
+  {% for e in etapas %}<li data-estado="{{ e.estado }}"{% if e.en_curso %} aria-current="step"{% endif %} title="{{ e.nombre }}">
+    {% if e.estado == "hecho" %}<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>{% elif e.estado == "alerta" %}<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 4.8v3.6l2.2 1.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>{% elif e.estado == "perdida" %}<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7m0-7l-7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>{% endif %}
+    {% if compactas > 5 and e.estado == "pendiente" %}<span class="dm-etapa-num" aria-hidden="true">{{ forloop.counter }}</span>{% endif %}<span class="dm-etapa-nombre">{{ e.nombre }}</span>
+    <span class="dm-reg-sr">{% if e.estado == "hecho" %}(completada){% elif e.estado == "actual" %}(actual){% elif e.estado == "alerta" %}(actual, requiere atención){% elif e.estado == "perdida" %}(perdida){% else %}(pendiente){% endif %}</span>
+  </li>{% endfor %}
+</ol>{% endwith %}

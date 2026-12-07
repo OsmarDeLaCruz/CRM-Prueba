@@ -1,0 +1,4 @@
+{% comment %}Enlaces entre las pantallas del inventario, para el bloque `acciones`. `aqui` marca la pantalla actual.{% endcomment %}
+{% if aqui != "existencias" %}<a class="dm-btn" href="{% url 'djangom_inventario:existencias' %}">Existencias</a>{% endif %}
+{% if aqui != "conteos" %}<a class="dm-btn" href="{% url 'djangom_inventario:conteos' %}">Conteos</a>{% endif %}
+{% if aqui != "almacenes" %}<a class="dm-btn" href="{% url 'djangom_inventario:almacenes' %}">Almacenes</a>{% endif %}

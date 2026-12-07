@@ -1,0 +1,10 @@
+{% extends "registration/login.html" %}{% load static %}
+{% comment %}El login de djangoM con la marca de COEBSA. Es previo a elegir empresa y la caja no hace consultas, así que el color va
+fijo: el primario de COEBSA, AA con blanco. Este bloque carga después del <style> de la caja y por eso lo pisa.{% endcomment %}
+{% block cabeza %}{{ block.super }}<link rel="icon" href="{% static 'nucleo/favicon.svg' %}" type="image/svg+xml">
+<style>
+  .dm-btn-primario { background: #004156; }
+  .dm-btn:focus-visible, .dm-campo input:focus-visible { outline-color: #004156; }
+  .co-login-logo { flex: none; width: 72px; height: 72px; }
+</style>{% endblock %}
+{% block marca %}<img class="co-login-logo" src="{% static 'nucleo/marca/coebsa-logo.png' %}" alt="COEBSA" width="72" height="72">{% endblock %}

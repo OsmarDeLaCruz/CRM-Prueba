@@ -1,0 +1,5 @@
+{% load djangom_formato %}{% comment %}Tarjeta del tablero: `objeto` es el Ticket.{% endcomment %}
+<a class="dm-tablero-enlace" href="{% url 'djangom_servicio:detalle' objeto.pk %}">{{ objeto.folio }}</a>
+<p>{{ objeto.asunto }}</p>
+<p>{{ objeto.contacto.nombre }}</p>
+<p><span class="dm-chip" data-tono="neutro">{{ objeto.get_prioridad_display }}</span>{% if objeto.reloj.vencido %} <span class="dm-chip" data-tono="error">Vencido</span>{% endif %}</p>

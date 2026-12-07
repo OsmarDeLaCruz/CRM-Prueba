@@ -1,0 +1,32 @@
+{% extends plantilla_base %}{% load static djangom_formato djangom_iconos %}
+{% comment %}Facturas de proveedor (vistas_facturas.facturas): de la empresa activa, con su vencimiento y estado de pago.{% endcomment %}
+{% block title %}Facturas de proveedor · COEBSA{% endblock %}
+{% block cabeza %}{{ block.super }}{% if periodo %}<link rel="stylesheet" href="{% static 'djangom/periodo/periodo.css' %}"><script src="{% static 'djangom/periodo/periodo.js' %}" defer></script>{% endif %}{% endblock %}
+{% block encabezado %}Facturas de proveedor{% endblock %}
+{% block acciones %}<a class="dm-btn dm-btn-fantasma" href="{% url 'compras:historial_proveedor' %}">{% icon "list" tamano=16 %} Historial por proveedor</a>{% if puede_capturar %}<a class="dm-btn dm-btn-primario" href="{% url 'compras:factura_nueva' %}">{% icon "plus" tamano=16 %} Nueva factura</a>{% endif %}{% endblock %}
+{% block contenido %}
+{% include "abasto/compras/_migas.html" with actual="Facturas de proveedor" %}
+<p class="co-tenue co-subtitulo">Lo que facturaron los proveedores: vence según los días de crédito y se paga desde su ficha.</p>
+<form class="dm-filtros" method="get" role="search" aria-label="Filtrar facturas">
+  <div class="dm-campo"><label for="fp-q">Buscar</label><input type="search" id="fp-q" name="q" value="{{ q }}" placeholder="Serie, folio, UUID o proveedor" maxlength="80"></div>
+  <div class="dm-campo"><label for="fp-proveedor">Proveedor</label><select id="fp-proveedor" name="proveedor"><option value="">Todos</option>{% for p in filtro.fields.proveedor.queryset %}<option value="{{ p.pk }}"{% if request.GET.proveedor == p.pk|stringformat:"d" %} selected{% endif %}>{{ p.nombre }}</option>{% endfor %}</select></div>
+  <div class="dm-campo"><label for="fp-estado">Estado</label><select id="fp-estado" name="estado">{% for v, t in filtro.fields.estado.choices %}<option value="{{ v }}"{% if estado == v %} selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+  <div class="dm-acciones"><button class="dm-btn" type="submit">Filtrar</button>{% if hay_filtros %}<a class="dm-btn" href="?">Quitar filtros</a>{% endif %}</div>
+</form>
+{% if aviso_periodo %}<p class="dm-aviso">{{ aviso_periodo }}</p>{% endif %}
+{% if pagina.object_list %}
+<table class="dm-tabla" data-compacta>
+  <caption>{{ pagina.paginator.count }} factura{{ pagina.paginator.count|pluralize }}</caption>
+  <thead><tr><th scope="col">Factura</th><th scope="col">Proveedor</th><th scope="col">Fecha</th><th scope="col">Vence</th><th scope="col" class="dm-cifra">Total</th><th scope="col">Estado</th></tr></thead>
+  <tbody>{% for f in pagina.object_list %}<tr>
+    <td data-etiqueta="Factura" data-movil="meta"><a href="{% url 'compras:factura' f.pk %}">{{ f.numero }}</a>{% if f.coebsa %}<br><span class="co-tenue">{{ f.coebsa.razon_social.nombre_corto }}</span>{% endif %}</td>
+    <td data-etiqueta="Proveedor" data-movil="titulo">{{ f.proveedor.nombre }}</td>
+    <td data-etiqueta="Fecha">{{ f.fecha|fecha_corta }}</td>
+    <td data-etiqueta="Vence">{{ f.vencimiento|fecha_corta }}{% if f.vencida %} <span class="dm-estado" data-tono="error">Vencida</span>{% endif %}</td>
+    <td data-etiqueta="Total" class="dm-cifra" data-movil="cifra">{{ f.total|dinero:f.moneda }}</td>
+    <td data-etiqueta="Estado"><span class="dm-estado" data-tono="{{ f.tono }}">{{ f.get_estado_display }}</span></td>
+  </tr>{% endfor %}</tbody>
+</table>
+{% include "djangom/ui/_paginacion.html" with pagina=pagina consulta=consulta %}
+{% else %}<p class="dm-vacio">{% if hay_filtros %}Sin facturas con estos filtros.{% else %}Todavía no hay facturas de proveedor.{% endif %}</p>{% endif %}
+{% endblock %}

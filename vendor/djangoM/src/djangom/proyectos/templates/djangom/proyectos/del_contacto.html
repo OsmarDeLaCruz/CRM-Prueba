@@ -1,0 +1,13 @@
+{% comment %}Sección «Proyectos» del detalle de un contacto (djangom.contactos.secciones; contexto de vistas.contexto_del_contacto).{% endcomment %}
+{% if filas %}
+<table class="dm-tabla" data-compacta>
+  <thead><tr><th scope="col">Proyecto</th><th scope="col">Estado</th><th scope="col">Consumo</th><th scope="col" class="dm-cifra">Saldo</th></tr></thead>
+  <tbody>{% for f in filas %}<tr>
+    <td data-movil="titulo"><a href="{{ f.p.get_absolute_url }}">{{ f.p.nombre }}</a></td>
+    <td data-movil="meta">{{ f.p.get_estado_display }}</td>
+    <td data-movil="estado"><span class="dm-chip" data-tono="{{ f.saldo.tono }}">{{ f.saldo.estado }}</span></td>
+    <td class="dm-cifra" data-movil="cifra">{{ f.saldo.saldo }} h</td>
+  </tr>{% endfor %}</tbody>
+</table>
+{% else %}<p>Sin proyectos.</p>{% endif %}
+{% if puede_editar_proyectos %}<p><a class="dm-btn dm-btn-chico" href="{% url 'djangom_proyectos:nuevo' %}?contacto={{ contacto.pk }}">Nuevo proyecto</a></p>{% endif %}

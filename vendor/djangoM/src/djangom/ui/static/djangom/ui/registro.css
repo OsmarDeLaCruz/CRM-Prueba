@@ -1,0 +1,155 @@
+/* Ficha de registro (djangom.ui.registro): layout dm-ficha, cabecera con claves, etapas, línea de tiempo y relacionados.
+   Usa los tokens de ui.css; los nuevos llevan su valor de respaldo para no depender del orden en que se cargan.
+   .dm-estado y .dm-cuenta son de ui.css. */
+
+.dm-ficha { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: var(--dm-esp-6, 24px) var(--dm-esp-5, 20px);
+  align-items: start; }
+.dm-ficha-principal, .dm-ficha-lado { display: grid; gap: var(--dm-esp-4, 16px); min-width: 0; }
+@media (max-width: 1024px) { .dm-ficha { grid-template-columns: minmax(0, 1fr); } }
+
+.dm-reg-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Superficie común de las tarjetas de la ficha */
+:is(.dm-cabecera-registro, .dm-linea-tiempo, .dm-relacionados) { min-width: 0; margin: 0; border-radius: var(--dm-radio);
+  background: var(--dm-superficie); box-shadow: var(--dm-sombra-1, 0 1px 2px rgb(16 24 40 / .05), 0 0 0 1px rgb(16 24 40 / .07)); }
+
+/* Cabecera */
+.dm-cabecera-registro { container-type: inline-size; padding: 20px 22px 0; overflow: hidden; }
+.dm-cabreg-arriba { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 14px; padding-bottom: 18px; }
+.dm-cabreg-icono { display: grid; flex: none; width: 44px; height: 44px; place-items: center; border-radius: var(--dm-radio);
+  background: var(--dm-info-fondo, var(--dm-activo-fondo)); color: var(--dm-primario); font-weight: 650; }
+.dm-cabreg-icono svg { width: 22px; height: 22px; }
+/* Sin min-width: 0 el texto no se encoge por debajo de su palabra más larga: si el folio no cabe junto a las acciones,
+   las acciones bajan a su renglón (flex-wrap) en vez de partir «IFB-SC-2026-» / «0002». */
+.dm-cabreg-texto { flex: 1 1 160px; }
+.dm-cabreg-titulo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0; color: var(--dm-tinta);
+  font-size: var(--dm-texto-lg, 20px); font-weight: 650; letter-spacing: -.022em; line-height: 1.25; }
+/* Cada palabra entera: un guion no es punto de corte dentro de un folio. */
+.dm-cabreg-palabra { white-space: nowrap; }
+.dm-cabreg-titulo .dm-estado { letter-spacing: 0; }
+.dm-cabreg-sub { margin: 3px 0 0; color: var(--dm-tenue); font-size: 13.5px; overflow-wrap: anywhere; }
+.dm-cabreg-sub a { color: var(--dm-tinta); font-weight: 500; }
+.dm-cabreg-acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+
+/* Claves: 1 px de hueco sobre fondo de línea pinta los divisores en cualquier número de columnas */
+.dm-claves { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; margin: 0 -22px;
+  border-top: 1px solid var(--dm-linea); background: var(--dm-linea); }
+.dm-claves > div { min-width: 0; padding: 12px 22px 14px; background: var(--dm-superficie); }
+.dm-claves > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.dm-claves dt { color: var(--dm-tenue); font-size: var(--dm-texto-xs, 12px); font-weight: 550; }
+.dm-claves dd { margin: 3px 0 0; color: var(--dm-tinta); font-size: 15px; font-weight: 600; letter-spacing: -.01em;
+  font-variant-numeric: tabular-nums; overflow-wrap: break-word; }
+.dm-claves small { display: block; margin-top: 1px; color: var(--dm-tenue); font-size: var(--dm-texto-xs, 12px);
+  font-weight: 550; letter-spacing: 0; }
+.dm-claves small[data-tono="bien"] { color: var(--dm-bien-tinta); }
+.dm-claves small[data-tono="aviso"] { color: var(--dm-aviso-tinta); }
+.dm-claves small[data-tono="error"] { color: var(--dm-error-tinta); }
+.dm-claves small[data-tono="info"] { color: var(--dm-info-tinta, var(--dm-activo-tinta)); }
+@container (min-width: 600px) {
+  /* Una fila de columnas iguales; si la suma de lo que no se parte (una cifra, un correo) no cabe, la fila se reparte en
+     varias en vez de recortar las últimas claves. basis 0 + min-content da el mismo reparto que 1fr con piso. */
+  .dm-claves { display: flex; flex-wrap: wrap; }
+  .dm-claves > div, .dm-claves > div:last-child:nth-child(odd) { flex: 1 1 0; min-width: min-content; max-width: 100%; }
+}
+@container (max-width: 520px) {
+  .dm-cabreg-acciones { width: 100%; margin-left: 0; }
+}
+/* Último recurso, en una tarjeta más angosta que un folio de ~20 caracteres: partir antes que desbordar. */
+@container (max-width: 260px) {
+  .dm-cabreg-texto { min-width: 0; }
+  .dm-cabreg-palabra { white-space: normal; overflow-wrap: anywhere; }
+}
+.dm-cabecera-registro > .dm-etapas { margin: 0 -22px; padding: 16px 22px; border-top: 1px solid var(--dm-linea); }
+
+/* Etapas: flechas encadenadas (Salesforce Path); en el teléfono, puntos */
+.dm-etapas { display: flex; margin: 0; padding: 0; list-style: none; }
+.dm-etapas li { position: relative; display: flex; flex: 1 1 0; min-width: 0; align-items: center; justify-content: center;
+  gap: 6px; height: 34px; margin-left: -6px; padding: 0 16px 0 20px;
+  background: var(--dm-seleccion, rgb(15 23 42 / .06)); color: var(--dm-tenue); font-size: 12.5px; font-weight: 600;
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%, 12px 50%); }
+.dm-etapas li:first-child { margin-left: 0; padding-left: 12px; border-radius: 8px 0 0 8px;
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%); }
+.dm-etapas li:last-child { padding-right: 12px; border-radius: 0 8px 8px 0;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 12px 50%); }
+.dm-etapas li:only-child { clip-path: none; border-radius: 8px; }
+.dm-etapas + .dm-etapas { margin-top: 12px; }
+.dm-etapas svg { flex: none; width: 14px; height: 14px; }
+.dm-etapa-nombre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dm-etapas [data-estado="hecho"] { background: var(--dm-info-fondo, var(--dm-activo-fondo)); color: var(--dm-primario); }
+.dm-etapas [data-estado="actual"] { background: var(--dm-primario); color: var(--dm-primario-tinta); }
+.dm-etapas [data-estado="alerta"] { background: var(--dm-aviso-fondo); color: var(--dm-aviso-tinta); }
+.dm-etapas [data-estado="perdida"] { background: var(--dm-error-fondo); color: var(--dm-error-tinta); }
+/* Más de 5 etapas: en ~735 px los nombres se cortaban («Pri…»). Las hechas quedan en su palomita y las pendientes en su
+   número; la en curso toma el resto con el nombre completo. El nombre de todas sigue en title y en el texto oculto. */
+.dm-etapa-num { font-variant-numeric: tabular-nums; }
+.dm-etapas-compactas li:not([aria-current]) { flex: none; width: 44px; padding-left: 18px; padding-right: 14px; }
+.dm-etapas-compactas li:first-child:not([aria-current]) { width: 36px; padding-left: 10px; }
+.dm-etapas-compactas li:not([aria-current]) .dm-etapa-nombre { position: absolute; width: 1px; height: 1px;
+  overflow: hidden; clip-path: inset(50%); }
+.dm-etapas-compactas li[aria-current] { flex: 1 0 auto; }
+@media (forced-colors: active) {
+  .dm-etapas li { clip-path: none; border: 1px solid CanvasText; border-radius: 0; margin-left: 0; }
+  .dm-etapas [aria-current] { outline: 2px solid Highlight; outline-offset: -3px; }
+}
+@media (max-width: 640px) {
+  .dm-etapas { align-items: center; gap: 6px; }
+  /* Las compactas también: su ancho de 44 px pesaba más y con siete etapas a 320 px los puntos eran óvalos que se salían
+     de la cabecera (catálogo, 2026-11-17). */
+  .dm-etapas li, .dm-etapas li:first-child, .dm-etapas li:last-child,
+  .dm-etapas-compactas li:not([aria-current]), .dm-etapas-compactas li:first-child:not([aria-current]) { flex: none;
+    width: 10px; height: 10px; margin: 0; padding: 0; border-radius: 50%; clip-path: none; }
+  .dm-etapas li:not([aria-current]) :is(svg, .dm-etapa-num) { display: none; }
+  .dm-etapas li:not([aria-current]) .dm-etapa-nombre { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
+  .dm-etapas li[aria-current] { flex: 0 1 auto; width: auto; height: 28px; padding: 0 12px; border-radius: 999px; }
+  .dm-etapas [data-estado="hecho"] { background: var(--dm-primario); }
+  .dm-etapas [data-estado="pendiente"] { background: var(--dm-linea-fuerte); }
+}
+
+/* Línea de tiempo */
+.dm-linea-tiempo { padding: 6px 22px 18px; }
+.dm-lt-titulo { margin: 12px 0 0; color: var(--dm-tinta); font-size: 15px; font-weight: 650; letter-spacing: -.01em; }
+.dm-lt-dia { margin: 14px 0 6px; color: var(--dm-apagado); font-size: var(--dm-texto-xs, 12px); font-weight: 600;
+  letter-spacing: .02em; text-transform: uppercase; }
+.dm-lt-eventos { margin: 0; padding: 0; list-style: none; }
+.dm-lt-evento { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: start; gap: 10px;
+  padding: 8px 0; }
+.dm-lt-icono { display: grid; width: 28px; height: 28px; place-items: center; border-radius: 8px;
+  background: var(--dm-seleccion, rgb(15 23 42 / .06)); color: var(--dm-tenue); font-size: 11px; font-weight: 650; }
+.dm-lt-icono svg { width: 15px; height: 15px; }
+.dm-lt-icono[data-tono="bien"] { background: var(--dm-bien-fondo); color: var(--dm-bien-tinta); }
+.dm-lt-icono[data-tono="aviso"] { background: var(--dm-aviso-fondo); color: var(--dm-aviso-tinta); }
+.dm-lt-icono[data-tono="error"] { background: var(--dm-error-fondo); color: var(--dm-error-tinta); }
+.dm-lt-icono[data-tono="info"] { background: var(--dm-info-fondo, var(--dm-activo-fondo)); color: var(--dm-info-tinta, var(--dm-activo-tinta)); }
+.dm-lt-cuerpo { min-width: 0; padding-top: 4px; }
+.dm-lt-cuerpo p { margin: 0; overflow-wrap: anywhere; }
+.dm-lt-titulo-evento { color: var(--dm-tinta); font-weight: 550; }
+.dm-lt-titulo-evento a { color: inherit; }
+.dm-lt-detalle { margin-top: 1px; color: var(--dm-tenue); font-size: 13px; }
+.dm-lt-evento time { padding-top: 5px; color: var(--dm-apagado); font-size: 12.5px; font-variant-numeric: tabular-nums;
+  white-space: nowrap; }
+.dm-lt-vacio { margin: 12px 0 0; padding: 20px 0; color: var(--dm-tenue); text-align: center; }
+
+/* Relacionados */
+.dm-relacionados { overflow: hidden; }
+.dm-rel-titulo { display: flex; align-items: center; gap: 8px; margin: 0; padding: 14px 18px 8px; color: var(--dm-tinta);
+  font-size: 13.5px; font-weight: 650; }
+.dm-rel-titulo .dm-cuenta { margin-left: auto; }
+.dm-rel-icono { display: inline-grid; color: var(--dm-tenue); }
+.dm-rel-icono svg { width: 16px; height: 16px; }
+.dm-rel-filas { margin: 0; padding: 0; list-style: none; }
+.dm-rel-filas li { display: grid; gap: 3px; padding: 9px 18px; border-top: 1px solid var(--dm-linea); font-size: 13.5px; }
+.dm-rel-linea { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.dm-rel-linea .dm-estado { margin-left: auto; }
+.dm-rel-folio { color: var(--dm-primario); font-size: 12.5px; font-weight: 550; font-variant-numeric: tabular-nums; }
+a.dm-rel-folio { text-decoration: none; }
+.dm-rel-detalle { margin: 0; color: var(--dm-tenue); font-size: 12.5px; overflow-wrap: anywhere; }
+.dm-rel-vacio { margin: 0; padding: 9px 18px 14px; color: var(--dm-tenue); font-size: 13px; }
+.dm-rel-pie { display: block; padding: 9px 18px 12px; border-top: 1px solid var(--dm-linea); color: var(--dm-tenue);
+  font-size: 13px; text-decoration: none; }
+@media (hover: hover) {
+  a.dm-rel-folio:hover { text-decoration: underline; }
+  .dm-rel-pie:hover { background: var(--dm-hover, rgb(15 23 42 / .04)); color: var(--dm-tinta); }
+}
+:is(.dm-rel-folio, .dm-rel-pie, .dm-lt-titulo-evento a):focus-visible { outline: 2px solid var(--dm-primario);
+  outline-offset: -2px; border-radius: var(--dm-radio-chico); }
+@media (pointer: coarse) { .dm-rel-pie { padding-block: 13px; } }

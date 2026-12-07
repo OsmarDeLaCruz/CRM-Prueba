@@ -1,0 +1,8 @@
+{% extends plantilla_base %}
+{% block title %}{{ recurso.nombre }}{% endblock %}
+{% block encabezado %}{{ recurso.nombre }}{% endblock %}
+{% block contenido %}
+<dl class="dm-dl">{% for celda in celdas %}<dt>{{ celda.etiqueta }}</dt><dd>{{ celda.valor|linebreaksbr }}</dd>{% endfor %}</dl>
+{% if adjuntos %}{% include "djangom/portal/_archivos.html" %}{% endif %}
+<p><a href="{% url 'djangom_portal:recurso' recurso.clave %}">Volver a {{ recurso.nombre }}</a></p>
+{% endblock %}

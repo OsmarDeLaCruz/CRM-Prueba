@@ -1,0 +1,58 @@
+{% extends plantilla_base %}{% load static %}
+{% comment %}Consentimiento OAuth de djangom.mcp (vistas_oauth.Autorizar): quién pide, a dónde regresa y qué módulos
+podrá ver y mover. Lo marcado es el alcance de la concesión.{% endcomment %}
+{% block title %}Conectar un agente de IA{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'djangom/mcp/mcp.css' %}">{% endblock %}
+{% block encabezado %}Conectar un agente de IA{% endblock %}
+{% block contenido %}
+{% if error %}
+<div class="dm-tarjeta dm-mcp-error">
+  <h2>{{ error.error }}</h2>
+  <p>{{ error.description }}</p>
+</div>
+{% else %}
+<form autocomplete="off" method="post" class="dm-mcp-consentimiento">
+  {% csrf_token %}
+  {% for field in form %}{% if field.is_hidden %}{{ field }}{% endif %}{% endfor %}
+  <div class="dm-tarjeta">
+    <h2><span class="dm-mcp-cliente">{{ cliente }}</span> quiere usar este CRM como tú</h2>
+    <dl class="dm-mcp-datos">
+      <dt>Aplicación</dt><dd>{{ application.name|default:application.client_id }}{% if sin_verificar %} <span class="dm-chip" data-tono="aviso">sin verificar</span> <span class="dm-mcp-mono">{{ regreso }}</span>{% endif %}</dd>
+      <dt>Regresa a</dt><dd class="dm-mcp-mono">{{ regreso }}</dd>
+      <dt>Usuario</dt><dd>{{ request.user.get_username }}</dd>
+    </dl>
+    <p class="dm-aviso" data-tono="aviso">Autoriza solo si tú iniciaste esta conexión y reconoces <strong>{{ regreso }}</strong>. El agente actúa con tus permisos y nunca con más; lo que no marques aquí no lo podrá hacer.</p>
+  </div>
+  {% if modulos %}
+  <div class="dm-tarjeta">
+    <h2>Qué podrá hacer</h2>
+    <ul class="dm-mcp-modulos">
+      {% for m in modulos %}
+      <li class="dm-mcp-modulo">
+        <div class="dm-mcp-modulo-nombre">{{ m.modulo|capfirst }}</div>
+        <div class="dm-mcp-opciones">
+          {% if m.lee %}<label class="dm-mcp-opcion"><input type="checkbox" name="ver" value="{{ m.modulo }}" checked> Ver</label>{% endif %}
+          {% if m.mueve %}<label class="dm-mcp-opcion"><input type="checkbox" name="mover" value="{{ m.modulo }}" checked> Cambiar</label>{% endif %}
+        </div>
+        <details class="dm-mcp-detalle">
+          <summary>{% if m.total == 1 %}1 acción{% else %}{{ m.total }} acciones{% endif %}</summary>
+          <ul>
+            {% for a in m.lee %}<li><code>{{ a.nombre }}</code> {{ a.descripcion }}</li>{% endfor %}
+            {% for a in m.mueve %}<li><code>{{ a.nombre }}</code> <span class="dm-chip" data-tono="{% if a.efecto == 'escribe' %}neutro{% else %}aviso{% endif %}">{{ a.efecto }}</span> {{ a.descripcion }}</li>{% endfor %}
+          </ul>
+        </details>
+      </li>
+      {% endfor %}
+    </ul>
+    <p class="dm-mcp-nota">Lo que el CRM pida confirmar lo apruebas tú en Confirmaciones de agentes. Puedes revocar esta conexión cuando quieras en Conexiones de agentes.</p>
+  </div>
+  {% else %}
+  <div class="dm-vacio"><h2>Tu rol no tiene nada que un agente pueda usar</h2></div>
+  {% endif %}
+  <div class="dm-mcp-botones">
+    <button class="dm-btn" type="submit">Cancelar</button>
+    {% if modulos %}<button class="dm-btn dm-btn-primario" type="submit" name="allow" value="on">Autorizar</button>{% endif %}
+  </div>
+</form>
+{% endif %}
+{% endblock %}

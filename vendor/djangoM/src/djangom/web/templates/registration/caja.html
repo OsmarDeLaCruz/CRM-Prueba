@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+{% comment %}Páginas fuera del marco de la app (entrar, salir, página vencida, errores para quien no ha entrado): una caja
+centrada. Sin marca, sin {% static %} ni {% url %} y sin consultas: también la usan 403_csrf y los errores.
+El proyecto la reemplaza con la suya (logo, colores, su CSS) poniendo registration/caja.html antes en TEMPLATES.
+Bloques: title, cabeza, encabezado (texto corto), marca (el logo, vacío aquí) y contenido. Clases dm-.{% endcomment %}
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{% endblock %}</title>
+<style>
+  * { box-sizing: border-box; }
+  body.dm-fuera { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px 16px;
+                  background: #f2f3f5; color: #1d2330; font: 15px/1.5 system-ui, "Segoe UI", sans-serif; }
+  .dm-caja { width: min(420px, 100%); background: #fff; border-radius: 16px; box-shadow: 0 12px 40px rgba(0, 0, 0, .12); }
+  .dm-caja-cab { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 22px 28px 0; }
+  .dm-caja-cab h1 { margin: 0; font-size: 19px; line-height: 1.25; }
+  .dm-caja-cuerpo { padding: 14px 28px 28px; }
+  .dm-caja-lead { font-weight: 600; margin: 4px 0 8px; }
+  .dm-caja-nota { padding: 8px 12px; border-radius: 8px; background: #eef3fb; }
+  .dm-errores { padding: 8px 12px; border-radius: 8px; background: #fdecec; color: #8a1c1c; }
+  .dm-campo { display: grid; gap: 4px; margin: 0 0 14px; }
+  .dm-campo input { min-height: 44px; padding: 8px 12px; border: 1px solid #b9bfca; border-radius: 8px; font: inherit; }
+  .dm-btn { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; margin-top: 12px;
+            border: 0; border-radius: 999px; background: #e4e7ec; color: inherit; font: inherit; font-weight: 600;
+            text-decoration: none; cursor: pointer; }
+  .dm-btn-primario { background: #1f4fa3; color: #fff; }
+  .dm-btn:focus-visible, .dm-campo input:focus-visible { outline: 2px solid #1f4fa3; outline-offset: 2px; }
+  @media (max-width: 640px) { .dm-caja-cab { padding: 18px 20px 0; } .dm-caja-cuerpo { padding: 12px 20px 24px; } }
+</style>
+{% block cabeza %}{% endblock %}
+</head>
+<body class="dm-fuera">
+<main class="dm-entrar">
+  <section class="dm-caja" aria-labelledby="dm-caja-titulo">
+    <div class="dm-caja-cab">
+      <h1 id="dm-caja-titulo">{% block encabezado %}{% endblock %}</h1>
+      {% block marca %}{% endblock %}
+    </div>
+    <div class="dm-caja-cuerpo">{% block contenido %}{% endblock %}</div>
+  </section>
+</main>
+</body>
+</html>

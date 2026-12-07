@@ -1,0 +1,52 @@
+/* CRM: lo que los componentes dm- no cubren. Sin colores de marca. */
+.cr-rejilla { display: contents; }
+.cr-filtros { margin-bottom: 12px; }
+.cr-casilla { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: 14px; }
+.cr-conteo { margin: 8px 0; }
+.cr-tabla td { vertical-align: top; }
+.cr-enlace { font-weight: 600; }
+.cr-vencida { color: var(--dm-error-tinta); font-weight: 600; }
+.cr-vencidas { margin: 0 0 8px; }
+.cr-vencidas a { display: inline-flex; align-items: center; min-height: 44px; }
+.cr-fecha { font-size: 13px; }
+/* Prioridad de columnas: lo secundario sale antes que desbordar la tabla. */
+@media (max-width: 1279px) and (min-width: 641px) { .cr-ancha { display: none; } }
+@media (max-width: 1023px) and (min-width: 641px) { .cr-media { display: none; } }
+.cr-tabla .dm-chip { white-space: normal; border-radius: var(--dm-radio-chico); }
+@media (min-width: 641px) { .cr-tabla td[data-etiqueta="Cierre"] { white-space: nowrap; } }
+.cr-tabla .dm-cifra { white-space: nowrap; }
+.cr-detalle { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 16px; }
+.cr-detalle h2, .dm-tarjeta > h2 { margin-top: 0; font-size: 17px; }
+.cr-mover, .cr-ligar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin-top: 12px; }
+.cr-mover .dm-campo, .cr-ligar .dm-campo { flex: 1 1 200px; margin: 0; }
+.cr-marcas tr.cr-alerta td { color: var(--dm-error-tinta); }
+.cr-categorias { margin-top: 12px; }
+.cr-categorias summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+.cr-seguimientos { display: grid; gap: 12px; margin: 12px 0 0; padding: 0; list-style: none; }
+.cr-seguimientos li { padding: 12px 0; border-top: 1px solid var(--dm-linea); }
+.cr-seguimientos p { margin: 4px 0; overflow-wrap: anywhere; }
+.cr-filtro-resultado { margin-top: 12px; }
+.cr-documentos { display: grid; gap: 8px; margin: 0 0 12px; padding: 0; list-style: none; }
+.cr-documentos li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; overflow-wrap: anywhere; }
+.cr-documentos form { margin: 0 0 0 auto; }
+.cr-cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px; margin: 0 0 12px;
+  padding: 0; list-style: none; }
+.cr-cifras li { display: grid; gap: 4px; align-content: start; justify-items: start; }
+.cr-cifras strong { font-size: 22px; text-align: left; }
+.cr-desc { font-size: 12.5px; }
+.cr-graficas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; }
+.cr-t-cliente { margin: 0; color: var(--dm-tenue); font-size: 12.5px; }
+.cr-t-titulo { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-weight: 600; }
+.cr-t-monto { margin: 4px 0; font-variant-numeric: tabular-nums; }
+.cr-t-fecha { margin: 4px 0 0; font-size: 12.5px; }
+.cr-marcas + form, .cr-detalle .dm-vacio + form { margin-top: 12px; }
+
+/* Tarjeta compacta del teléfono: costo y «Estimado» quedan en el detalle; solo el monto (y su equivalente en pesos). */
+@media screen and (max-width: 640px) {
+  .dm-tabla[data-compacta] .cr-solo-ancho { display: none; }
+}
+
+/* «Agregar cliente nuevo…» junto al selector: un renglón vacío del alto del rótulo lo deja a la altura del control (con
+   align-self: end se iba al fondo de la fila cuando otro campo traía ayuda debajo). */
+.co-cliente-nuevo { align-self: start; }
+.co-cliente-nuevo::before { content: "\00a0"; font-size: var(--dm-texto-sm); font-weight: 550; }

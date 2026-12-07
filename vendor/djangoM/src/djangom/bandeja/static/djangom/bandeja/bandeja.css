@@ -1,0 +1,11 @@
+/* Lo mínimo de las pantallas de referencia; lo demás son componentes dm-. Cada CRM hace su interfaz. */
+.dm-bandeja-filas, .dm-bandeja-mensajes { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--dm-esp-2, .5rem); }
+.dm-bandeja-tenue { margin: .25rem 0 0; font-size: var(--dm-texto-sm, .875rem); color: var(--dm-tenue, #666); overflow-wrap: anywhere; }
+.dm-bandeja-mensaje { max-width: 85%; padding: .5rem .75rem; border: 1px solid var(--dm-linea, #ddd); border-radius: var(--dm-radio, .5rem); overflow-wrap: anywhere; }
+.dm-bandeja-mensaje[data-direccion="saliente"] { justify-self: end; background: var(--dm-info-fondo, #eef); }
+.dm-bandeja-mensaje[data-direccion="nota"], .dm-bandeja-mensaje[data-direccion="sistema"] { justify-self: center; background: var(--dm-aviso-fondo, #fdf6ea); }
+.dm-bandeja-mensaje > div > p { margin: .25rem 0; }
+.dm-tarjeta > form + form, .dm-dl + form { margin-top: 1rem; }
+.dm-bandeja-aviso { margin: 0 0 var(--dm-esp-2, .5rem); padding: .625rem .875rem; border-radius: var(--dm-radio, .5rem); background: var(--dm-aviso-fondo, #fdf6ea); color: var(--dm-aviso-tinta, #9a4a06); font-size: var(--dm-texto-sm, .875rem); overflow-wrap: anywhere; }
+.dm-bandeja-aviso:empty { display: none; }
+.dm-bandeja-aviso a { color: inherit; font-weight: 600; text-decoration: underline; }

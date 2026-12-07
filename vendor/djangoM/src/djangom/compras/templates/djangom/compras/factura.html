@@ -1,0 +1,146 @@
+{% extends plantilla_base %}{% load static djangom_formato %}
+{% comment %}Detalle de la factura del proveedor (vistas_facturas.detalle): datos, avisos del alta, conceptos e impuestos
+leídos del CFDI, órdenes que factura, pagos y saldo (de djangom.pagos), XML y PDF adjuntos e historial. Pagar y cancelar
+van en <dialog> con form[data-dm-form].{% endcomment %}
+{% block title %}{{ factura.titulo }}{% endblock %}
+{% block cabeza %}{{ block.super }}
+<link rel="stylesheet" href="{% static 'djangom/documentos/documentos.css' %}">
+<link rel="stylesheet" href="{% static 'djangom/auditoria/auditoria.css' %}">
+{% if con_adjuntos %}<link rel="stylesheet" href="{% static 'djangom/adjuntos/adjuntos.css' %}">
+<script src="{% static 'djangom/adjuntos/adjuntos.js' %}" defer></script>{% endif %}
+{% endblock %}
+{% block encabezado %}Factura <span class="dm-documento-folio">{{ factura.numero }}</span>{% endblock %}
+{% block acciones %}
+{% if puede_pagar %}<button class="dm-btn dm-btn-primario" type="button" data-dm-abrir="dm-compras-pagar">Registrar pago</button>{% endif %}
+{% if puede_cancelar %}<button class="dm-btn" type="button" data-dm-abrir="dm-compras-cancelar-factura">Cancelar factura</button>{% endif %}
+{% endblock %}
+{% block contenido %}
+<p class="dm-documento-chips">
+  <span class="dm-chip" data-tono="{{ factura.tono }}">{{ factura.get_estado_display }}</span>
+  {% if vencida %}<span class="dm-chip" data-tono="error">Vencida</span>{% endif %}
+  {% if factura.uuid %}<span class="dm-documento-tenue">UUID {{ factura.uuid }}</span>{% else %}<span class="dm-documento-tenue">Capturada sin CFDI</span>{% endif %}
+</p>
+{% if factura.estado == "cancelada" %}<p class="dm-aviso" data-tono="error"><strong>Cancelada</strong> el {{ factura.cancelada_el|fecha_corta }}: {{ factura.motivo_cancelacion }}</p>{% endif %}
+{% if factura.avisos %}<div class="dm-aviso" data-tono="aviso"><p><strong>Al registrarla:</strong></p><ul>{% for a in factura.avisos %}<li>{{ a }}</li>{% endfor %}</ul></div>{% endif %}
+
+<div class="dm-documento-rejilla">
+  <section class="dm-tarjeta" aria-labelledby="dm-compras-fd-proveedor">
+    <h2 id="dm-compras-fd-proveedor">Proveedor</h2>
+    {% url 'djangom_contactos:detalle' factura.proveedor_id as url_proveedor %}
+    <p class="dm-documento-nombre">{% if url_proveedor %}<a href="{{ url_proveedor }}">{{ factura.proveedor.nombre }}</a>{% else %}{{ factura.proveedor.nombre }}{% endif %}</p>
+    <dl class="dm-dl">
+      <dt>RFC del emisor</dt><dd>{{ factura.rfc_emisor|default:"—" }}</dd>
+      {% if factura.nombre_emisor %}<dt>Nombre en el CFDI</dt><dd>{{ factura.nombre_emisor }}</dd>{% endif %}
+    </dl>
+  </section>
+  <section class="dm-tarjeta" aria-labelledby="dm-compras-fd-saldo">
+    <h2 id="dm-compras-fd-saldo">Saldo</h2>
+    <dl class="dm-dl">
+      <dt>Fecha</dt><dd>{{ factura.fecha|fecha_corta }}</dd>
+      <dt>Vence el</dt><dd>{{ factura.vencimiento|fecha_corta }}</dd>
+      <dt>Total</dt><dd class="dm-cifra">{{ factura.total|dinero:factura.moneda }}</dd>
+      <dt>Pagado</dt><dd class="dm-cifra">{{ pagado|dinero:factura.moneda }}</dd>
+      <dt>Saldo</dt><dd class="dm-cifra"><strong>{{ saldo|dinero:factura.moneda }}</strong></dd>
+      <dt>Pago</dt><dd>{{ factura.metodo_pago|default:"—" }}{% if factura.forma_pago %} · forma {{ factura.forma_pago }}{% endif %}{% if factura.moneda != "MXN" %} · {{ factura.moneda }} a {{ factura.tipo_cambio|cantidad }}{% endif %}</dd>
+    </dl>
+  </section>
+</div>
+
+<section class="dm-tarjeta" aria-labelledby="dm-compras-fd-importes">
+  <h2 id="dm-compras-fd-importes">Importes</h2>
+  {% if conceptos %}
+  <div class="dm-documento-tabla">
+  <table class="dm-tabla">
+    <thead><tr><th scope="col">Concepto</th><th scope="col" class="dm-cifra">Cantidad</th><th scope="col" class="dm-cifra">Valor unitario</th><th scope="col" class="dm-cifra">Importe</th></tr></thead>
+    <tbody>
+    {% for c in conceptos %}
+      <tr>
+        <td data-etiqueta="Concepto"><div class="dm-documento-concepto"><span>{{ c.descripcion }}</span>
+          <span class="dm-documento-tenue">{% if c.no_identificacion %}{{ c.no_identificacion }} · {% endif %}Clave SAT {{ c.clave_prod_serv }} · {{ c.clave_unidad }}</span></div></td>
+        <td data-etiqueta="Cantidad" class="dm-cifra"><span>{{ c.cantidad|cantidad }}</span></td>
+        <td data-etiqueta="Valor unitario" class="dm-cifra"><span>{{ c.valor_unitario|precio:factura.moneda }}</span></td>
+        <td data-etiqueta="Importe" class="dm-cifra"><span>{{ c.importe|dinero:factura.moneda }}</span></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% endif %}
+  <div class="dm-documento-totales">
+    <dl>
+      <div><dt>Subtotal</dt><dd class="dm-cifra">{{ factura.subtotal|dinero:factura.moneda }}</dd></div>
+      {% if factura.descuento %}<div><dt>Descuento</dt><dd class="dm-cifra">−{{ factura.descuento|dinero:factura.moneda }}</dd></div>{% endif %}
+      {% if traslados_cfdi or retenciones_cfdi %}
+      {% for i in traslados_cfdi %}<div><dt>{{ i.nombre }}{% if i.tasa %} {{ i.tasa|porcentaje:4 }}{% else %} {{ i.tipo_factor|lower }}{% endif %}</dt><dd class="dm-cifra">{{ i.importe|dinero:factura.moneda }}</dd></div>{% endfor %}
+      {% for i in retenciones_cfdi %}<div><dt>Retención de {{ i.nombre }}</dt><dd class="dm-cifra">−{{ i.importe|dinero:factura.moneda }}</dd></div>{% endfor %}
+      {% else %}
+      {% if factura.traslados %}<div><dt>Impuestos trasladados</dt><dd class="dm-cifra">{{ factura.traslados|dinero:factura.moneda }}</dd></div>{% endif %}
+      {% if factura.retenciones %}<div><dt>Impuestos retenidos</dt><dd class="dm-cifra">−{{ factura.retenciones|dinero:factura.moneda }}</dd></div>{% endif %}
+      {% endif %}
+      <div class="dm-documento-total"><dt>Total</dt><dd class="dm-cifra">{{ factura.total|dinero:factura.moneda }}</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="dm-tarjeta" aria-labelledby="dm-compras-fd-ordenes">
+  <h2 id="dm-compras-fd-ordenes">Órdenes de compra</h2>
+  {% if ordenes %}<ul class="dm-documento-lista">{% for o in ordenes %}<li><div class="dm-documento-elemento"><p><a href="{% url 'djangom_compras:detalle' o.pk %}">{{ o.folio }}</a> · {{ o.fecha|fecha_corta }} <span class="dm-chip" data-tono="{{ o.tono }}">{{ o.get_estado_display }}</span></p></div></li>{% endfor %}</ul>
+  {% else %}<p class="dm-documento-tenue">No está ligada a ninguna orden.</p>{% endif %}
+</section>
+
+<section class="dm-tarjeta" id="pagos" aria-labelledby="dm-compras-fd-pagos">
+  <h2 id="dm-compras-fd-pagos">Pagos</h2>
+  {% if pagos %}
+  <ul class="dm-documento-lista">
+    {% for p in pagos %}
+    <li><div class="dm-documento-elemento">
+      <p><strong>{{ p.folio }}</strong> · {{ p.fecha|fecha_corta }} <span class="dm-chip" data-tono="{{ p.tono }}">{{ p.get_tipo_display }}</span></p>
+      {% if p.forma_pago or p.referencia %}<p class="dm-documento-tenue">{% if p.forma_pago %}{{ p.get_forma_pago_display }}{% endif %}{% if p.forma_pago and p.referencia %} · {% endif %}{{ p.referencia }}</p>{% endif %}
+      {% if p.notas %}<p class="dm-documento-tenue">{{ p.notas }}</p>{% endif %}
+    </div><strong class="dm-cifra">{{ p.monto|dinero:p.moneda }}</strong></li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="dm-documento-tenue">Sin pagos todavía.</p>{% endif %}
+</section>
+
+{% if factura.notas %}<section class="dm-tarjeta"><h2>Notas</h2><p class="dm-documento-texto">{{ factura.notas|linebreaksbr }}</p></section>{% endif %}
+{% if con_adjuntos %}{% include "djangom/adjuntos/del_objeto.html" with objeto=factura %}{% endif %}
+
+<div class="dm-tarjeta" id="historial">
+  {% include "djangom/auditoria/historial.html" with registros=registros titulo_historial="Historial" %}
+</div>
+
+{% if puede_pagar %}
+<dialog class="dm-dialogo" id="dm-compras-pagar">
+  <h2>Registrar pago</h2>
+  <form autocomplete="off" class="dm-form" method="post" action="{% url 'djangom_compras:pagar' factura.pk %}" data-dm-form>
+    {% csrf_token %}
+    {{ form_pago.grupo }}
+    <p class="dm-ayuda">Saldo {{ saldo|dinero:factura.moneda }}. Queda en pagos con su recibo.</p>
+    {% include "djangom/ui/_campo.html" with campo=form_pago.monto %}
+    {% include "djangom/ui/_campo.html" with campo=form_pago.fecha %}
+    {% include "djangom/ui/_campo.html" with campo=form_pago.forma_pago %}
+    {% include "djangom/ui/_campo.html" with campo=form_pago.referencia %}
+    {% include "djangom/ui/_campo.html" with campo=form_pago.notas %}
+    <div class="dm-acciones">
+      <button class="dm-btn dm-btn-primario" type="submit">Registrar pago</button>
+      <button class="dm-btn" type="button" data-dm-cerrar>Cancelar</button>
+    </div>
+  </form>
+</dialog>
+{% endif %}
+{% if puede_cancelar %}
+<dialog class="dm-dialogo" id="dm-compras-cancelar-factura">
+  <h2>Cancelar la factura <span class="dm-documento-folio">{{ factura.numero }}</span></h2>
+  <form autocomplete="off" class="dm-form" method="post" action="{% url 'djangom_compras:cancelar_factura' factura.pk %}" data-dm-form>
+    {% csrf_token %}
+    <p class="dm-ayuda">Deja de deberse y queda en la historia con su motivo.</p>
+    {% include "djangom/ui/_campo.html" with campo=form_cancelar.motivo %}
+    <div class="dm-acciones">
+      <button class="dm-btn dm-btn-peligro" type="submit">Cancelar factura</button>
+      <button class="dm-btn" type="button" data-dm-cerrar>Volver</button>
+    </div>
+  </form>
+</dialog>
+{% endif %}
+{% endblock %}

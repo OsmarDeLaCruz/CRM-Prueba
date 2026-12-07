@@ -1,0 +1,61 @@
+{% extends plantilla_base %}
+{% comment %}Formulario del bot (vistas_chatbot._formulario): sin JSON. El alcance se marca por módulo (ver, cambiar)
+sobre lo que la cuenta de servicio puede hacer por la vía «automatizacion»; sin «Limitar», queda el del CRM.{% endcomment %}
+{% block title %}{{ titulo }}{% endblock %}
+{% block cabeza %}{{ block.super }}{% include "djangom/automatizaciones/_cabeza_bot.html" %}{% endblock %}
+{% block encabezado %}{{ titulo }}{% endblock %}
+{% block acciones %}{% if bot %}<a class="dm-btn" href="{% url 'djangom_automatizaciones:consola' bot.pk %}">Probar</a> <a class="dm-btn" href="{% url 'djangom_automatizaciones:conocimiento' bot.pk %}">Conocimiento</a>{% endif %}{% endblock %}
+{% block contenido %}
+{% include "djangom/automatizaciones/_nav.html" %}
+{% if errores %}<div class="dm-aviso" data-tono="error" role="alert"><p>No se guardó:</p><ul>{% for e in errores %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+<form autocomplete="off" method="post" class="dm-bot-form">{% csrf_token %}
+  <section class="dm-tarjeta" aria-labelledby="dm-bot-t-general">
+    <h2 id="dm-bot-t-general">General</h2>
+    <div class="dm-form">
+      <div class="dm-campo"><label for="dm-bot-nombre">Nombre</label><input id="dm-bot-nombre" name="nombre" value="{{ e.nombre }}" maxlength="120" required></div>
+      <div class="dm-campo"><label for="dm-bot-cuenta">Cuenta de servicio</label>
+        <select id="dm-bot-cuenta" name="cuenta"><option value="">Sin cuenta</option>{% for c in cuentas %}<option value="{{ c.usuario_id }}"{% if e.cuenta == c.usuario_id|stringformat:"s" %} selected{% endif %}>{{ c.usuario.get_username }}</option>{% endfor %}</select>
+        <button type="submit" class="dm-btn dm-btn-chico dm-bot-refrescar" name="_op" value="refrescar">Ver sus módulos</button></div>
+      <div class="dm-campo"><label for="dm-bot-modelo">Modelo</label><select id="dm-bot-modelo" name="modelo">{% for v, t in modelos %}<option value="{{ v }}"{% if e.modelo == v %} selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+      <div class="dm-campo"><span class="dm-bot-etiqueta">Estado</span><label class="dm-bot-check"><input type="checkbox" name="activo" value="1"{% if e.activo %} checked{% endif %}> Activo</label></div>
+      <div class="dm-campo" data-ancho="completo"><label for="dm-bot-instrucciones">Instrucciones del negocio</label><textarea id="dm-bot-instrucciones" name="instrucciones" rows="5" maxlength="8000" placeholder="Cómo se presenta, qué ofrece, qué no debe prometer">{{ e.instrucciones }}</textarea></div>
+    </div>
+  </section>
+  <section class="dm-tarjeta" aria-labelledby="dm-bot-t-alcance">
+    <h2 id="dm-bot-t-alcance">Qué puede hacer</h2>
+    <label class="dm-bot-check"><input type="checkbox" name="limitar" value="1"{% if e.limitar %} checked{% endif %}> Limitar a los módulos marcados</label>
+    <p class="dm-autom-tenue">Sin limitar, el bot puede lo que su cuenta y el CRM dejan a las automatizaciones. Marcar solo angosta.</p>
+    {% if modulos %}
+    <ul class="dm-bot-modulos">
+      {% for m in modulos %}
+      <li><strong>{{ m.modulo }}</strong>
+        <span class="dm-bot-opciones">{% if m.lee %}<label><input type="checkbox" name="ver" value="{{ m.modulo }}"{% if m.modulo in e.ver %} checked{% endif %}> Ver</label>{% endif %}
+        {% if m.mueve %}<label><input type="checkbox" name="mover" value="{{ m.modulo }}"{% if m.modulo in e.mover %} checked{% endif %}> Cambiar</label>{% endif %}</span></li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="dm-autom-tenue">Elige una cuenta de servicio para ver sus módulos.</p>{% endif %}
+  </section>
+  <section class="dm-tarjeta" aria-labelledby="dm-bot-t-horario">
+    <h2 id="dm-bot-t-horario">Horario y traspaso</h2>
+    <fieldset class="dm-bot-dias"><legend>Días que atiende</legend>{% for n, d in dias %}<label><input type="checkbox" name="horario_dias" value="{{ n }}"{% if n in dias_elegidos %} checked{% endif %}> {{ d }}</label>{% endfor %}</fieldset>
+    <div class="dm-form">
+      <div class="dm-campo"><label for="dm-bot-desde">Desde</label><input id="dm-bot-desde" type="time" name="horario_desde" value="{{ e.horario_desde }}"></div>
+      <div class="dm-campo"><label for="dm-bot-hasta">Hasta</label><input id="dm-bot-hasta" type="time" name="horario_hasta" value="{{ e.horario_hasta }}"></div>
+      <div class="dm-campo" data-ancho="completo"><label for="dm-bot-fuera">Mensaje fuera de horario</label><textarea id="dm-bot-fuera" name="mensaje_fuera_horario" rows="2" maxlength="2000">{{ e.mensaje_fuera_horario }}</textarea></div>
+      <div class="dm-campo" data-ancho="completo"><label for="dm-bot-traspaso">Mensaje al pasar a una persona</label><textarea id="dm-bot-traspaso" name="mensaje_traspaso" rows="2" maxlength="2000">{{ e.mensaje_traspaso }}</textarea></div>
+      <div class="dm-campo"><label for="dm-bot-asignar">Asignar a</label><select id="dm-bot-asignar" name="asignar_a"><option value="">Sin asignar</option>{% for p in personas %}<option value="{{ p.pk }}"{% if e.asignar_a == p.pk|stringformat:"s" %} selected{% endif %}>{{ p.get_username }}</option>{% endfor %}</select></div>
+    </div>
+    <p class="dm-autom-tenue">Sin horas, atiende siempre. Fuera de horario no usa la IA.</p>
+  </section>
+  <section class="dm-tarjeta" aria-labelledby="dm-bot-t-topes">
+    <h2 id="dm-bot-t-topes">Topes</h2>
+    <div class="dm-form">
+      <div class="dm-campo"><label for="dm-bot-conv">Gasto por conversación (USD)</label><input id="dm-bot-conv" name="tope_conversacion_usd" inputmode="decimal" value="{{ e.tope_conversacion_usd }}"></div>
+      <div class="dm-campo"><label for="dm-bot-dia">Gasto por día (USD)</label><input id="dm-bot-dia" name="tope_dia_usd" inputmode="decimal" value="{{ e.tope_dia_usd }}"></div>
+      <div class="dm-campo"><label for="dm-bot-pasos">Pasos por respuesta</label><input id="dm-bot-pasos" name="pasos_max" inputmode="numeric" value="{{ e.pasos_max }}"></div>
+      <div class="dm-campo"><label for="dm-bot-memoria">Turnos que recuerda</label><input id="dm-bot-memoria" name="memoria_turnos" inputmode="numeric" value="{{ e.memoria_turnos }}"></div>
+    </div>
+  </section>
+  <div class="dm-bot-pie"><button class="dm-btn dm-btn-primario" type="submit">Guardar</button> <a class="dm-btn" href="{% url 'djangom_automatizaciones:bots' %}">Cancelar</a></div>
+</form>
+{% endblock %}

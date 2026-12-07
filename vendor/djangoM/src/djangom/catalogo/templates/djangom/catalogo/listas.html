@@ -1,0 +1,31 @@
+{% extends plantilla_base %}{% load static %}
+{% comment %}Las listas de precios con su vigencia y cuántos precios tiene cada una.{% endcomment %}
+{% block title %}Listas de precios{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'djangom/catalogo/catalogo.css' %}">{% endblock %}
+{% block encabezado %}Listas de precios{% endblock %}
+{% block acciones %}
+<a class="dm-btn" href="{% url 'djangom_catalogo:productos' %}">Catálogo</a>
+{% if puede.editar %}<a class="dm-btn dm-btn-primario" href="{% url 'djangom_catalogo:lista_nueva' %}">Nueva lista</a>{% endif %}
+{% endblock %}
+
+{% block contenido %}
+{% if listas %}
+<table class="dm-tabla">
+  <thead><tr><th scope="col">Lista</th><th scope="col">Moneda</th><th scope="col">Vigencia</th><th scope="col">Estado</th><th scope="col" class="dm-cifra">Precios</th></tr></thead>
+  <tbody>
+    {% for l in listas %}{% with e=l.estado %}
+    <tr data-href="{% url 'djangom_catalogo:lista' l.pk %}">
+      <td data-etiqueta="Lista"><span><a href="{% url 'djangom_catalogo:lista' l.pk %}">{{ l.nombre }}</a>{% if l.por_defecto %} <span class="dm-chip" data-tono="activo">Por defecto</span>{% endif %}</span></td>
+      <td data-etiqueta="Moneda">{{ l.moneda }}</td>
+      <td data-etiqueta="Vigencia">{% include "djangom/catalogo/_vigencia.html" with lista=l %}</td>
+      <td data-etiqueta="Estado"><span class="dm-chip" data-tono="{{ e.1 }}">{{ e.0 }}</span></td>
+      <td data-etiqueta="Precios" class="dm-cifra">{{ l.n_precios }}</td>
+    </tr>
+    {% endwith %}{% endfor %}
+  </tbody>
+</table>
+{% else %}
+<div class="dm-vacio"><h2>Sin listas de precios</h2><p>Sin listas, cada producto se vende a su precio base.</p>
+{% if puede.editar %}<a class="dm-btn dm-btn-primario" href="{% url 'djangom_catalogo:lista_nueva' %}">Nueva lista</a>{% endif %}</div>
+{% endif %}
+{% endblock %}

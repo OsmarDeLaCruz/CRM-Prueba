@@ -1,0 +1,98 @@
+{% extends plantilla_base %}{% load static djangom_formato %}
+{% comment %}Una lista de precios: sus datos, la tabla de precios editable (la página visible se guarda en un solo envío,
+todo o nada), agregar un producto por su código, copiar la lista e historial con los cambios de sus renglones.{% endcomment %}
+{% block title %}{{ lista.nombre }}{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'djangom/catalogo/catalogo.css' %}">
+<link rel="stylesheet" href="{% static 'djangom/auditoria/auditoria.css' %}">{% endblock %}
+{% block encabezado %}{{ lista.nombre }}{% endblock %}
+{% block acciones %}
+<a class="dm-btn" href="{% url 'djangom_catalogo:listas' %}">Listas</a>
+{% if puede.editar %}<a class="dm-btn dm-btn-primario" href="{% url 'djangom_catalogo:lista_editar' lista.pk %}">Editar lista</a>{% endif %}
+{% endblock %}
+
+{% block contenido %}
+{% with e=lista.estado %}
+<p class="dm-cat-sub">
+  <span class="dm-chip" data-tono="{{ e.1 }}">{{ e.0 }}</span>
+  {% if lista.por_defecto %}<span class="dm-chip" data-tono="activo">Por defecto</span>{% endif %}
+  <span>{{ lista.moneda }} · {% include "djangom/catalogo/_vigencia.html" %}</span>
+</p>
+{% endwith %}
+{% if lista.notas %}<p class="dm-aviso" data-tono="neutro">{{ lista.notas|linebreaksbr }}</p>{% endif %}
+
+<section class="dm-tarjeta" aria-labelledby="cat-precios">
+  <h2 id="cat-precios">Precios</h2>
+  <form class="dm-filtros dm-cat-filtro-tabla" method="get" role="search" aria-label="Buscar en la lista">
+    <div class="dm-campo"><label for="cat-q">Buscar producto</label><input type="search" id="cat-q" name="q" value="{{ q }}" placeholder="Código o nombre" maxlength="120"></div>
+    <button class="dm-btn" type="submit">Buscar</button>
+    {% if q %}<a class="dm-btn" href="{% url 'djangom_catalogo:lista' lista.pk %}">Ver todos</a>{% endif %}
+  </form>
+
+  {% if filas %}
+  <form autocomplete="off" method="post" action="{% url 'djangom_catalogo:lista_tabla' lista.pk %}" novalidate {% if puede.editar %}data-dm-form{% endif %}>
+    {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <div data-dm-errores-aqui></div>
+    <table class="dm-tabla dm-cat-precios">
+      <caption>Precio fijo o descuento sobre el precio base, desde una cantidad. Gana la cantidad más alta que se alcance.</caption>
+      <thead><tr><th scope="col">Producto</th><th scope="col" class="dm-cifra">Precio base</th><th scope="col">Desde (cantidad)</th>
+        <th scope="col">Precio fijo</th><th scope="col">Descuento %</th><th scope="col" class="dm-cifra">Resulta</th>{% if puede.editar %}<th scope="col">Quitar</th>{% endif %}</tr></thead>
+      <tbody>
+        {% for f in filas %}{% with p=f.producto form=f.form %}
+        <tr>
+          <td data-etiqueta="Producto"><span><input type="hidden" name="renglon" value="{{ f.pk }}"><a href="{% url 'djangom_catalogo:producto' p.pk %}">{{ p.codigo }}</a> <span class="dm-cat-nombre">{{ p.nombre }}</span>
+            {% if form.non_field_errors %}<ul class="dm-errores">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}</span></td>
+          <td data-etiqueta="Precio base" class="dm-cifra">{{ p.precio|precio:p.moneda }}</td>
+          {% if puede.editar %}
+          <td data-etiqueta="Desde"><div class="dm-campo"><label class="dm-cat-oculto" for="{{ form.cantidad_minima.id_for_label }}">Desde qué cantidad, {{ p.codigo }}</label>{{ form.cantidad_minima }}{% if form.cantidad_minima.errors %}<ul class="dm-errores">{% for e in form.cantidad_minima.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}</div></td>
+          <td data-etiqueta="Precio fijo"><div class="dm-campo"><label class="dm-cat-oculto" for="{{ form.precio.id_for_label }}">Precio fijo, {{ p.codigo }}</label>{{ form.precio }}{% if form.precio.errors %}<ul class="dm-errores">{% for e in form.precio.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}</div></td>
+          <td data-etiqueta="Descuento %"><div class="dm-campo"><label class="dm-cat-oculto" for="{{ form.descuento.id_for_label }}">Descuento en por ciento, {{ p.codigo }}</label>{{ form.descuento }}{% if form.descuento.errors %}<ul class="dm-errores">{% for e in form.descuento.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}</div></td>
+          {% else %}
+          <td data-etiqueta="Desde">{{ f.cantidad_minima|cantidad }}</td>
+          <td data-etiqueta="Precio fijo" class="dm-cifra">{% if f.es_fijo %}{{ f.precio|precio:lista.moneda }}{% else %}—{% endif %}</td>
+          <td data-etiqueta="Descuento %" class="dm-cifra">{% if f.es_fijo %}—{% else %}{{ f.descuento|cantidad }} %{% endif %}</td>
+          {% endif %}
+          <td data-etiqueta="Resulta" class="dm-cifra">{{ f.resultado|precio:lista.moneda }}</td>
+          {% if puede.editar %}<td data-etiqueta="Quitar"><div class="dm-campo"><label>{{ form.quitar }} <span class="dm-cat-oculto">Quitar {{ p.codigo }} desde {{ f.cantidad_minima|cantidad }}</span><span aria-hidden="true">Quitar</span></label></div></td>{% endif %}
+        </tr>
+        {% endwith %}{% endfor %}
+      </tbody>
+    </table>
+    {% if puede.editar %}<div class="dm-acciones dm-cat-guardar"><button class="dm-btn dm-btn-primario" type="submit">Guardar precios</button></div>{% endif %}
+  </form>
+  {% include "djangom/catalogo/_paginacion.html" %}
+  {% else %}
+  <p class="dm-ayuda">{% if q %}Ningún producto de la lista coincide con «{{ q }}».{% else %}La lista no tiene precios todavía: sus productos se venden al precio base.{% endif %}</p>
+  {% endif %}
+</section>
+
+{% if puede.editar %}
+<div class="dm-cat-columnas">
+  <section class="dm-tarjeta" aria-labelledby="cat-agregar">
+    <h2 id="cat-agregar">Agregar un precio</h2>
+    <form autocomplete="off" class="dm-form" method="post" action="{% url 'djangom_catalogo:lista_agregar' lista.pk %}" novalidate data-dm-form>
+      {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+      {% include "djangom/ui/_campo.html" with campo=nuevo.codigo %}
+      {% include "djangom/ui/_campo.html" with campo=nuevo.cantidad_minima %}
+      {% include "djangom/ui/_campo.html" with campo=nuevo.precio %}
+      {% include "djangom/ui/_campo.html" with campo=nuevo.descuento %}
+      <p class="dm-ayuda">Un precio fijo o un descuento sobre el precio base{% if lista.moneda != "MXN" %}; en {{ lista.moneda }}, solo productos en {{ lista.moneda }} admiten descuento{% endif %}.</p>
+      <div class="dm-acciones"><button class="dm-btn dm-btn-primario" type="submit">Agregar</button></div>
+    </form>
+  </section>
+
+  <section class="dm-tarjeta" aria-labelledby="cat-copiar">
+    <h2 id="cat-copiar">Copiar la lista</h2>
+    <form autocomplete="off" class="dm-form" method="post" action="{% url 'djangom_catalogo:lista_copiar' lista.pk %}" novalidate>
+      {% csrf_token %}
+      {% include "djangom/ui/_campo.html" with campo=copiar.nombre ancho="completo" %}
+      <p class="dm-ayuda">La copia sale con los mismos precios, sin vigencia y no por defecto.</p>
+      <div class="dm-acciones"><button class="dm-btn" type="submit">Copiar</button></div>
+    </form>
+  </section>
+</div>
+{% endif %}
+
+<section class="dm-tarjeta">
+  {% include "djangom/auditoria/historial.html" with titulo_historial="Historial" %}
+</section>
+{% endblock %}

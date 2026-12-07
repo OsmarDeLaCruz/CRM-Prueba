@@ -1,0 +1,47 @@
+{% load djangom_formato %}{% comment %}Resultados de la bandeja: resumen por antigüedad, tabla y paginación. Las cifras salen de
+pagos.saldos; aquí solo se pintan. En el teléfono cada fila es tarjeta (data-etiqueta).{% endcomment %}
+{% if pendientes %}
+<div class="dm-pagos-resumen" role="status">
+  <p><span>Por cobrar</span> <strong class="dm-cifra">{{ resumen.total|dinero:filtros.moneda }}</strong> <span class="dm-pagos-tenue">{{ resumen.n }} pedido{{ resumen.n|pluralize }}</span></p>
+  <p><span>Vencido</span> <strong class="dm-cifra">{{ resumen.vencido|dinero:filtros.moneda }}</strong></p>
+  <ul class="dm-pagos-tramos" aria-label="Por antigüedad">
+    {% for clave, texto, monto in resumen.tramos %}<li><span class="dm-chip" data-tono="{% if clave == 'por_vencer' %}bien{% elif not monto %}neutro{% elif clave == '1_30' or clave == '31_60' %}aviso{% else %}error{% endif %}">{{ texto }} · {{ monto|dinero:filtros.moneda }}</span></li>{% endfor %}
+  </ul>
+</div>
+<table class="dm-tabla">
+  <thead>
+    <tr><th scope="col">Pedido</th><th scope="col">Cliente</th><th scope="col">Vence</th>
+      <th scope="col" class="dm-cifra">Total</th><th scope="col" class="dm-cifra">Pagado</th><th scope="col" class="dm-cifra">Saldo</th>{% if puede_cobrar %}<th scope="col"><span class="dm-pagos-oculto">Acción</span></th>{% endif %}</tr>
+  </thead>
+  <tbody>
+  {% for p in pendientes %}
+    <tr>
+      <td data-etiqueta="Pedido">{% if p.url %}<a href="{{ p.url }}">{{ p.titulo }}</a>{% else %}{{ p.titulo }}{% endif %}<br><span class="dm-pagos-tenue">{{ p.fecha|fecha_corta }}</span></td>
+      <td data-etiqueta="Cliente">{{ p.contacto.nombre }}</td>
+      <td data-etiqueta="Vence"><time datetime="{{ p.vence|date:'Y-m-d' }}">{{ p.vence|fecha_corta }}</time>
+        {% if p.vencido %}<span class="dm-chip" data-tono="{% if p.dias_vencido > 60 %}error{% else %}aviso{% endif %}">{{ p.dias_vencido }} día{{ p.dias_vencido|pluralize }} vencido</span>{% else %}<span class="dm-chip" data-tono="bien">Por vencer</span>{% endif %}</td>
+      <td data-etiqueta="Total" class="dm-cifra">{{ p.total|dinero:p.moneda }}</td>
+      <td data-etiqueta="Pagado" class="dm-cifra">{{ p.pagado|dinero:p.moneda }}</td>
+      <td data-etiqueta="Saldo" class="dm-cifra"><strong>{{ p.saldo|dinero:p.moneda }}</strong></td>
+      {% if puede_cobrar %}<td><a class="dm-btn dm-btn-chico" href="{% url 'djangom_pagos:cobrar' %}?cliente={{ p.contacto.pk }}&amp;venta={{ p.documento.pk }}&amp;moneda={{ p.moneda }}">Cobrar</a></td>{% endif %}
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% if pagina.paginator.num_pages > 1 %}
+<nav class="dm-paginacion" aria-label="Páginas">
+  <span>Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
+  <ul>
+    {% if pagina.has_previous %}<li><a href="?{% if consulta %}{{ consulta }}&amp;{% endif %}pagina={{ pagina.previous_page_number }}" rel="prev">Anterior</a></li>{% endif %}
+    <li><span aria-current="page">{{ pagina.number }}</span></li>
+    {% if pagina.has_next %}<li><a href="?{% if consulta %}{{ consulta }}&amp;{% endif %}pagina={{ pagina.next_page_number }}" rel="next">Siguiente</a></li>{% endif %}
+  </ul>
+</nav>
+{% endif %}
+{% else %}
+<div class="dm-vacio">
+  {% if hay_filtros %}<h2>Sin resultados</h2><p>Ningún pedido con saldo coincide con estos filtros.</p>
+  <a class="dm-btn" href="{% url 'djangom_pagos:bandeja' %}">Quitar filtros</a>
+  {% else %}<h2>Nada por cobrar</h2><p>Todos los pedidos en {{ filtros.moneda }} están pagados.</p>{% endif %}
+</div>
+{% endif %}

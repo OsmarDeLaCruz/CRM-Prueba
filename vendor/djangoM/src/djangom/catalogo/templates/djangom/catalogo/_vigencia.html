@@ -1,0 +1,1 @@
+{% load djangom_formato %}{% if lista.desde and lista.hasta %}Del {{ lista.desde|fecha_corta }} al {{ lista.hasta|fecha_corta }}{% elif lista.desde %}Desde el {{ lista.desde|fecha_corta }}{% elif lista.hasta %}Hasta el {{ lista.hasta|fecha_corta }}{% else %}Sin límite{% endif %}

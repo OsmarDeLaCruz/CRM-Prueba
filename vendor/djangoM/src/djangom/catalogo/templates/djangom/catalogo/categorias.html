@@ -1,0 +1,41 @@
+{% extends plantilla_base %}{% load static %}
+{% comment %}Árbol de categorías con sus productos activos y el alta de una nueva.{% endcomment %}
+{% block title %}Categorías{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'djangom/catalogo/catalogo.css' %}">{% endblock %}
+{% block encabezado %}Categorías{% endblock %}
+{% block acciones %}<a class="dm-btn" href="{% url 'djangom_catalogo:productos' %}">Catálogo</a>{% endblock %}
+
+{% block contenido %}
+{% if arbol %}
+<table class="dm-tabla dm-cat-arbol">
+  <thead><tr><th scope="col">Categoría</th><th scope="col" class="dm-cifra">Productos</th><th scope="col">Estado</th>{% if puede.editar %}<th scope="col"><span class="dm-cat-oculto">Acciones</span></th>{% endif %}</tr></thead>
+  <tbody>
+    {% for c, nivel, n in arbol %}
+    <tr>
+      <td data-etiqueta="Categoría"><span class="dm-cat-nivel" style="--nivel: {{ nivel }}">{% if nivel %}<span aria-hidden="true">└ </span>{% endif %}<a href="{% url 'djangom_catalogo:productos' %}?categoria={{ c.pk }}">{{ c.nombre }}</a></span></td>
+      <td data-etiqueta="Productos" class="dm-cifra">{{ n }}</td>
+      <td data-etiqueta="Estado">{% if c.activo %}<span class="dm-chip" data-tono="bien">Activa</span>{% else %}<span class="dm-chip" data-tono="neutro">Inactiva</span>{% endif %}</td>
+      {% if puede.editar %}<td data-etiqueta="Acciones"><a class="dm-btn dm-btn-chico" href="{% url 'djangom_catalogo:categoria_editar' c.pk %}" aria-label="Editar {{ c.nombre }}">Editar</a></td>{% endif %}
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<div class="dm-vacio"><h2>Sin categorías</h2><p>Agrupan el catálogo y sirven para el ajuste masivo de precios.</p></div>
+{% endif %}
+
+{% if puede.editar %}
+<section class="dm-tarjeta" aria-labelledby="cat-nueva">
+  <h2 id="cat-nueva">Nueva categoría</h2>
+  <form autocomplete="off" class="dm-form" method="post" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="dm-errores" role="alert"><ul>{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+    {% include "djangom/ui/_campo.html" with campo=form.nombre %}
+    {% include "djangom/ui/_campo.html" with campo=form.padre %}
+    {% include "djangom/ui/_campo.html" with campo=form.orden %}
+    {% include "djangom/ui/_campo.html" with campo=form.activo %}
+    <div class="dm-acciones"><button class="dm-btn dm-btn-primario" type="submit">Agregar</button></div>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,1 @@
+{% load djangom_iconos %}<li><a href="{{ entrada.href }}" data-dm-ir="{{ entrada.nombre }}"{% if entrada.atajo %} data-dm-atajo="{{ entrada.atajo }}"{% endif %}{% if entrada.activa %} aria-current="page"{% endif %}>{% icon entrada.icono "dm-riel-ico" %}<span class="dm-riel-rotulo">{{ entrada.nombre }}</span></a></li>

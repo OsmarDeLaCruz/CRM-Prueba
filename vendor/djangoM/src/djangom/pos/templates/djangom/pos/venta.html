@@ -1,0 +1,68 @@
+{% extends plantilla_base %}
+{% comment %}Pantalla de referencia: una venta de mostrador, su cambio, su ticket y sus reversos.{% endcomment %}
+{% block title %}Venta {{ venta }}{% endblock %}
+{% block encabezado %}Venta {{ venta }}{% endblock %}
+{% block acciones %}
+<a class="dm-btn" href="{% url 'djangom_pos:turno' mostrador.turno_id %}">Turno {{ mostrador.turno }}</a>
+<a class="dm-btn" href="{% url 'djangom_pos:ticket' mostrador.pk %}">Ticket</a>
+<a class="dm-btn" href="{% url 'djangom_pos:ticket_pdf' mostrador.pk %}">PDF</a>
+{% endblock %}
+{% block contenido %}
+{% if nueva %}
+<p class="dm-aviso" data-tono="bien" role="status">Cambio: <strong>${{ cambio|floatformat:"2g" }}</strong></p>
+<p><a class="dm-btn dm-btn-primario" href="{% url 'djangom_pos:cobrar' mostrador.turno_id %}" autofocus>Nueva venta</a></p>
+{% endif %}
+<dl class="dm-dl">
+  <dt>Estado</dt><dd><span class="dm-chip" data-tono="{% if anulada %}aviso{% else %}bien{% endif %}">{{ mostrador.get_estado_display }}</span></dd>
+  <dt>Cliente</dt><dd>{{ cliente.nombre }}</dd>
+  <dt>Fecha</dt><dd>{{ venta.fecha|date:"d/m/Y" }}</dd>
+  <dt>Total</dt><dd>${{ venta.total|floatformat:"2g" }} {{ venta.moneda }}</dd>
+  {% for c in cobros %}<dt>{{ c.forma_texto }}</dt><dd>${{ c.monto|floatformat:"2g" }}{% if c.referencia %} · {{ c.referencia }}{% endif %} · {{ c.folio }}</dd>{% endfor %}
+  <dt>Cambio</dt><dd>${{ cambio|floatformat:"2g" }}</dd>
+  {% if venta.acreditado %}<dt>Notas de crédito</dt><dd>${{ venta.acreditado|floatformat:"2g" }}</dd>{% endif %}
+  {% if mostrador.factura %}<dt>Factura</dt><dd>{{ mostrador.factura }}</dd>{% endif %}
+  {% if mostrador.motivo %}<dt>Motivo</dt><dd>{{ mostrador.motivo }}{% if mostrador.deshecha_en %} · turno {{ mostrador.deshecha_en }}{% endif %}</dd>{% endif %}
+</dl>
+<table class="dm-tabla" data-compacta>
+  <thead><tr><th>Producto</th><th class="dm-cifra">Cantidad</th><th class="dm-cifra">Precio</th><th class="dm-cifra">Total</th></tr></thead>
+  <tbody>{% for p in partidas %}<tr>
+    <td data-movil="titulo">{{ p.codigo }} · {{ p.descripcion }}</td>
+    <td class="dm-cifra" data-movil="meta">{{ p.cantidad|floatformat:"-4" }}</td>
+    <td class="dm-cifra" data-movil="meta">${{ p.precio_unitario|floatformat:"2g" }}</td>
+    <td class="dm-cifra" data-movil="cifra">${{ p.total|floatformat:"2g" }}</td>
+  </tr>{% endfor %}</tbody>
+</table>
+{% if notas_credito %}
+<h2>Notas de crédito</h2>
+<table class="dm-tabla" data-compacta>
+  <thead><tr><th>Folio</th><th>Fecha</th><th>Reembolso</th><th class="dm-cifra">Total</th></tr></thead>
+  <tbody>{% for fila in notas_credito %}<tr>
+    <td data-movil="titulo">{{ fila.nota.folio }} · {{ fila.nota.motivo }}</td>
+    <td data-movil="meta">{{ fila.nota.fecha|date:"d/m/Y" }}</td>
+    <td data-movil="meta">{% for r in fila.reembolsos %}{{ r.folio }}{% if not forloop.last %}, {% endif %}{% empty %}Sin reembolso{% endfor %}</td>
+    <td class="dm-cifra" data-movil="cifra">${{ fila.nota.total|floatformat:"2g" }}</td>
+  </tr>{% endfor %}</tbody>
+</table>
+{% endif %}
+{% if puede_administrar and not anulada %}
+{% if devuelve_parte %}<p><a class="dm-btn" href="{% url 'djangom_pos:devolver_parte' mostrador.pk %}">Devolver una parte</a></p>{% endif %}
+{% if con_notas_vigentes %}<p class="dm-ayuda">Con devoluciones parciales, lo que queda se devuelve por partes.</p>{% else %}
+{% if mostrador.turno.abierto %}
+<h2>Cancelar</h2>
+<form autocomplete="off" class="dm-form" method="post" action="{% url 'djangom_pos:cancelar' mostrador.pk %}">{% csrf_token %}
+  <div class="dm-campo"><label for="dm-pos-motivo-c">Motivo</label><input id="dm-pos-motivo-c" name="motivo" maxlength="500" required></div>
+  <button class="dm-btn dm-btn-peligro" type="submit">Cancelar la venta</button>
+</form>
+{% endif %}
+<h2>Devolver</h2>
+<form autocomplete="off" class="dm-form" method="post" action="{% url 'djangom_pos:devolver' mostrador.pk %}">{% csrf_token %}
+  <div class="dm-campo"><label for="dm-pos-motivo-d">Motivo</label><input id="dm-pos-motivo-d" name="motivo" maxlength="500" required></div>
+  <div class="dm-campo"><label for="dm-pos-forma-d">Sale en</label>
+    <select id="dm-pos-forma-d" name="forma_pago"><option value="">La forma en que entró</option>
+      {% for f in formas_devolucion %}<option value="{{ f.forma }}">{{ f.nombre }}</option>{% endfor %}
+    </select></div>
+  <button class="dm-btn dm-btn-peligro" type="submit">Devolver toda la venta</button>
+</form>
+{% endif %}{% endif %}
+{% include "djangom/auditoria/historial.html" with registros=registros titulo_historial="Historial" %}
+{% endblock %}

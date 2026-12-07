@@ -1,0 +1,14 @@
+{% extends plantilla_base %}
+{% block title %}Contraseña temporal · COEBSA{% endblock %}
+{% block encabezado %}{% if restablecida %}Contraseña restablecida{% else %}Usuario dado de alta{% endif %}{% endblock %}
+{% block contenido %}
+{% include "nucleo/_migas.html" with config=True actual="Usuarios" %}
+<section class="dm-tarjeta">
+  <dl class="dm-dl">
+    <dt>Usuario</dt><dd>{{ usuario.get_username }}</dd>
+    <dt>Contraseña temporal</dt><dd><code class="co-contrasena">{{ contrasena }}</code></dd>
+  </dl>
+  <p class="dm-aviso" data-tono="aviso">Cópiala y pásasela ahora: no se vuelve a mostrar. Al entrar, el sistema le pedirá cambiarla.</p>
+  <p><a class="dm-btn" href="{% url 'configuracion:usuarios' %}">Volver a usuarios</a></p>
+</section>
+{% endblock %}

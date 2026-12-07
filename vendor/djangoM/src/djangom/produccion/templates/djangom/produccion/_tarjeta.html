@@ -1,0 +1,4 @@
+{% load djangom_formato %}{% comment %}Tarjeta del tablero: `objeto` es la OrdenProduccion.{% endcomment %}
+<a class="dm-tablero-enlace" href="{% url 'djangom_produccion:detalle' objeto.pk %}">{{ objeto.folio }}</a>
+<p>{{ objeto.producto.nombre }} · {{ objeto.cantidad|cantidad }}</p>
+<p><span class="dm-chip" data-tono="{{ objeto.tono }}">{{ objeto.get_estado_display }}</span>{% if objeto.fecha_compromiso %} {{ objeto.fecha_compromiso|fecha_corta }}{% endif %}</p>

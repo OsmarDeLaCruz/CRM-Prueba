@@ -1,0 +1,9 @@
+{% load djangom_automatizaciones %}{% comment %}Un campo de texto del formulario de reglas: `nombre` es el name y, con «dm-autom-», el id al que
+enlaza el resumen de errores. Opcionales: ayuda, ph (placeholder), area (filas de un textarea), tipo (del input), ancho,
+mono y solo (el modo en el que se muestra, para el CSS).{% endcomment %}{% with errs=errores|de:nombre %}<div class="dm-campo"{% if ancho %} data-ancho="{{ ancho }}"{% endif %}{% if solo %} data-solo="{{ solo }}"{% endif %}>
+  <label for="dm-autom-{{ nombre }}">{{ etiqueta }}</label>
+  {% if area %}<textarea id="dm-autom-{{ nombre }}" name="{{ nombre }}" rows="{{ area }}"{% if mono %} class="dm-autom-mono"{% endif %}{% if ph %} placeholder="{{ ph }}"{% endif %}{% if ayuda or errs %} aria-describedby="{% if ayuda %}dm-autom-{{ nombre }}-ayuda{% endif %}{% if errs %} dm-autom-{{ nombre }}-error{% endif %}"{% endif %}{% if errs %} aria-invalid="true"{% endif %}>{{ valor }}</textarea>
+  {% else %}<input type="{{ tipo|default:'text' }}" id="dm-autom-{{ nombre }}" name="{{ nombre }}" value="{{ valor }}"{% if mono %} class="dm-autom-mono"{% endif %}{% if tipo == "number" %} inputmode="numeric"{% endif %}{% if ph %} placeholder="{{ ph }}"{% endif %}{% if ayuda or errs %} aria-describedby="{% if ayuda %}dm-autom-{{ nombre }}-ayuda{% endif %}{% if errs %} dm-autom-{{ nombre }}-error{% endif %}"{% endif %}{% if errs %} aria-invalid="true"{% endif %} autocomplete="off">{% endif %}
+  {% if ayuda %}<p class="dm-ayuda" id="dm-autom-{{ nombre }}-ayuda">{{ ayuda }}</p>{% endif %}
+  {% if errs %}<ul class="dm-errores" id="dm-autom-{{ nombre }}-error">{% for e in errs %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+</div>{% endwith %}

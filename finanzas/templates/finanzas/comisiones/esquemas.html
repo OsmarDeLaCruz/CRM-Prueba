@@ -1,0 +1,20 @@
+{% extends plantilla_base %}{% load djangom_formato %}
+{% block title %}Esquemas de comisión · COEBSA{% endblock %}
+{% block encabezado %}Esquemas de comisión{% endblock %}
+{% block acciones %}<a class="dm-btn dm-btn-primario" href="{% url 'finanzas:esquema_nuevo' %}">Nuevo esquema</a>{% endblock %}
+{% block contenido %}
+<nav class="co-migas" aria-label="Ruta"><ol><li><a href="{% url 'inicio' %}">Inicio</a></li><li><a href="{% url 'finanzas:comisiones' %}">Comisiones</a></li><li><span aria-current="page">Esquemas</span></li></ol></nav>
+<p class="co-tenue co-subtitulo">Un esquema con vendedor gana sobre el general. Solo puede haber uno activo por vendedor y uno general activo.</p>
+{% if esquemas %}<table class="dm-tabla" data-compacta>
+  <thead><tr><th scope="col">Nombre</th><th scope="col">Aplica a</th><th scope="col">Tipo</th><th scope="col" class="dm-cifra">% venta</th><th scope="col" class="dm-cifra">% utilidad</th><th scope="col">Se genera</th><th scope="col">Estado</th></tr></thead>
+  <tbody>{% for e in esquemas %}<tr>
+    <td data-etiqueta="Nombre" data-movil="titulo"><a href="{% url 'finanzas:esquema_editar' e.pk %}"><strong>{{ e.nombre }}</strong></a></td>
+    <td data-etiqueta="Aplica a">{% if e.vendedor %}{{ e.vendedor.get_full_name|default:e.vendedor.username }}{% else %}General{% endif %}</td>
+    <td data-etiqueta="Tipo" data-movil="meta">{{ e.get_tipo_display }}{% if e.tipo == "tabulador" %}<br><span class="co-tenue">sobre {{ e.get_base_tabulador_display|lower }}: {% for t in e.tramos.all %}desde {{ t.utilidad_desde|cantidad }} % → {{ t.porcentaje|cantidad }} %{% if not forloop.last %}; {% endif %}{% empty %}sin tramos{% endfor %}</span>{% endif %}</td>
+    <td data-etiqueta="% venta" class="dm-cifra">{% if e.tipo == "tabulador" %}—{% else %}{{ e.porcentaje|cantidad }} %{% endif %}</td>
+    <td data-etiqueta="% utilidad" class="dm-cifra">{% if e.tipo == "tabulador" %}—{% else %}{{ e.porcentaje_utilidad|cantidad }} %{% endif %}</td>
+    <td data-etiqueta="Se genera">{{ e.get_momento_display }}</td>
+    <td data-etiqueta="Estado" data-movil="estado">{% if e.activo %}<span class="dm-chip" data-tono="bien">Activo</span>{% else %}<span class="dm-chip" data-tono="neutro">Inactivo</span>{% endif %}</td>
+  </tr>{% endfor %}</tbody>
+</table>{% else %}<p class="dm-vacio">Todavía no hay esquemas. Sin esquema activo no se calculan comisiones.</p>{% endif %}
+{% endblock %}

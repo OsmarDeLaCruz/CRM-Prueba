@@ -1,0 +1,29 @@
+{% extends plantilla_base %}
+{% comment %}Alta de la factura de un proveedor (vistas_facturas.nueva): con su XML se llena sola (montos, UUID y partidas);
+sin él se captura. Las partidas vacías no se guardan; con XML y sin partidas, salen de sus conceptos.{% endcomment %}
+{% block title %}Nueva factura de proveedor · COEBSA{% endblock %}
+{% block encabezado %}Nueva factura de proveedor{% endblock %}
+{% block contenido %}
+{% url 'compras:facturas' as lista_url %}{% include "abasto/compras/_migas.html" with lista="Facturas de proveedor" lista_url=lista_url actual="Nueva" %}
+<p class="co-tenue co-subtitulo">Sube el XML del CFDI y se llena lo demás (se revisa que sea para la razón social elegida y que su UUID no esté registrado), o captúrala a mano. Puede ir sin orden de compra.</p>
+<form class="dm-form" method="post" enctype="multipart/form-data" novalidate>{% csrf_token %}
+  {% if form.non_field_errors %}<ul class="dm-errores" role="alert">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  <section class="dm-tarjeta">
+    <h2>Factura</h2>
+    <div class="co-campos">{% for campo in form %}{% if campo.name == "notas" or campo.name == "ordenes" %}{% include "djangom/ui/_campo.html" with campo=campo ancho="completo" %}{% else %}{% include "djangom/ui/_campo.html" with campo=campo %}{% endif %}{% endfor %}</div>
+  </section>
+  <section class="dm-tarjeta">
+    <h2>Partidas</h2>
+    <p class="co-tenue">Producto (por su clave) o descripción, cantidad y costo unitario antes de impuestos. Se comparan contra la orden: lo que no cuadre queda en los avisos de la factura.</p>
+    {{ partidas.management_form }}
+    <datalist id="ab-productos">{% for codigo, nombre in productos %}<option value="{{ codigo }}">{{ nombre }}</option>{% endfor %}</datalist>
+    <table class="dm-tabla">
+      <thead><tr><th scope="col">Código</th><th scope="col">Descripción</th><th scope="col">Cantidad</th><th scope="col">Costo unitario</th></tr></thead>
+      <tbody>{% for p in partidas %}<tr>
+        {% for campo in p %}<td data-etiqueta="{{ campo.label }}"><label class="co-oculto" for="{{ campo.id_for_label }}">{{ campo.label }}</label>{{ campo }}{% for e in campo.errors %}<p class="dm-errores">{{ e }}</p>{% endfor %}</td>{% endfor %}
+      </tr>{% endfor %}</tbody>
+    </table>
+  </section>
+  <div class="dm-acciones"><a class="dm-btn" href="{{ lista_url }}">Cancelar</a><button class="dm-btn dm-btn-primario" type="submit">Registrar factura</button></div>
+</form>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% load djangom_formato %}{% comment %}Pestaña «Base instalada»: equipos que ya operan en el cliente (operacion.EquipoInstalado), con
+fotos de placa y equipo (servidas por /media/ con sesión; no se publican al portal).{% endcomment %}
+<section class="dm-tarjeta"><div class="cat-titulo"><h2>Base instalada</h2>{% if url_nuevo_instalado %}<a class="dm-btn dm-btn-chico" href="{{ url_nuevo_instalado }}" data-dm-comando="Registrar equipo existente de {{ cliente.nombre }}">Registrar equipo</a>{% endif %}</div>
+{% if base_instalada %}<table class="dm-tabla" data-compacta><thead><tr><th scope="col">Equipo</th><th scope="col">Serie</th><th scope="col">Área o proceso</th><th scope="col">Fotos</th><th scope="col"><span class="co-oculto">Acciones</span></th></tr></thead><tbody>
+{% for e in base_instalada %}<tr>
+  <td data-etiqueta="Equipo" data-movil="titulo">{{ e.marca|default:"—" }} {{ e.modelo }}{% if e.notas %}<br><span class="co-tenue">{{ e.notas|truncatechars:120 }}</span>{% endif %}{% if e.levantamiento %}<br><span class="co-tenue">Levantamiento {{ e.levantamiento.folio }}</span>{% endif %}</td>
+  <td data-etiqueta="Serie" data-movil="meta">{{ e.numero_serie|default:"—" }}</td>
+  <td data-etiqueta="Área o proceso">{{ e.area|default:"—" }}</td>
+  <td data-etiqueta="Fotos">{% if e.foto_placa %}<a href="{{ e.foto_placa.url }}" target="_blank" rel="noopener">Placa</a>{% endif %}{% if e.foto_placa and e.foto_equipo %} · {% endif %}{% if e.foto_equipo %}<a href="{{ e.foto_equipo.url }}" target="_blank" rel="noopener">Equipo</a>{% endif %}{% if not e.foto_placa and not e.foto_equipo %}<span class="co-tenue">—</span>{% endif %}</td>
+  <td data-etiqueta="Acciones" data-movil="accion">{% if puede_editar_instalados %}<a class="dm-btn dm-btn-chico dm-btn-fantasma" href="{% url 'operacion:instalado_editar' e.pk %}">Editar</a>{% endif %}</td></tr>{% endfor %}
+</tbody></table>{% else %}<p class="co-tenue">Sin equipos registrados. Registra los que ya operan en su planta, aunque no los haya vendido COEBSA.</p>{% endif %}</section>

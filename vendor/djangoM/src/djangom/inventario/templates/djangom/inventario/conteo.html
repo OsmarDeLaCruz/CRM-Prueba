@@ -1,0 +1,80 @@
+{% extends plantilla_base %}{% load static djangom_formato %}
+{% comment %}Un conteo físico: capturar lo contado como en una hoja (Enter baja a la siguiente fila; se guarda la página
+visible), ver diferencias, aplicar (un ajuste por diferencia) o cancelar. Cerrado, solo se lee.{% endcomment %}
+{% block title %}Conteo {{ conteo.folio }}{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'djangom/inventario/inventario.css' %}">
+<link rel="stylesheet" href="{% static 'djangom/auditoria/auditoria.css' %}">
+<script src="{% static 'djangom/inventario/inventario.js' %}" defer></script>{% endblock %}
+{% block encabezado %}Conteo {{ conteo.folio }}{% endblock %}
+{% block acciones %}<a class="dm-btn" href="{% url 'djangom_inventario:conteos' %}">Conteos</a>{% endblock %}
+
+{% block contenido %}
+<p class="dm-inv-sub">
+  <span class="dm-chip" data-tono="{% if conteo.abierto %}activo{% elif conteo.estado == 'aplicado' %}bien{% else %}neutro{% endif %}">{{ conteo.get_estado_display }}</span>
+  <span>{{ conteo.almacen }}</span>
+  <span>Abierto el {{ conteo.creado|fecha_hora }}</span>
+</p>
+
+<dl class="dm-inv-resumen">
+  <div><dt>Productos</dt><dd>{{ conteo.n_partidas }}</dd></div>
+  <div><dt>Contados</dt><dd>{{ conteo.n_contadas }}</dd></div>
+  <div><dt>Con diferencia</dt><dd>{{ conteo.n_diferencias }}</dd></div>
+</dl>
+{% if conteo.notas %}<p class="dm-aviso" data-tono="neutro">{{ conteo.notas|linebreaksbr }}</p>{% endif %}
+{% if hay_movidos %}<p class="dm-aviso" data-tono="aviso">Algunos productos tuvieron movimientos después de abrir el conteo (marcados abajo). Al aplicar, el ajuste es solo la diferencia contada contra lo que decía el sistema al abrirlo: lo vendido mientras tanto no se pierde.</p>{% endif %}
+
+<section class="dm-tarjeta" aria-labelledby="inv-partidas">
+  <h2 id="inv-partidas">Partidas</h2>
+  <form class="dm-filtros" method="get" role="search" aria-label="Buscar en el conteo">
+    <div class="dm-campo"><label for="inv-q">Buscar producto</label><input type="search" id="inv-q" name="q" value="{{ q }}" placeholder="Código o nombre" maxlength="120"></div>
+    <div class="dm-campo"><label for="inv-ver">Mostrar</label><select id="inv-ver" name="ver" data-autosubmit>{% for clave, texto in vistas %}<option value="{{ clave }}"{% if clave == vista %} selected{% endif %}>{{ texto }}</option>{% endfor %}</select></div>
+    <button class="dm-btn" type="submit">Buscar</button>
+  </form>
+
+  {% if pagina.object_list %}
+  <form autocomplete="off" method="post" novalidate>
+    {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <table class="dm-tabla dm-inv-hoja"{% if conteo.abierto and puede.editar %} data-dm-inv-hoja{% endif %}>
+      <caption>{% if conteo.abierto and puede.editar %}Escribe lo contado; Enter baja a la siguiente fila. Vacío: sin contar (al aplicar no se toca).{% else %}Lo contado contra lo que decía el sistema al abrir el conteo.{% endif %}</caption>
+      <thead><tr><th scope="col">Producto</th><th scope="col" class="dm-cifra">Sistema</th><th scope="col" class="dm-cifra">Contado</th><th scope="col" class="dm-cifra">Diferencia</th></tr></thead>
+      <tbody>
+        {% for p in pagina %}
+        <tr{% if p.diferencia %} data-diferencia{% endif %}>
+          <td data-etiqueta="Producto"><span>{{ p.producto.codigo }} <span class="dm-inv-nombre">{{ p.producto.nombre }}</span>{% if p.movido %} <span class="dm-chip" data-tono="aviso">Se movió</span>{% endif %}</span></td>
+          <td data-etiqueta="Sistema" class="dm-cifra">{{ p.sistema|cantidad }}</td>
+          {% if conteo.abierto and puede.editar %}
+          <td data-etiqueta="Contado" class="dm-cifra"><label class="dm-inv-oculto" for="{{ prefijo }}{{ p.pk }}">Contado de {{ p.producto.codigo }}</label><input id="{{ prefijo }}{{ p.pk }}" name="{{ prefijo }}{{ p.pk }}" value="{{ p.contado|numero_campo }}" inputmode="decimal" autocomplete="off" enterkeyhint="next"></td>
+          {% else %}
+          <td data-etiqueta="Contado" class="dm-cifra">{{ p.contado|cantidad }}</td>
+          {% endif %}
+          <td data-etiqueta="Diferencia" class="dm-cifra">{% if p.diferencia is None %}—{% elif p.diferencia > 0 %}+{{ p.diferencia|cantidad }}{% elif p.diferencia < 0 %}<span class="dm-inv-negativo">{{ p.diferencia|cantidad }}</span>{% else %}0{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% if conteo.abierto and puede.editar %}
+    <div class="dm-inv-guardar"><button class="dm-btn dm-btn-primario" type="submit">Guardar lo contado</button>
+      <span class="dm-ayuda">Se guarda esta página; cambia de página después de guardar.</span></div>
+    {% endif %}
+  </form>
+  {% include "djangom/catalogo/_paginacion.html" %}
+  {% else %}
+  <p class="dm-ayuda">Ninguna partida con estos filtros.</p>
+  {% endif %}
+
+  {% if conteo.abierto and puede.administrar %}
+  <div class="dm-inv-acciones-fila">
+    <form method="post" action="{% url 'djangom_inventario:conteo_aplicar' conteo.pk %}" data-confirmar="¿Aplicar el conteo {{ conteo.folio }}?" data-confirmar-detalle="Se registra un ajuste por cada producto contado con diferencia ({{ conteo.n_diferencias }}). Los no contados no cambian." data-confirmar-boton="Aplicar">
+      {% csrf_token %}<button class="dm-btn dm-btn-primario" type="submit">Aplicar conteo</button>
+    </form>
+    <form method="post" action="{% url 'djangom_inventario:conteo_cancelar' conteo.pk %}" data-confirmar="¿Cancelar el conteo {{ conteo.folio }}?" data-confirmar-detalle="Las existencias no cambian y lo capturado ya no se podrá aplicar." data-confirmar-boton="Cancelar conteo" data-confirmar-peligro>
+      {% csrf_token %}<button class="dm-btn dm-btn-peligro" type="submit">Cancelar conteo</button>
+    </form>
+  </div>
+  {% endif %}
+</section>
+
+<section class="dm-tarjeta">
+  {% include "djangom/auditoria/historial.html" with titulo_historial="Historial" %}
+</section>
+{% endblock %}

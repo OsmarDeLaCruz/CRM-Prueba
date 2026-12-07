@@ -1,0 +1,10 @@
+{% if pagina.paginator.num_pages > 1 %}
+<nav class="dm-paginacion" aria-label="Páginas">
+  <span>Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
+  <ul>
+    {% if pagina.has_previous %}<li><a href="?{% if consulta %}{{ consulta }}&amp;{% endif %}pagina={{ pagina.previous_page_number }}" rel="prev">Anterior</a></li>{% endif %}
+    <li><span aria-current="page">{{ pagina.number }}</span></li>
+    {% if pagina.has_next %}<li><a href="?{% if consulta %}{{ consulta }}&amp;{% endif %}pagina={{ pagina.next_page_number }}" rel="next">Siguiente</a></li>{% endif %}
+  </ul>
+</nav>
+{% endif %}

@@ -1,0 +1,38 @@
+{% extends plantilla_base %}{% load djangom_formato djangom_iconos djangom_registro %}
+{% block title %}Conteo {{ conteo.folio }} · COEBSA{% endblock %}
+{% block cabeza %}{{ block.super }}{% include "almacen/_cabeza.html" %}{% endblock %}
+{% block contenido %}
+<div class="dm-ficha-principal" data-dm-paleta-contexto="En el conteo {{ conteo.folio }}">
+{% cabecera_registro cab %}
+{% if conteo.abierto and puede.editar %}<form method="post" action="{% url 'almacen:conteo_aplicar' conteo.pk %}">{% csrf_token %}<button class="dm-btn{% if siguiente == 'cerrar' %} dm-btn-primario{% endif %}" type="submit" data-confirmar="¿Cerrar el conteo {{ conteo.folio }}?" data-confirmar-detalle="Se generarán {{ conteo.n_diferencias }} ajuste{{ conteo.n_diferencias|pluralize }} y el conteo ya no se podrá editar." data-confirmar-boton="Cerrar conteo" data-dm-comando="Cerrar el conteo {{ conteo.folio }}">Cerrar conteo</button></form>{% endif %}
+<a class="dm-btn dm-btn-fantasma" href="?vista=diferencias&amp;exportar=xlsx" data-dm-comando="Diferencias de {{ conteo.folio }} a Excel">{% icon "download" %} Diferencias a Excel</a>
+{% endcabecera_registro %}
+{% if movidos %}<p class="dm-aviso" data-tono="aviso">{{ movidos }} clave{{ movidos|pluralize }} tuvo movimientos desde que se abrió el conteo; el ajuste corrige solo la diferencia contada contra la existencia congelada.</p>{% endif %}
+{% if conteo.abierto and puede.editar %}<section class="dm-tarjeta al-bloque" aria-labelledby="al-captura"><h2 id="al-captura">Capturar</h2>
+<form class="al-captura" method="post" action="{% url 'almacen:conteo_capturar' conteo.pk %}">{% csrf_token %}
+  {% include "djangom/ui/_campo.html" with campo=captura.clave %}{% include "djangom/ui/_campo.html" with campo=captura.contado %}
+  {% include "almacen/_claves.html" %}
+  <button class="dm-btn{% if siguiente == 'registrar' %} dm-btn-primario{% endif %}" type="submit" data-dm-comando="Registrar conteo en {{ conteo.folio }}">Registrar conteo</button>
+</form><p class="dm-ayuda">Recontar una clave sobrescribe lo anterior.</p></section>{% endif %}
+<nav class="dm-pestanas" aria-label="Partidas">{% for v, t in vistas %}<a href="?vista={{ v }}"{% if vista == v %} aria-current="page"{% endif %}>{{ t }}</a>{% endfor %}</nav>
+<form class="dm-filtros" method="get" role="search"><input type="hidden" name="vista" value="{{ vista }}"><div class="dm-campo"><label for="co-q">Buscar</label><input type="search" id="co-q" name="q" value="{{ q }}" placeholder="Clave o descripción"></div><button class="dm-btn" type="submit">Buscar</button></form>
+{% if pagina.object_list %}
+<table class="dm-tabla" data-compacta>
+  <thead><tr><th scope="col">Clave</th><th scope="col">Descripción</th><th scope="col" class="dm-cifra">Sistema</th><th scope="col" class="dm-cifra">Contado</th><th scope="col" class="dm-cifra">Diferencia</th>{% if conteo.abierto and puede.editar %}<th scope="col"><span class="co-oculto">Acciones</span></th>{% endif %}</tr></thead>
+  <tbody>{% for p in pagina %}<tr>
+    <td data-etiqueta="Clave" data-movil="meta"><a class="al-clave" href="{% url 'almacen:producto_kardex' p.producto_id %}">{{ p.producto.codigo }}</a></td>
+    <td data-etiqueta="Descripción" data-movil="titulo"><a class="co-fila-titulo" href="{% url 'almacen:producto_kardex' p.producto_id %}">{{ p.producto.nombre }}</a></td>
+    <td data-etiqueta="Sistema" class="dm-cifra">{{ p.sistema|cantidad }}</td>
+    <td data-etiqueta="Contado" class="dm-cifra">{{ p.contado|cantidad|default:"—" }}</td>
+    <td data-etiqueta="Diferencia" class="dm-cifra {% if p.diferencia > 0 %}al-bien{% elif p.diferencia < 0 %}al-error{% else %}co-tenue{% endif %}" data-movil="cifra">{% if p.diferencia is None %}—{% elif p.diferencia > 0 %}+{{ p.diferencia|cantidad }}{% else %}{{ p.diferencia|cantidad }}{% endif %}</td>
+    {% if conteo.abierto and puede.editar %}<td data-etiqueta="Acciones" data-movil="accion">{% if p.contado is not None %}<form method="post" action="{% url 'almacen:conteo_quitar' conteo.pk p.pk %}">{% csrf_token %}<button class="dm-btn dm-btn-chico" type="submit" data-confirmar="¿Quitar el conteo de {{ p.producto.codigo }}?" data-confirmar-boton="Quitar">Quitar</button></form>{% endif %}</td>{% endif %}
+  </tr>{% endfor %}</tbody>
+</table>
+{% include "djangom/catalogo/_paginacion.html" %}
+{% else %}<div class="dm-vacio"><h2>Nada aquí</h2><p>{% if vista == "contadas" %}Todavía no hay conteos.{% else %}Ninguna partida en esta vista.{% endif %}</p></div>{% endif %}
+{% if conteo.abierto and puede.editar %}<details class="dm-tarjeta al-bloque"><summary>Cancelar el conteo</summary>
+<form class="dm-form" method="post" action="{% url 'almacen:conteo_cancelar' conteo.pk %}">{% csrf_token %}{% include "djangom/ui/_campo.html" with campo=cancelar.motivo %}
+<div class="dm-acciones"><button class="dm-btn dm-btn-peligro" type="submit" data-confirmar="¿Cancelar el conteo {{ conteo.folio }}?" data-confirmar-detalle="Las existencias no cambian." data-confirmar-peligro>Cancelar conteo</button></div></form></details>{% endif %}
+{% linea_tiempo eventos titulo="Actividad" vacio="Sin movimientos todavía." %}
+</div>
+{% endblock %}

@@ -1,0 +1,41 @@
+{% extends plantilla_base %}
+{% comment %}Conocimiento de un bot (vistas_chatbot.conocimiento): textos y preguntas frecuentes. Llegan al modelo como
+dato, nunca como instrucción.{% endcomment %}
+{% block title %}Conocimiento de {{ bot.nombre }}{% endblock %}
+{% block cabeza %}{{ block.super }}{% include "djangom/automatizaciones/_cabeza_bot.html" %}{% endblock %}
+{% block encabezado %}Conocimiento de «{{ bot.nombre }}»{% endblock %}
+{% block contenido %}
+{% include "djangom/automatizaciones/_nav.html" %}
+{% if puede_administrar %}
+<form autocomplete="off" method="post" class="dm-tarjeta dm-bot-ficha">{% csrf_token %}<input type="hidden" name="_op" value="crear">
+  <h2>Agregar</h2>
+  <div class="dm-form">
+    <div class="dm-campo"><label for="dm-con-titulo">Título o pregunta</label><input id="dm-con-titulo" name="titulo" maxlength="200" required></div>
+    <div class="dm-campo"><label for="dm-con-tipo">Tipo</label><select id="dm-con-tipo" name="tipo">{% for v, t in tipos %}<option value="{{ v }}">{{ t }}</option>{% endfor %}</select></div>
+    <div class="dm-campo" data-ancho="completo"><label for="dm-con-contenido">Contenido o respuesta</label><textarea id="dm-con-contenido" name="contenido" rows="3" maxlength="20000" required></textarea></div>
+  </div>
+  <button class="dm-btn dm-btn-primario" type="submit">Agregar</button>
+</form>
+{% endif %}
+{% if fichas %}
+<ul class="dm-bot-fichas">
+  {% for f in fichas %}
+  <li class="dm-tarjeta">
+    <details><summary><strong>{{ f.titulo }}</strong> <span class="dm-chip" data-tono="neutro">{{ f.get_tipo_display }}</span></summary>
+    <div class="dm-autom-texto">{{ f.contenido|linebreaks }}</div>
+    {% if puede_administrar %}
+    <form autocomplete="off" method="post">{% csrf_token %}<input type="hidden" name="_op" value="editar"><input type="hidden" name="id" value="{{ f.pk }}">
+      <div class="dm-form">
+        <div class="dm-campo"><label for="dm-con-t{{ f.pk }}">Título</label><input id="dm-con-t{{ f.pk }}" name="titulo" value="{{ f.titulo }}" maxlength="200" required></div>
+        <div class="dm-campo"><label for="dm-con-p{{ f.pk }}">Tipo</label><select id="dm-con-p{{ f.pk }}" name="tipo">{% for v, t in tipos %}<option value="{{ v }}"{% if f.tipo == v %} selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+        <div class="dm-campo" data-ancho="completo"><label for="dm-con-c{{ f.pk }}">Contenido</label><textarea id="dm-con-c{{ f.pk }}" name="contenido" rows="3" required>{{ f.contenido }}</textarea></div>
+      </div>
+      <button class="dm-btn dm-btn-chico" type="submit">Guardar</button>
+    </form>
+    <form autocomplete="off" method="post">{% csrf_token %}<input type="hidden" name="_op" value="borrar"><input type="hidden" name="id" value="{{ f.pk }}"><button class="dm-btn dm-btn-chico dm-btn-peligro" type="submit">Borrar</button></form>
+    {% endif %}</details>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}<div class="dm-vacio"><h2>Sin conocimiento</h2><p>Agrega horarios, precios, políticas o preguntas frecuentes: el bot responde con esto.</p></div>{% endif %}
+{% endblock %}

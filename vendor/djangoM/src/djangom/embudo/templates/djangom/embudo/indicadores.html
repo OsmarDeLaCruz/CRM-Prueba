@@ -1,0 +1,77 @@
+{% extends plantilla_base %}{% load static djangom_formato %}
+{% comment %}Indicadores del embudo (vistas_indicadores.tablero_indicadores). Las definiciones están en
+djangom.embudo.indicadores; aquí solo se pintan. Gráficas SVG del servidor (djangom.graficas, con graficas.css) y la
+barra de periodo de djangom.periodo. El embudo por etapa es foto de hoy: no cambia con el periodo y lo dice.{% endcomment %}
+{% block title %}Indicadores del embudo{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'djangom/embudo/embudo.css' %}">
+<link rel="stylesheet" href="{% static 'djangom/graficas/graficas.css' %}">
+<link rel="stylesheet" href="{% static 'djangom/periodo/periodo.css' %}">
+<script src="{% static 'djangom/periodo/periodo.js' %}" defer></script>{% endblock %}
+{% block encabezado %}Indicadores del embudo{% endblock %}
+{% block contenido %}
+<div class="dm-embudo-barra">
+  {% include "djangom/embudo/_pestanas.html" %}
+  <form class="dm-filtros dm-embudo-filtro" method="get" aria-label="Filtrar los indicadores">
+    {% for k, v in barra.otros %}{% if k != "responsable" and k != "moneda" %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endif %}{% endfor %}
+    {% for k, v in periodo.parametros %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+    {% include "djangom/embudo/_responsable.html" %}
+    {% if monedas %}<div class="dm-campo">
+      <label for="dm-embudo-moneda">Moneda</label>
+      <select id="dm-embudo-moneda" name="moneda" data-autosubmit>{% for m in monedas %}<option value="{{ m }}"{% if m == moneda %} selected{% endif %}>{{ m }}</option>{% endfor %}</select>
+    </div>{% endif %}
+    <noscript><button class="dm-btn" type="submit">Filtrar</button></noscript>
+  </form>
+</div>
+{% include "djangom/periodo/barra.html" %}
+
+<section class="dm-embudo-cifras" aria-label="Cifras de {{ periodo.nombre }}">
+  <div class="dm-tarjeta"><p class="dm-embudo-cifra-titulo">Pronóstico</p><p class="dm-embudo-cifra">{{ pronostico.total|dinero:moneda }}</p><p class="dm-embudo-tenue">ganado + ponderado de lo abierto</p></div>
+  <div class="dm-tarjeta"><p class="dm-embudo-cifra-titulo">Ganado</p><p class="dm-embudo-cifra">{{ cierres.monto_ganado|dinero:moneda }}</p><p class="dm-embudo-tenue">{{ cierres.ganadas }} ganada{{ cierres.ganadas|pluralize }}</p></div>
+  <div class="dm-tarjeta"><p class="dm-embudo-cifra-titulo">Tasa de éxito</p><p class="dm-embudo-cifra">{{ cierres.tasa_exito|porcentaje:0 }}</p><p class="dm-embudo-tenue">ganadas entre {{ cierres.ganadas|add:cierres.perdidas }} cerrada{{ cierres.ganadas|add:cierres.perdidas|pluralize }}</p></div>
+  <div class="dm-tarjeta"><p class="dm-embudo-cifra-titulo">Creada → ganada</p><p class="dm-embudo-cifra">{{ conversion.tasa_ganada|porcentaje:0 }}</p><p class="dm-embudo-tenue">de {{ conversion.creadas }} creada{{ conversion.creadas|pluralize }} en el periodo</p></div>
+</section>
+
+<section class="dm-tarjeta" aria-labelledby="dm-embudo-pron">
+  <h2 id="dm-embudo-pron">Pronóstico por mes de cierre</h2>
+  <p class="dm-ayuda">Lo ganado en el mes más Σ monto × probabilidad de lo abierto con cierre estimado en él.{% if pronostico.sin_cierre %} {{ pronostico.sin_cierre }} abierta{{ pronostico.sin_cierre|pluralize }} sin cierre estimado no entra{{ pronostico.sin_cierre|pluralize:"n" }}.{% endif %}{% if pronostico.atrasadas %} {{ pronostico.atrasadas }} con el cierre ya pasado.{% endif %}</p>
+  <div class="dm-embudo-grafica">{{ g_pronostico }}</div>
+  <div class="dm-embudo-tabla">
+  <table class="dm-tabla">
+    <caption class="dm-embudo-oculto">Pronóstico por mes</caption>
+    <thead><tr><th scope="col">Mes</th><th scope="col" class="dm-cifra">Ganado</th><th scope="col" class="dm-cifra">Ponderado</th><th scope="col" class="dm-cifra">Abierto sin ponderar</th><th scope="col" class="dm-cifra">Pronóstico</th></tr></thead>
+    <tbody>
+    {% for m in pronostico.meses %}<tr><th scope="row">{{ m.etiqueta }}</th><td data-etiqueta="Ganado" class="dm-cifra">{{ m.ganado|dinero:moneda }}</td><td data-etiqueta="Ponderado" class="dm-cifra">{{ m.ponderado|dinero:moneda }}</td><td data-etiqueta="Sin ponderar" class="dm-cifra">{{ m.bruto|dinero:moneda }}</td><td data-etiqueta="Pronóstico" class="dm-cifra"><strong>{{ m.total|dinero:moneda }}</strong></td></tr>{% endfor %}
+    </tbody>
+    <tfoot><tr><th scope="row">Total</th><td data-etiqueta="Ganado" class="dm-cifra">{{ pronostico.ganado|dinero:moneda }}</td><td data-etiqueta="Ponderado" class="dm-cifra">{{ pronostico.ponderado|dinero:moneda }}</td><td data-etiqueta="Sin ponderar" class="dm-cifra">{{ pronostico.bruto|dinero:moneda }}</td><td data-etiqueta="Pronóstico" class="dm-cifra"><strong>{{ pronostico.total|dinero:moneda }}</strong></td></tr></tfoot>
+  </table>
+  </div>
+</section>
+
+<div class="dm-embudo-rejilla">
+  <section class="dm-tarjeta" aria-labelledby="dm-embudo-hoy">
+    <h2 id="dm-embudo-hoy">Abiertas por etapa, hoy</h2>
+    <p class="dm-ayuda">Foto de hoy: no cambia con el periodo. {{ foto.cantidad }} abierta{{ foto.cantidad|pluralize }} por {{ foto.monto|dinero:moneda }} ({{ foto.ponderado|dinero:moneda }} ponderado).{% if foto.otras_monedas %} {{ foto.otras_monedas }} en otra moneda cuenta{{ foto.otras_monedas|pluralize:"n" }} solo en la cantidad.{% endif %}</p>
+    {% if g_etapas %}<div class="dm-embudo-grafica">{{ g_etapas }}</div>{% else %}<p class="dm-embudo-tenue">No hay oportunidades abiertas.</p>{% endif %}
+  </section>
+  <section class="dm-tarjeta" aria-labelledby="dm-embudo-conv">
+    <h2 id="dm-embudo-conv">Conversión</h2>
+    <p class="dm-ayuda">De las creadas {{ periodo.frase }}: cuántas llegaron a cada etapa y cuántas se ganaron.</p>
+    {% if g_conversion %}<div class="dm-embudo-grafica">{{ g_conversion }}</div>
+    <ul class="dm-embudo-pasos">{% for p in conversion.pasos %}<li><span>{{ p.titulo }}</span> <span class="dm-embudo-num">{{ p.cantidad }}{% if p.tasa is not None %} · {{ p.tasa|porcentaje:0 }} del paso anterior{% endif %}</span></li>{% endfor %}</ul>
+    {% else %}<p class="dm-embudo-tenue">No se creó ninguna oportunidad {{ periodo.frase }}.</p>{% endif %}
+  </section>
+  <section class="dm-tarjeta" aria-labelledby="dm-embudo-tiempos">
+    <h2 id="dm-embudo-tiempos">Tiempo en cada etapa</h2>
+    <p class="dm-ayuda">Promedio de las estancias que terminaron {{ periodo.frase }}.</p>
+    <table class="dm-tabla dm-embudo-compacta">
+      <thead><tr><th scope="col">Etapa</th><th scope="col" class="dm-cifra">Días</th><th scope="col" class="dm-cifra">Salidas</th></tr></thead>
+      <tbody>{% for t in tiempos %}<tr><th scope="row">{{ t.etapa.nombre }}</th><td data-etiqueta="Días" class="dm-cifra">{% if t.dias is None %}—{% else %}{{ t.dias }}{% endif %}</td><td data-etiqueta="Salidas" class="dm-cifra">{{ t.estancias }}</td></tr>{% endfor %}</tbody>
+    </table>
+  </section>
+  <section class="dm-tarjeta" aria-labelledby="dm-embudo-motivos">
+    <h2 id="dm-embudo-motivos">Motivos de pérdida</h2>
+    <p class="dm-ayuda">Perdidas {{ periodo.frase }}: {{ cierres.perdidas }} por {{ cierres.monto_perdido|dinero:moneda }}.</p>
+    {% if g_motivos %}<div class="dm-embudo-grafica">{{ g_motivos }}</div>{% else %}<p class="dm-embudo-tenue">No se perdió ninguna {{ periodo.frase }}.</p>{% endif %}
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends plantilla_base %}{% load static djangom_iconos djangom_opciones %}
+{% comment %}Listado de órdenes de compra (vistas.listado). Filtros por GET: búsqueda (folio o proveedor), estado, comprador y
+un periodo opcional de djangom.periodo sobre la fecha de la orden (nunca una ventana móvil). Con htmx el form pide
+solo _resultados.html. Usa las clases de djangom/documentos/documentos.css, como el listado de ventas.{% endcomment %}
+{% block title %}Compras{% endblock %}
+{% block cabeza %}{{ block.super }}
+<link rel="stylesheet" href="{% static 'djangom/documentos/documentos.css' %}">
+{% if periodo %}<link rel="stylesheet" href="{% static 'djangom/periodo/periodo.css' %}">
+<script src="{% static 'djangom/periodo/periodo.js' %}" defer></script>{% endif %}
+{% endblock %}
+{% block encabezado %}Compras{% endblock %}
+{% block acciones %}
+<a class="dm-btn" href="{% url 'djangom_compras:facturas' %}">Cuentas por pagar</a>
+<a class="dm-btn" href="{% url 'djangom_compras:exportar' %}{% if consulta %}?{{ consulta }}{% endif %}" data-descarga="Generando Excel…">Exportar a Excel</a>
+{% if puede_editar %}<a class="dm-btn dm-btn-primario" href="{% url 'djangom_compras:nueva' %}{% if proveedor_filtrado %}?proveedor={{ proveedor_filtrado.pk }}{% endif %}">Nueva orden</a>{% endif %}
+{% endblock %}
+{% block contenido %}
+<form class="dm-filtros" method="get" action="{% url 'djangom_compras:listado' %}" role="search" aria-label="Filtrar órdenes de compra"
+      hx-get="{% url 'djangom_compras:listado' %}" hx-target="#dm-compras-resultados" hx-push-url="true">
+  <div class="dm-campo dm-documento-buscar">
+    <label for="dm-compras-q">Buscar</label>
+    <input id="dm-compras-q" type="search" name="q" value="{{ filtros.q }}" placeholder="Folio, proveedor o RFC" autocomplete="off">
+  </div>
+  <div class="dm-campo">
+    <label for="dm-compras-estado">Estado</label>
+    <select id="dm-compras-estado" name="estado" data-autosubmit>
+      <option value="">Todas</option>
+      {% for clave, nombre in estados.items %}<option value="{{ clave }}"{% if filtros.estado == clave %} selected{% endif %}>{{ nombre }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="dm-campo">
+    <label for="dm-compras-comprador">Comprador</label>
+    <select id="dm-compras-comprador" name="comprador" data-autosubmit>
+      <option value="">Todos</option>
+      <option value="yo"{% if filtros.comprador == "yo" %} selected{% endif %}>Las mías</option>
+      {% opciones_usuarios compradores filtros.comprador %}
+    </select>
+  </div>
+  {% if proveedor_filtrado %}<input type="hidden" name="proveedor" value="{{ proveedor_filtrado.pk }}">{% endif %}
+  {% if periodo %}
+  {% include "djangom/periodo/filtro.html" with etiqueta_periodo="Fecha" %}
+  <a class="dm-btn dm-btn-chico" href="?{{ sin_periodo }}">Quitar periodo</a>
+  {% else %}
+  <a class="dm-btn" href="?{{ con_periodo }}">{% icon "calendar-grid" tamano=16 %} Elegir periodo</a>
+  {% endif %}
+  <button class="dm-btn" type="submit">Filtrar</button>
+</form>
+{% if proveedor_filtrado %}{% url 'djangom_contactos:detalle' proveedor_filtrado.pk as url_proveedor %}<p class="dm-aviso" data-tono="neutro">Solo las de {% if url_proveedor %}<a href="{{ url_proveedor }}">{{ proveedor_filtrado.nombre }}</a>{% else %}{{ proveedor_filtrado.nombre }}{% endif %}. <a href="?{{ sin_proveedor }}">Ver las de todos</a></p>{% endif %}
+{% if aviso_periodo %}<p class="dm-aviso" data-tono="aviso" role="status">{{ aviso_periodo }}</p>{% endif %}
+<div id="dm-compras-resultados" class="dm-documento-resultados">{% include "djangom/compras/_resultados.html" %}</div>
+{% endblock %}

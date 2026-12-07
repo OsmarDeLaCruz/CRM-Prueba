@@ -1,0 +1,34 @@
+{% extends "componentes/_base.html" %}{% load djangom_sinconexion %}
+{% comment %}Catálogo: indicador sin conexión (tests/componentes/sinconexion.py, docs/componentes/sinconexion.md). El vivo lo
+crea sinconexion.js abajo a la izquierda; las copias quietas usan su mismo marcado (crearIndicador) con
+`position: static` solo aquí. data-caso es de las pruebas, no del contrato.{% endcomment %}
+
+{% block cabeza %}{{ block.super }}{% sinconexion_cabecera %}
+<style>
+  .cat-sc .dm-sc-indicador { position: static; }
+  .cat-sc [data-caso="bien"] a { display: inline-flex; }
+  .cat-sc-fila { display: grid; gap: 4px; }
+</style>{% endblock %}
+
+{% block muestra %}
+<section class="cat-estado cat-ancho cat-sc" data-estado="estados">
+  <h2>Estados (copias quietas)</h2>
+  {% for estado, texto, nota in estados %}
+  <div class="cat-sc-fila">
+    <div class="dm-sc-indicador" data-estado="{{ estado }}" data-caso="{% if forloop.last %}largo{% else %}{{ estado }}{% endif %}"><a href="#"><span class="dm-sc-punto" aria-hidden="true"></span><span class="dm-sc-texto">{{ texto }}</span></a></div>
+    <p>{{ nota }}</p>
+  </div>
+  {% endfor %}
+  <div class="dm-sc-indicador" data-estado="bien" data-caso="bien-real" hidden><a href="#"><span class="dm-sc-punto"></span><span class="dm-sc-texto">En línea</span></a></div>
+</section>
+
+<section class="cat-estado cat-ancho" data-estado="vivo" data-caso="captura">
+  <h2>Indicador vivo y cola</h2>
+  <p>El indicador real está abajo a la izquierda: aparece sin red o con pendientes. Sin red, este envío queda en la cola y sube solo al volver.</p>
+  <form method="post" action="/sc/captura/" class="dm-form" data-dm-sinconexion="Captura del catálogo" data-dm-form="quedar">
+    {% csrf_token %}
+    <div class="dm-campo"><label for="cat-sc-titulo">Título</label><input id="cat-sc-titulo" name="titulo" required></div>
+    <div class="cat-fila"><button type="submit" class="dm-btn dm-btn-primario">Enviar</button></div>
+  </form>
+</section>
+{% endblock %}

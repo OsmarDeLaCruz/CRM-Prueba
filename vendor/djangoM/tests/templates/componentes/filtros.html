@@ -1,0 +1,48 @@
+{% extends "componentes/_base.html" %}{% load djangom_vistas %}
+{% comment %}Catálogo: filtros (tests/componentes/filtros.py, docs/componentes/filtros.md). data-caso y data-estado son
+solo del catálogo. La lista de abajo responde a los filtros para que el envío automático se vea.{% endcomment %}
+
+{% block muestra %}
+<section class="cat-estado cat-ancho" data-estado="reposo">
+  <h2>Barra de filtros (escritorio abierta; teléfono plegada tras un botón)</h2>
+  <form class="dm-filtros" method="get" role="search" aria-label="Filtros de la lista">
+    <details class="dm-filtros-plegable" data-caso="plegable">
+      <summary>Filtros<span data-filtros-activos></span></summary>
+      <div class="dm-filtros-cuerpo">
+        {% include "djangom/ui/_campo.html" with campo=form.q %}
+        {% include "djangom/ui/_campo.html" with campo=form.estado %}
+        {% include "djangom/ui/_campo.html" with campo=form.desde %}
+        <details class="dm-filtros-mas" data-caso="mas">
+          <summary>Más filtros<span data-filtros-activos></span></summary>
+          <div class="dm-filtros-mas-cuerpo">
+            {% include "djangom/ui/_campo.html" with campo=form.vendedor %}
+            {% include "djangom/ui/_campo.html" with campo=form.ciudad %}
+            {% include "djangom/ui/_campo.html" with campo=form.vencidos %}
+          </div>
+        </details>
+        <button class="dm-btn dm-btn-primario" type="submit" data-caso="filtrar">Filtrar</button>
+      </div>
+    </details>
+  </form>
+  {% chips_filtros form %}
+  <ul>{% for r in filas %}<li data-caso="fila">{{ r.nombre }} · {{ r.estado }} · {{ r.ciudad }}</li>{% endfor %}</ul>
+  {% if not filas %}<div class="dm-vacio" data-caso="sin-resultados"><h3>Sin resultados</h3><p>Ningún registro coincide con estos filtros.</p></div>{% endif %}
+</section>
+
+<section class="cat-estado" data-estado="vacio">
+  <h2>Vacío: sin filtros, sin cuenta ni chips</h2>
+  <form class="dm-filtros" method="get" onsubmit="return false">
+    <div class="dm-campo"><label for="cat-vacio-q">Buscar</label><input id="cat-vacio-q" type="search" placeholder="Nombre o folio"></div>
+    <button class="dm-btn" type="submit">Filtrar</button>
+  </form>
+</section>
+
+<section class="cat-estado" data-estado="largo">
+  <h2>Caso largo: opción y valor largos</h2>
+  <form class="dm-filtros" method="get" onsubmit="return false">
+    <div class="dm-campo"><label for="cat-largo-s">Cliente</label><select id="cat-largo-s"><option>{{ form.fields.vendedor.choices.3.1 }}</option></select></div>
+    <div class="dm-campo"><label for="cat-largo-q">Buscar</label><input id="cat-largo-q" type="search" value="Comercializadora Internacional de Productos Agroindustriales"></div>
+    <button class="dm-btn" type="submit">Filtrar</button>
+  </form>
+</section>
+{% endblock %}

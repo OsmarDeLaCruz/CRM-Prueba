@@ -1,0 +1,11 @@
+{% comment %}Campos del diálogo «Terminar» (detalle y taller) para `ot` y sus `renglones`: una serie por pieza de cada
+equipo; en una OT por pieza las series son opcionales (servicios._faltan_al_terminar).{% endcomment %}
+{% if ot.por_pieza %}
+<p class="dm-ayuda">Números de serie opcionales. Cada pieza debe llevar su descripción{% if ot.tipo == "fabricacion" %}, material y plano o medidas{% endif %}. Se descarga del inventario el material apartado.</p>
+{% else %}
+<p class="dm-ayuda">Una serie por pieza, separadas por coma. Se descarga del inventario el material apartado.</p>
+{% endif %}
+{% for e in renglones %}
+<div class="dm-campo"><label for="series-{{ e.pk }}">{{ ot.nombre_renglon }} {{ e.orden }} · {{ e.cantidad }} {{ e.cantidad|pluralize:"pieza,piezas" }}{% if ot.por_pieza %}{% if e.pieza %} · {{ e.pieza }}{% endif %} (series opcionales){% elif e.bomba %} · {{ e.bomba }}{% endif %}</label>
+  <input id="series-{{ e.pk }}" name="series_{{ e.pk }}" value="{{ e.numeros_serie|join:', ' }}" placeholder="SN-0001, SN-0002" autocomplete="off"></div>
+{% empty %}<p class="dm-aviso" data-tono="aviso">Esta orden no tiene {% if ot.por_pieza %}piezas{% else %}equipos{% endif %}.</p>{% endfor %}

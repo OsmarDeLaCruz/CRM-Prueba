@@ -1,0 +1,49 @@
+{% load djangom_formato %}{% comment %}El renglón de djangom/documentos/_partida.html más el tiempo de entrega de la partida (abasto, vistas_orden_captura). captura.js cambia __prefix__ en todos los campos.{% endcomment %}
+<div class="dm-documento-renglon{% if f.errors %} dm-documento-con-error{% endif %}" data-dm-documento-renglon data-prefijo="{{ f.prefix }}"{% if f.DELETE.value %} hidden{% endif %}>
+  {{ f.id }}{{ f.producto }}{{ f.ORDER.as_hidden }}<span hidden>{{ f.DELETE }}</span>
+  <div class="dm-documento-mover">
+    <button type="button" class="dm-documento-icono" data-dm-documento-subir aria-label="Subir" hidden>↑</button>
+    <button type="button" class="dm-documento-icono" data-dm-documento-bajar aria-label="Bajar" hidden>↓</button>
+  </div>
+  <div class="dm-campo dm-documento-combo" data-dm-campo>
+    <label class="dm-documento-etiqueta" for="{{ f.buscar.auto_id }}">Producto</label>
+    {{ f.buscar }}
+    <ul class="dm-documento-opciones" role="listbox" id="{{ f.prefix }}-opciones" hidden></ul>
+    <span class="dm-documento-unidad" data-dm-documento-unidad>{{ vista.unidad }}</span>
+    {% if f.buscar.errors %}<ul class="dm-errores">{% for e in f.buscar.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  </div>
+  <div class="dm-campo dm-documento-descripcion" data-dm-campo>
+    <label class="dm-documento-etiqueta" for="{{ f.descripcion.auto_id }}">Descripción</label>
+    {{ f.descripcion }}
+    {% if f.descripcion.errors %}<ul class="dm-errores">{% for e in f.descripcion.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  </div>
+  <div class="dm-campo dm-documento-numero" data-dm-campo>
+    <label class="dm-documento-etiqueta" for="{{ f.cantidad.auto_id }}">Cantidad</label>
+    {{ f.cantidad }}
+    {% if f.cantidad.errors %}<ul class="dm-errores">{% for e in f.cantidad.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  </div>
+  <div class="dm-campo dm-documento-numero" data-dm-campo>
+    <label class="dm-documento-etiqueta" for="{{ f.precio_unitario.auto_id }}">{{ f.precio_unitario.label }}</label>
+    <input type="number" name="{{ f.precio_unitario.html_name }}" id="{{ f.precio_unitario.auto_id }}" step="any" inputmode="decimal" min="0"
+      value="{{ f.precio_unitario.value|numero_campo:2 }}"{% if vista.sugerido %} placeholder="{{ vista.sugerido }}"{% endif %}{% if f.precio_unitario.errors %} aria-invalid="true"{% endif %}>
+    {% if f.precio_unitario.errors %}<ul class="dm-errores">{% for e in f.precio_unitario.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  </div>
+  <div class="dm-campo dm-documento-numero dm-documento-desc" data-dm-campo>
+    <label class="dm-documento-etiqueta" for="{{ f.descuento_porcentaje.auto_id }}">Desc. %</label>
+    {{ f.descuento_porcentaje }}
+    {% if f.descuento_porcentaje.errors %}<ul class="dm-errores">{% for e in f.descuento_porcentaje.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  </div>
+  <div class="dm-documento-importe">
+    <span class="dm-documento-etiqueta" aria-hidden="true">Importe</span>
+    <output class="dm-cifra" data-dm-documento-importe for="{{ f.cantidad.auto_id }} {{ f.precio_unitario.auto_id }}">{{ vista.importe|default:"—" }}</output>
+  </div>
+  <div class="dm-documento-quitar">
+    <button type="button" class="dm-btn dm-btn-chico dm-btn-peligro" data-dm-documento-quitar hidden>Quitar</button>
+  </div>
+  <div class="dm-campo co-oc-entrega" data-dm-campo>
+    <label for="{{ f.tiempo_entrega.auto_id }}">{{ f.tiempo_entrega.label }}</label>
+    {{ f.tiempo_entrega }}
+    {% if f.tiempo_entrega.errors %}<ul class="dm-errores">{% for e in f.tiempo_entrega.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  </div>
+  {% for e in f.non_field_errors %}<p class="dm-errores dm-documento-error-renglon">{{ e }}</p>{% endfor %}
+</div>

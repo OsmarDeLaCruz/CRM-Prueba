@@ -1,0 +1,38 @@
+{% extends plantilla_base %}{% load static %}
+{% comment %}Conexiones de agentes (djangom.mcp.vistas_crm.conexiones): lo autorizado a Claude o ChatGPT por OAuth, con
+su alcance, y el botón para revocarlo.{% endcomment %}
+{% block title %}Conexiones de agentes{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'djangom/mcp/mcp.css' %}">{% endblock %}
+{% block encabezado %}Conexiones de agentes{% endblock %}
+{% block contenido %}
+{% if conexiones %}
+<ul class="dm-mcp-lista">
+  {% for c in conexiones %}
+  <li class="dm-tarjeta">
+    <div class="dm-mcp-fila">
+      <h2>{{ c.cliente|default:c.aplicacion }}</h2>
+      {% if c.activa %}<span class="dm-chip" data-tono="exito">Activa</span>{% else %}<span class="dm-chip" data-tono="neutro">Revocada</span>{% endif %}
+    </div>
+    <p class="dm-mcp-meta">
+      <span>Aplicación: {{ c.aplicacion }}</span>
+      <span>Usuario: {{ c.usuario.nombre }}</span>
+      <span>Autorizada: {{ c.creada_texto }}</span>
+      <span>Último uso: {{ c.ultimo_uso_texto|default:"nunca" }}</span>
+    </p>
+    <dl class="dm-mcp-datos">
+      <dt>Ve</dt><dd>{{ c.ver|join:", "|default:"nada" }}</dd>
+      <dt>Cambia</dt><dd>{{ c.mover|join:", "|default:"nada" }}</dd>
+    </dl>
+    {% if puede_editar and c.activa %}
+    <form method="post" action="{% url 'djangom_mcp_crm:revocar' c.id %}" class="dm-mcp-revocar">
+      {% csrf_token %}
+      <button class="dm-btn dm-btn-peligro" type="submit">Revocar</button>
+    </form>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<div class="dm-vacio"><h2>Sin conexiones</h2><p>Cuando conectes este CRM a Claude o ChatGPT, la conexión aparece aquí.</p></div>
+{% endif %}
+{% endblock %}

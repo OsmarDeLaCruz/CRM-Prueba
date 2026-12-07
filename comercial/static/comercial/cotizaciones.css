@@ -1,0 +1,179 @@
+/* Cotizaciones: solo lo que djangom.ui y documentos.css no cubren. Sin colores de marca: tokens --dm-*. */
+.co-cot-folio { font-weight: 600; font-variant-numeric: tabular-nums; }
+.co-cot-razon { display: block; font-size: .8em; }
+.co-cot-tabla td { vertical-align: top; }
+.co-cot-rapido .dm-documento-menu a { display: block; padding: .4rem .75rem; }
+
+.co-cot-datos { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: .25rem 1rem; }
+.co-cot-datos > dt { grid-column: auto; }
+.co-cot-interno { grid-template-columns: minmax(0,1fr) auto; margin-top: .75rem; border-top: 1px solid var(--dm-linea); padding-top: .5rem; }
+.co-cot-interno dd.dm-cifra { text-align: right; }
+.co-cot-negativo { color: var(--dm-error-tinta, #b42318); font-weight: 600; }
+.co-cot-piezas summary { cursor: pointer; font-size: .9em; }
+.co-cot-piezas ul { margin: .25rem 0 0; padding-left: 1.1rem; font-size: .9em; }
+.co-cot-previa summary { cursor: pointer; }
+.co-cot-previa iframe { width: 100%; height: 70vh; min-height: 24rem; border: 1px solid var(--dm-linea); border-radius: .5rem; margin-top: .75rem; background: var(--dm-superficie); }
+.co-cot-dialogo-ancho { width: min(56rem, calc(100vw - 2rem)); }
+.co-cot-convertir input, .co-cot-convertir select { max-width: 100%; }
+.co-cot-convertir input[type="number"] { width: 7rem; }
+
+/* El acoplamiento va pegado a su partida: sangrado y con una barra al lado, para no confundirlo con otra partida. */
+.co-cot-acople { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .75rem;
+  margin-left: 1rem; padding: .35rem .75rem; border-left: 3px solid var(--dm-primario);
+  background: color-mix(in srgb, var(--dm-primario) 6%, transparent); border-radius: 0 .5rem .5rem 0; }
+.co-cot-acople-titulo { color: var(--dm-tenue); font-size: .85em; }
+.co-cot-acople-costo { font-size: .9em; }
+.co-cot-acople-aviso { color: var(--dm-aviso-tinta); font-size: .9em; font-weight: 600; }
+.co-cot-acople-costo[hidden], .co-cot-acople-aviso[hidden] { display: none; }
+/* Con JavaScript el botón guarda y abre el acoplamiento; sin él queda el enlace (solo de partidas ya guardadas). */
+.co-cot-acople [data-co-acoplamiento] { display: none; }
+.co-con-js .co-cot-acople [data-co-acoplamiento] { display: inline-flex; }
+.co-con-js .co-cot-acople [data-co-acoplamiento-enlace] { display: none; }
+.co-cot-extra { grid-column: 1 / -1; font-size: .9em; }
+.co-cot-extra summary { cursor: pointer; color: var(--dm-tinta); font-weight: 600; }
+.co-cot-extra-campos { display: grid; gap: .5rem; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); padding-top: .5rem; }
+.co-cot-componentes input, .co-cot-componentes select { width: 100%; min-width: 0; }
+.co-cot-componentes input[type="checkbox"] { width: auto; }
+
+/* Listado: el cliente no se parte letra por letra y la tabla se desplaza dentro de su caja, no la página. */
+.co-cot-caja { overflow-x: auto; max-width: 100%; }
+.co-cot-vendedor { display: block; font-size: .85em; }
+@media (min-width: 700px) {
+  .co-cot-tabla .dm-documento-cliente { display: block; min-width: 8rem; word-break: normal; overflow-wrap: break-word; }
+  .co-cot-tabla td:nth-child(2), .co-cot-tabla td:nth-child(4), .co-cot-tabla .dm-chip { white-space: nowrap; }
+}
+.co-cot-editor { max-width: 100%; min-width: 0; }
+/* Sin overflow propio: recortaba la lista del buscador y el borde de «Quitar». */
+.co-cot-editor .dm-documento-renglones { overflow: visible; }
+
+/* Renglón del editor: sin descuento por partida (es global), una columna menos que el de djangoM. */
+@media screen and (min-width: 761px) {
+  .co-cot-renglon { grid-template-columns: 32px minmax(0, 1.3fr) minmax(0, 2fr) 6rem 7.5rem 7.5rem 5.5rem; }
+}
+/* Tableta: en una sola fila, producto y descripción se quedaban en un puñado de letras. Producto y descripción ocupan
+   su fila entera, las cifras otra, y cada campo lleva su rótulo porque la cabecera ya no coincide. */
+@media screen and (min-width: 761px) and (max-width: 1100px) {
+  .co-cot-renglon { grid-template-columns: 32px repeat(3, minmax(0, 1fr)) 5.5rem; }
+  .co-cot-renglon.dm-documento-renglon-cabeza { display: none; }
+  .co-cot-renglon .dm-documento-etiqueta { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; font-size: 12.5px; font-weight: 600; }
+  .co-cot-renglon .dm-documento-mover { grid-column: 1; grid-row: 1; }
+  .co-cot-renglon .dm-documento-combo { grid-column: 2 / 5; grid-row: 1; }
+  .co-cot-renglon .dm-documento-quitar { grid-column: 5; grid-row: 1; align-self: start; }
+  .co-cot-renglon .dm-documento-descripcion { grid-column: 2 / -1; }
+  .co-cot-renglon .dm-documento-numero:has(input[name$="cantidad"]) { grid-column: 2; }
+  .co-cot-renglon .dm-documento-importe { grid-column: 4 / -1; flex-direction: column; align-items: flex-end; justify-content: flex-start; gap: 4px; }
+  .co-cot-renglon .co-cot-extra, .co-cot-renglon .co-cot-foto-fila, .co-cot-renglon .co-cot-acople { grid-column: 2 / -1; }
+}
+.co-cot-existencia { display: block; color: var(--dm-tenue); font-size: 12.5px; }
+.co-cot-existencia:empty, .co-cot-existencia[hidden] { display: none; }
+.co-cot-existencia[data-tono="aviso"] { color: var(--dm-aviso-tinta); font-weight: 600; }
+.co-cot-cliente { color: inherit; font-weight: 600; text-decoration: none; }
+.co-cot-cliente:hover { text-decoration: underline; }
+.co-cot-mxn { display: block; font-size: .85em; }
+.co-cot-vigencia { display: block; margin-top: 4px; color: var(--dm-tenue); font-size: .85em; }
+.co-cot-vigencia[data-tono="error"] { color: var(--dm-error-tinta); font-weight: 600; }
+.co-cot-vigencia[data-tono="aviso"] { color: var(--dm-aviso-tinta); font-weight: 600; }
+
+/* «Agregar cliente nuevo…» junto al selector: un renglón vacío del alto del rótulo lo deja a la altura del control (con
+   align-self: end se iba al fondo de la fila cuando otro campo traía ayuda debajo). */
+.co-cliente-nuevo { align-self: start; }
+.co-cliente-nuevo::before { content: "\00a0"; font-size: var(--dm-texto-sm); font-weight: 550; }
+/* Foto de la partida en el editor: miniatura cuadrada, como la del PDF con fotos. */
+.co-cot-foto-fila { grid-column: 1 / -1; display: flex; align-items: center; gap: .5rem; }
+.co-cot-foto-fila .co-mini { width: 48px; height: 48px; }
+.co-cot-foto-fila .co-acop-foto-etq, .co-cot-foto-fila .co-zoom { cursor: pointer; }
+.co-cot-foto-fila .co-acop-sinfoto { display: flex; align-items: center; justify-content: center; color: var(--dm-tenue); border-style: dashed; }
+.co-cot-foto-fila .co-acop-sinfoto svg { width: 26px; height: 26px; }
+.co-cot-foto-fila .co-acop-sinfoto[hidden], .co-cot-foto-fila .co-zoom[hidden] { display: none; }
+.co-cot-foto-previa { width: 6rem; height: 6rem; object-fit: contain; border: 1px solid var(--dm-linea); border-radius: .5rem; background: var(--dm-superficie); }
+.co-cot-foto-quitar { display: inline-flex; align-items: center; gap: .35rem; font-weight: normal; }
+.co-cot-foto-quitar[hidden] { display: none; }
+
+/* Acoplamiento: renglones de captura.js con costo, moneda, importe y compra en lugar de precio. Dos líneas por pieza:
+   foto, código, descripción, cantidad, costo, moneda e importe; abajo, marca, tipo, entrega, compra y quitar. Las
+   medidas dependen del ancho de la lista (no de la ventana, que comparte con el menú lateral). */
+.co-acop-campos { min-width: 0; margin: 0; padding: 0; border: 0; }
+.co-acop-envio { position: absolute; width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); }
+.co-acop-costo { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem; margin: .75rem 0; }
+.co-acop-carga { align-items: flex-end; margin-bottom: .25rem; }
+.co-acop-compra { display: flex; align-items: center; gap: .35rem; min-height: var(--dm-control); font-weight: normal; white-space: nowrap; }
+.co-acop-compra input { width: auto; }
+.co-cot-componentes { container-type: inline-size; }
+.co-acop-renglon { column-gap: 12px; row-gap: 12px; padding: 14px 0; }
+.co-acop-renglon > * { min-width: 0; }
+/* Foto de la pieza: la miniatura abre el selector de archivo; al pasar el cursor se amplía (nucleo.css: .co-zoom). */
+.co-acop-foto { display: flex; flex-direction: column; align-items: flex-start; gap: .25rem; }
+.co-acop-foto-etq { display: block; cursor: pointer; font-weight: normal; }
+.co-acop-foto .co-mini { width: 56px; height: 56px; }
+.co-acop-foto-etq .co-zoom { display: block; cursor: pointer; }
+.co-acop-sinfoto { display: flex; align-items: center; justify-content: center; color: var(--dm-tenue); border-style: dashed; }
+.co-acop-sinfoto svg { width: 30px; height: 30px; }
+.co-acop-foto-etq:hover .co-acop-sinfoto { color: var(--dm-primario); border-color: var(--dm-primario); }
+.co-acop-sinfoto[hidden], .co-acop-foto .co-zoom[hidden] { display: none; }
+.co-acop-archivo { position: absolute; width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); }
+.co-acop-foto-quitar { display: flex; align-items: center; gap: .25rem; font-size: var(--dm-texto-xs); font-weight: normal; white-space: nowrap; }
+.co-acop-foto-quitar[hidden] { display: none; }
+.co-acop-foto-quitar input { width: auto; }
+.co-acop-importe { align-self: end; justify-content: flex-end; }
+.co-acop-extra { display: grid; gap: 12px; align-items: end; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); }
+.co-acop-extra .dm-documento-etiqueta, .co-acop-importe .dm-documento-etiqueta { position: static; width: auto; height: auto;
+  overflow: visible; clip-path: none; white-space: normal; color: var(--dm-tinta); font-size: 13px; font-weight: 600; }
+.co-acop-extra .dm-documento-quitar { grid-column: auto; grid-row: auto; min-height: 0; }
+@container (min-width: 960px) {
+  .co-acop-renglon { grid-template-columns: 4.5rem minmax(9rem, 1.2fr) minmax(12rem, 2fr) 6rem 8rem 5.5rem 8.5rem; }
+  .co-acop-renglon > .co-acop-foto { grid-column: 1; grid-row: 1 / span 2; }
+  .co-acop-renglon > .co-acop-extra { grid-column: 2 / -1; grid-row: 2;
+    grid-template-columns: minmax(8rem, 1fr) 9rem minmax(8rem, 1fr) auto auto; }
+  .co-acop-renglon > .dm-documento-combo, .co-acop-renglon > .dm-documento-descripcion,
+  .co-acop-renglon > .dm-documento-numero, .co-acop-renglon > .co-acop-moneda, .co-acop-renglon > .co-acop-importe { grid-row: 1; grid-column: auto; }
+  .co-acop-renglon > .co-acop-importe { min-height: var(--dm-control); }
+  .co-acop-renglon > .co-acop-importe .dm-documento-etiqueta { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+/* Lista angosta (tableta, teléfono o menú lateral abierto): sin encabezado, cada campo con su etiqueta a la vista. */
+@container (max-width: 959px) {
+  .co-acop-renglon.dm-documento-renglon-cabeza { display: none; }
+  .co-acop-renglon { grid-template-columns: repeat(6, minmax(0, 1fr)); margin-top: 10px; padding: 12px;
+    border: 1px solid var(--dm-linea); border-radius: var(--dm-radio); background: var(--dm-superficie); }
+  .co-acop-renglon .dm-documento-etiqueta { position: static; width: auto; height: auto; overflow: visible; clip-path: none;
+    white-space: normal; color: var(--dm-tinta); font-size: 13px; font-weight: 600; }
+  .co-acop-renglon > .co-acop-foto, .co-acop-renglon > .co-acop-extra { grid-column: 1 / -1; grid-row: auto; }
+  .co-acop-renglon > .co-acop-foto { flex-direction: row; align-items: center; gap: .75rem; }
+  .co-acop-renglon > .dm-documento-combo, .co-acop-renglon > .dm-documento-descripcion { grid-column: span 3; grid-row: auto; }
+  .co-acop-renglon > .dm-documento-numero:has(input[name$="cantidad"]) { grid-column: span 1; grid-row: auto; }
+  .co-acop-renglon > .dm-documento-numero:has(input[name$="costo_unitario"]) { grid-column: span 2; grid-row: auto; }
+  .co-acop-renglon > .co-acop-moneda { grid-column: span 1; grid-row: auto; }
+  .co-acop-renglon > .co-acop-importe { grid-column: span 2; grid-row: auto; flex-direction: column; align-items: flex-end; justify-content: flex-start; }
+}
+@container (max-width: 559px) {
+  .co-acop-renglon > .dm-documento-combo, .co-acop-renglon > .dm-documento-descripcion { grid-column: 1 / -1; }
+  .co-acop-renglon > .dm-documento-numero:has(input[name$="cantidad"]), .co-acop-renglon > .co-acop-moneda { grid-column: span 3; }
+  .co-acop-renglon > .dm-documento-numero:has(input[name$="costo_unitario"]), .co-acop-renglon > .co-acop-importe { grid-column: span 3; }
+}
+/* Partida del detalle con su foto al lado: miniatura que se amplía al pasar el cursor (nucleo.css: .co-zoom). */
+.co-cot-con-foto { display: flex; align-items: flex-start; gap: .625rem; }
+.co-cot-con-foto .co-zoom { flex: none; }
+.co-cot-con-foto .dm-documento-concepto { min-width: 0; }
+/* Ficha técnica de la partida (pantalla de acoplamiento): observaciones y las tablas de fluido y operación. */
+.co-ficha-tecnica { margin-top: 1.25rem; padding-top: .75rem; border-top: 1px solid var(--dm-linea); }
+.co-ficha-grupos { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); margin-top: .75rem; }
+.co-ficha-grupo { display: grid; gap: .5rem; margin: 0; padding: .75rem; border: 1px solid var(--dm-linea); border-radius: var(--dm-radio); min-width: 0; }
+.co-ficha-grupo legend { padding: 0 .35rem; font-weight: 600; }
+/* Aviso de borradores sin guardar al abrir «Nueva cotización». */
+.co-borradores { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: .75rem; }
+.co-borrador { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem;
+  padding: .75rem 1rem; border: 1px solid var(--dm-linea); border-radius: var(--dm-radio); background: var(--dm-superficie); }
+.co-borrador-datos { display: grid; gap: .15rem; min-width: 0; }
+.co-borrador-acciones { display: flex; gap: .5rem; flex-wrap: wrap; }
+.co-borrador-acciones form { margin: 0; }
+.co-borradores-pie { margin: 1rem 0 0; display: flex; justify-content: flex-end; }
+/* Estado del autoguardado, bajo los botones del editor. */
+.co-autoguardado { margin-top: .5rem; }
+.co-autoguardado[data-tono="bien"] { color: var(--dm-bien-tinta, var(--dm-tenue)); }
+.co-autoguardado[data-tono="aviso"] { color: var(--dm-aviso-tinta, var(--dm-tenue)); }
+
+/* Costo, margen y precio de venta sugerido del renglón (tarea 11 del 30 nov): una pila bajo el precio unitario. */
+.co-cot-margen { display: grid; gap: .3rem; margin-top: .5rem; padding-top: .5rem; border-top: 1px dashed var(--dm-linea); font-size: .85em; text-align: left; }
+.co-cot-margen-fila { display: flex; flex-direction: column; margin: 0; }
+.co-cot-margen-etq { display: grid; gap: .15rem; font-weight: 600; color: var(--dm-tenue); font-size: .9em; }
+.co-cot-margen input { width: 100%; }
+.co-cot-margen .dm-btn { white-space: normal; }

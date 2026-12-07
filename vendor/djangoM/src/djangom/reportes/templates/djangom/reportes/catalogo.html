@@ -1,0 +1,16 @@
+{% extends plantilla_base %}
+{% comment %}Catálogo de referencia: los reportes que el usuario puede correr, por módulo.{% endcomment %}
+{% block title %}Reportes{% endblock %}
+{% block encabezado %}Reportes{% endblock %}
+{% block contenido %}
+{% for nombre, reportes in grupos %}
+<section class="dm-tarjeta">
+  <h2>{{ nombre }}</h2>
+  <ul>
+    {% for r in reportes %}<li><a href="{% url 'djangom_reportes:detalle' r.clave %}">{{ r.titulo }}</a>{% if r.descripcion %}<p class="dm-ayuda">{{ r.descripcion }}</p>{% endif %}</li>{% endfor %}
+  </ul>
+</section>
+{% empty %}
+<p class="dm-vacio">No tienes reportes disponibles.</p>
+{% endfor %}
+{% endblock %}

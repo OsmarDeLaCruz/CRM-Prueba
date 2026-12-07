@@ -1,0 +1,17 @@
+# Nada de secretos, bases locales ni entornos dentro de la imagen.
+.env
+.env.*
+!.env.ejemplo
+*.sqlite3
+.venv/
+.git/
+.agents/
+.claude/
+.cache/
+__pycache__/
+*.pyc
+media/
+staticfiles/
+source/datos/
+source/junta/
+secrets/

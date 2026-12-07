@@ -1,0 +1,58 @@
+/* djangom.contactos: solo lo que ningún componente de djangom.ui cubre. Estado: en incubación.
+   Colores en tokens --dm-* (los define ui.css o el proyecto). */
+
+.dm-contactos-tenue { color: var(--dm-tenue); }
+.dm-contactos-sub { display: block; margin: 0; color: var(--dm-tenue); font-size: 13.5px; }
+.dm-contactos-rfc { font-variant-numeric: tabular-nums; letter-spacing: .02em; white-space: nowrap; }
+.dm-contactos-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+.dm-contactos-oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Listado: el nombre es la primera columna y puede ser largo (ui.css no parte la primera columna, pensada para un
+   folio). Teléfono y correo no se parten a media palabra. */
+.dm-contactos-tabla .dm-tabla tbody td:first-child { white-space: normal; min-width: 14rem; }
+.dm-contactos-nombre { display: grid; gap: 4px; justify-items: start; }
+.dm-contactos-nombre > a { font-weight: 600; }
+.dm-contactos-tel { white-space: nowrap; }
+.dm-contactos-correo { overflow-wrap: anywhere; }
+.dm-filtros .dm-contactos-buscar { flex: 2 1 240px; max-width: 360px; }
+
+/* Detalle */
+.dm-contactos-cabecera { display: grid; gap: 10px; }
+.dm-contactos-rejilla { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 16px; }
+.dm-contactos-titulo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px;
+  margin: 0 0 12px; }
+.dm-tarjeta .dm-contactos-titulo h2 { margin: 0; }
+.dm-contactos-lista { display: grid; margin: 0; padding: 0; list-style: none; }
+.dm-contactos-lista > li { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between;
+  gap: 8px 16px; padding: 12px 0; border-top: 1px solid var(--dm-linea); }
+.dm-contactos-lista > li:first-child { padding-top: 0; border-top: 0; }
+.dm-contactos-lista > li:last-child { padding-bottom: 0; }
+.dm-contactos-elemento { display: grid; flex: 1 1 16rem; gap: 6px; min-width: 0; }
+.dm-contactos-elemento p { margin: 0; overflow-wrap: anywhere; }
+.dm-contactos-medios { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.dm-contactos-lista form { display: contents; }
+#historial .dm-auditoria-titulo { margin: 0 0 12px; font-size: 16px; }
+:where(.dm-contactos-cabecera, .dm-contactos-rejilla, .dm-tarjeta[id]) { scroll-margin-top: 16px; }
+
+/* Formulario: tarjetas con su rejilla de campos y la barra de botones al pie. */
+.dm-contactos-form { display: grid; gap: 16px; }
+.dm-contactos-form .dm-tarjeta .dm-ayuda + .dm-form { margin-top: 12px; }
+.dm-contactos-resumen p { margin: 0; }
+.dm-contactos-resumen > * + * { margin-top: 6px; }
+.dm-contactos-resumen ul { margin: 6px 0 0; padding-left: 20px; }
+.dm-contactos-duplicados li + li { margin-top: 4px; }
+.dm-contactos-pie { justify-content: flex-start; }
+.dm-acciones > form { display: contents; }
+
+@media screen and (max-width: 640px) {
+  .dm-contactos-tabla .dm-tabla tbody td:first-child { min-width: 0; }
+  .dm-filtros .dm-contactos-buscar { max-width: none; }
+  .dm-contactos-lista .dm-acciones { flex: 1 1 100%; }
+  .dm-contactos-pie .dm-btn { flex: 1 1 auto; }
+}
+.dm-tarjeta > .dm-contactos-chips + .dm-dl { margin-top: 12px; }
+
+/* Nombre y nombre comercial suelen ser razones sociales largas: en una columna de las cuatro se leían cortados. */
+@media screen and (min-width: 641px) {
+  .dm-contactos-form .dm-campo:has(> [name="nombre"], > [name="nombre_comercial"]) { grid-column: span 2; }
+}

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ticket {{ venta }}</title>
+{% comment %}El ticket imprimible, también la fuente del PDF. Ancho de rollo de 80 mm; imprimirlo en una impresora física es de cada CRM.{% endcomment %}
+<style>{{ css }}
+@page { size: 80mm auto; margin: 3mm; }
+body { max-width: 74mm; margin: 0 auto; font-size: 11px; }
+table { width: 100%; border-collapse: collapse; }
+td.c { text-align: right; white-space: nowrap; }
+.centro { text-align: center; }
+.total td { font-weight: 700; border-top: 1px solid currentColor; }
+@media print { .sin-imprimir { display: none; } }
+</style>
+</head>
+<body>
+<div class="centro">
+  <strong>{{ emisor.nombre|default:emisor.razon_social }}</strong><br>
+  {% if emisor.rfc %}RFC {{ emisor.rfc }}<br>{% endif %}{% if emisor.direccion %}{{ emisor.direccion }}<br>{% endif %}
+  {{ venta }} · {{ mostrador.turno.caja.nombre }} · {{ mostrador.turno.folio }}<br>
+  {{ generado|date:"d/m/Y H:i" }}
+</div>
+{% if anulada %}<p class="centro"><strong>{{ mostrador.get_estado_display|upper }}</strong></p>{% endif %}
+<p>Cliente: {{ cliente.nombre }}</p>
+<table>
+  {% for p in partidas %}
+  <tr><td colspan="2">{{ p.codigo }} {{ p.descripcion }}</td></tr>
+  <tr><td>{{ p.cantidad|floatformat:"-4" }} × ${{ p.precio_unitario|floatformat:"2g" }}</td><td class="c">${{ p.total|floatformat:"2g" }}</td></tr>
+  {% endfor %}
+  <tr><td>Subtotal</td><td class="c">${{ venta.subtotal|floatformat:"2g" }}</td></tr>
+  {% if venta.descuento %}<tr><td>Descuento</td><td class="c">-${{ venta.descuento|floatformat:"2g" }}</td></tr>{% endif %}
+  {% for nombre, importe, resta in desglose %}<tr><td>{{ nombre }}</td><td class="c">{% if resta %}-{% endif %}${{ importe|floatformat:"2g" }}</td></tr>{% endfor %}
+  <tr class="total"><td>Total {{ venta.moneda }}</td><td class="c">${{ venta.total|floatformat:"2g" }}</td></tr>
+  {% for c in cobros %}<tr><td>{{ c.forma_texto }}{% if c.referencia %} ({{ c.referencia }}){% endif %}</td><td class="c">${{ c.monto|floatformat:"2g" }}</td></tr>{% endfor %}
+  {% if cambio %}<tr><td>Cambio</td><td class="c">${{ cambio|floatformat:"2g" }}</td></tr>{% endif %}
+</table>
+<p>{{ con_letra }}</p>
+{% if emisor.leyenda %}<p class="centro">{{ emisor.leyenda }}</p>{% endif %}
+<p class="sin-imprimir centro"><button type="button" onclick="window.print()" autofocus>Imprimir</button></p>
+</body>
+</html>

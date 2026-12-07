@@ -1,0 +1,40 @@
+{% extends plantilla_base %}{% load static djangom_formato %}
+{% comment %}Variación de referencia (vistas.variacion): estándar de lo producido contra real, de lo terminado en el periodo.{% endcomment %}
+{% block title %}Variación de costo{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'djangom/periodo/periodo.css' %}">
+<script src="{% static 'djangom/periodo/periodo.js' %}" defer></script>{% endblock %}
+{% block encabezado %}Variación de costo{% endblock %}
+{% block acciones %}<a class="dm-btn" href="{% url 'djangom_produccion:variacion_exportar' %}{% if consulta %}?{{ consulta }}{% endif %}">Exportar</a>{% endblock %}
+{% block contenido %}
+{% include "djangom/produccion/_pestanas.html" %}
+<form class="dm-filtros" method="get" aria-label="Elegir periodo">
+  {% include "djangom/periodo/filtro.html" with etiqueta_periodo="Terminadas en" %}
+  {% if aviso %}<span class="dm-periodo-aviso" role="status">{{ aviso }}</span>{% endif %}
+  <button class="dm-btn" type="submit">Filtrar</button>
+</form>
+{% if filas %}
+<table class="dm-tabla">
+  <caption>{{ periodo.etiqueta }}</caption>
+  <thead><tr><th scope="col">Orden</th><th scope="col" class="dm-cifra">Producido</th><th scope="col" class="dm-cifra">Estándar</th><th scope="col" class="dm-cifra">Real</th><th scope="col" class="dm-cifra">Diferencia</th></tr></thead>
+  <tbody>
+  {% for f in filas %}
+    <tr>
+      <td data-etiqueta="Orden"><a href="{% url 'djangom_produccion:detalle' f.orden.pk %}">{{ f.orden.folio }}</a> {{ f.orden.producto.nombre }}</td>
+      <td data-etiqueta="Producido" class="dm-cifra">{{ f.producido|cantidad }}</td>
+      <td data-etiqueta="Estándar" class="dm-cifra">{{ f.variacion.estandar|dinero }}</td>
+      <td data-etiqueta="Real" class="dm-cifra">{{ f.variacion.real|dinero }}</td>
+      <td data-etiqueta="Diferencia" class="dm-cifra">{{ f.variacion.diferencia|dinero }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+  <tfoot><tr>
+    <th scope="row">Total</th><td data-etiqueta="Producido"></td>
+    <td data-etiqueta="Estándar" class="dm-cifra">{{ totales.estandar|dinero }}</td>
+    <td data-etiqueta="Real" class="dm-cifra">{{ totales.real|dinero }}</td>
+    <td data-etiqueta="Diferencia" class="dm-cifra">{{ totales.diferencia|dinero }}</td>
+  </tr></tfoot>
+</table>
+{% else %}
+<div class="dm-vacio"><h2>Sin órdenes terminadas</h2><p>Ninguna orden terminó en este periodo.</p></div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,7 @@
+{% autoescape off %}Te dieron acceso al portal{% if marca %} de {{ marca }}{% endif %}.
+
+Pon tu contraseña con este enlace. Se usa una sola vez y caduca en {{ horas }} horas:
+
+{{ enlace }}
+
+Si no esperabas este correo, ignóralo.{% endautoescape %}

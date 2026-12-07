@@ -1,0 +1,50 @@
+{
+ "data": [
+  {
+   "name": "pedido_enviado",
+   "language": "es",
+   "category": "UTILITY",
+   "topic": "ORDER_MANAGEMENT",
+   "body": "Hola {{1}}, tu pedido {{2}} va en camino.",
+   "body_params": [
+    "Ana",
+    "1"
+   ],
+   "body_param_types": [
+    "TEXT",
+    "TEXT"
+   ],
+   "id": "76350"
+  },
+  {
+   "name": "cita_nombrada",
+   "language": "es",
+   "category": "UTILITY",
+   "status": "APPROVED",
+   "parameter_format": "NAMED",
+   "id": "76351",
+   "components": [
+    {
+     "type": "BODY",
+     "text": "Tu cita es el {{fecha}}."
+    }
+   ]
+  },
+  {
+   "name": "rechazada",
+   "language": "es",
+   "category": "UTILITY",
+   "status": "REJECTED",
+   "body": "x",
+   "id": "76352"
+  },
+  {
+   "name": "promo",
+   "language": "es",
+   "category": "MARKETING",
+   "status": "APPROVED",
+   "body": "x",
+   "id": "76353"
+  }
+ ]
+}

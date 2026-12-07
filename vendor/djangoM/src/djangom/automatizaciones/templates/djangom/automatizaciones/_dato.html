@@ -1,0 +1,10 @@
+{% load djangom_automatizaciones %}{% comment %}Un dato de un paso «accion», según el esquema de la entrada de la acción (formulario.campos_de_accion).
+Todos aceptan una variable; sí/no y las opciones muestran un select mientras no la lleven.{% endcomment %}{% with errs=errores|de:c.nombre %}<div class="dm-campo"{% if c.clase == "largo" or c.clase == "json" %} data-ancho="completo"{% endif %}>
+  <label for="dm-autom-{{ c.nombre }}">{{ c.etiqueta }}{% if c.requerido %}<span aria-hidden="true"> *</span><span class="dm-autom-oculto"> (obligatorio)</span>{% endif %} <code class="dm-autom-prop">{{ c.prop }}</code></label>
+  {% if c.clase == "bool" and not c.variable %}<select id="dm-autom-{{ c.nombre }}" name="{{ c.nombre }}"><option value="">Por defecto</option><option value="true"{% if c.valor == "true" %} selected{% endif %}>Sí</option><option value="false"{% if c.valor == "false" %} selected{% endif %}>No</option></select>
+  {% elif c.clase == "opciones" and not c.variable %}<select id="dm-autom-{{ c.nombre }}" name="{{ c.nombre }}"><option value="">Por defecto</option>{% for o in c.opciones %}<option value="{{ o }}"{% if o == c.valor %} selected{% endif %}>{{ o }}</option>{% endfor %}</select>
+  {% elif c.clase == "largo" or c.clase == "json" %}<textarea id="dm-autom-{{ c.nombre }}" name="{{ c.nombre }}" rows="3"{% if c.clase == "json" %} class="dm-autom-mono"{% endif %}{% if errs %} aria-invalid="true" aria-describedby="dm-autom-{{ c.nombre }}-error"{% endif %}>{{ c.valor }}</textarea>
+  {% else %}<input type="text" id="dm-autom-{{ c.nombre }}" name="{{ c.nombre }}" value="{{ c.valor }}" autocomplete="off"{% if c.clase == "fecha" %} placeholder="AAAA-MM-DD o una variable"{% elif c.clase == "lista" %} placeholder="Separados por comas"{% endif %}{% if errs %} aria-invalid="true" aria-describedby="dm-autom-{{ c.nombre }}-error"{% endif %}>{% endif %}
+  {% if c.ayuda %}<p class="dm-ayuda">{{ c.ayuda }}</p>{% endif %}
+  {% if errs %}<ul class="dm-errores" id="dm-autom-{{ c.nombre }}-error">{% for e in errs %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+</div>{% endwith %}

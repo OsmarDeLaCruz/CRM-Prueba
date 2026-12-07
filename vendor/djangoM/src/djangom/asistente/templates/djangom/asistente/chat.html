@@ -1,0 +1,52 @@
+{% extends plantilla_base %}{% load static %}
+{% comment %}Chat del asistente (djangom.asistente.vistas): historial propio a un lado, la conversación y el campo para
+escribir. asistente.js envía sin recargar; sin JS, el formulario hace POST y vuelve a esta página.{% endcomment %}
+{% block title %}Asistente{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'djangom/asistente/asistente.css' %}">
+<script src="{% static 'djangom/asistente/asistente.js' %}" defer></script>{% endblock %}
+{% block encabezado %}Asistente{% endblock %}
+{% block acciones %}{% if conversacion %}<a class="dm-btn" href="{% url 'djangom_asistente:inicio' %}">Nueva conversación</a>{% endif %}{% endblock %}
+{% block contenido %}
+<div class="dm-asistente">
+  <nav class="dm-asistente-historial" aria-label="Conversaciones">
+    <h2>Conversaciones</h2>
+    {% if conversaciones %}
+    <ul>
+      {% for c in conversaciones %}
+      <li><a href="{% url 'djangom_asistente:conversacion' c.id %}"{% if conversacion and conversacion.pk == c.id %} aria-current="page"{% endif %}>{{ c.titulo }}</a></li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="dm-asistente-tenue">Aún no hay conversaciones.</p>
+    {% endif %}
+  </nav>
+  <section class="dm-asistente-chat dm-tarjeta" aria-label="Conversación">
+    {% if conversacion %}
+    <div class="dm-asistente-cabeza">
+      <h2>{{ conversacion.titulo }}</h2>
+      {% if conversacion.contaminada %}<span class="dm-chip" data-tono="aviso" title="Leyó texto de clientes o proveedores: el CRM puede pedir más aprobaciones.">Leyó texto de terceros</span>{% endif %}
+      {% if puede_editar %}
+      <form method="post" action="{% url 'djangom_asistente:borrar' conversacion.pk %}" class="dm-asistente-borrar">
+        {% csrf_token %}<button class="dm-btn dm-btn-chico dm-btn-peligro" type="submit">Borrar</button>
+      </form>
+      {% endif %}
+    </div>
+    {% endif %}
+    <ol class="dm-asistente-mensajes" aria-live="polite" data-asistente-mensajes>
+      {% for v in mensajes %}{% include "djangom/asistente/_mensaje.html" with m=v.m pasos=v.pasos conversacion_id=v.conversacion_id %}{% empty %}
+      <li class="dm-asistente-vacio" data-asistente-vacio><p>Pídele al CRM lo que harías a mano: «¿qué cotizaciones vencen esta semana?», «registra una llamada con…». Actúa con tus permisos y te dice qué acción usó.</p></li>
+      {% endfor %}
+    </ol>
+    <p class="dm-aviso" data-tono="error" data-asistente-error hidden></p>
+    {% if puede_editar %}
+    <form autocomplete="off" class="dm-asistente-form" method="post" action="{% url 'djangom_asistente:enviar' %}" data-asistente-enviar data-asistente-principal>
+      {% csrf_token %}
+      <input type="hidden" name="conversacion" value="{{ conversacion.pk|default:'' }}">
+      <label class="dm-asistente-oculto" for="dm-asistente-texto">Mensaje</label>
+      <textarea id="dm-asistente-texto" name="texto" rows="2" maxlength="8000" required placeholder="Escribe tu petición"></textarea>
+      <button class="dm-btn dm-btn-primario" type="submit">Enviar</button>
+    </form>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% load djangom_automatizaciones %}{% comment %}Una condición «campo, operador, valor» de una lista (`pre`); `f` trae su clave y lo escrito.{% endcomment %}{% with base=pre|add:"-"|add:f.clave %}<li class="dm-autom-fila" data-autom-fila>
+  <input type="hidden" name="{{ pre }}-fila" value="{{ f.clave }}">
+  {% with n=base|add:"-campo" %}{% include "djangom/automatizaciones/_texto.html" with nombre=n etiqueta="Campo" valor=f.campo mono=True ph="evento.salida.total" ayuda="" %}{% endwith %}
+  {% with n=base|add:"-op" %}<div class="dm-campo">
+    <label for="dm-autom-{{ n }}">Operador</label>
+    <select id="dm-autom-{{ n }}" name="{{ n }}">{% for o, texto in operadores %}<option value="{{ o }}"{% if o == f.op %} selected{% endif %}>{{ texto }}</option>{% endfor %}</select>
+    {% include "djangom/automatizaciones/_errores.html" with nombre=n %}
+  </div>{% endwith %}
+  {% with n=base|add:"-valor" %}{% include "djangom/automatizaciones/_texto.html" with nombre=n etiqueta="Valor" valor=f.valor mono=False ph="" ayuda="" %}{% endwith %}
+  <button type="submit" class="dm-btn dm-btn-chico dm-autom-quitar-fila" name="_op" value="quitar_fila:{{ pre }}:{{ f.clave }}" data-autom-op="quitar_fila">Quitar<span class="dm-autom-oculto"> condición</span></button>
+</li>{% endwith %}

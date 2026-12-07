@@ -1,0 +1,44 @@
+{% extends "componentes/_base.html" %}
+{% comment %}Catálogo: combobox de autocompletar (tests/componentes/autocompletar.py, docs/componentes/autocompletar.md).
+data-caso es solo para las pruebas; no es parte del contrato del componente.{% endcomment %}
+
+{% block muestra %}
+<section class="cat-estado" data-estado="reposo">
+  <h2>Reposo, foco y elegir (flechas, Enter, Esc, Tab o clic)</h2>
+  <form class="dm-form" method="post" action="{% url 'autocompletar_enviar' %}" data-caso="form">
+    {% csrf_token %}
+    <div class="dm-campo"><label for="{{ form.cliente.id_for_label }}">Cliente</label>{{ form.cliente }}</div>
+    <div class="dm-campo"><label for="{{ form.con_valor.id_for_label }}">Cliente con valor inicial</label>{{ form.con_valor }}</div>
+    <div class="dm-acciones"><button class="dm-btn" type="reset" data-caso="reiniciar">Deshacer cambios</button>
+      <button class="dm-btn dm-btn-primario" type="submit">Guardar</button></div>
+  </form>
+  {% if recibido %}<p class="dm-aviso" data-tono="bien" data-caso="recibido">Se recibió: {{ recibido }}</p>{% endif %}
+</section>
+
+<section class="cat-estado" data-estado="alta">
+  <h2>Agregar al vuelo (crear=)</h2>
+  <p>Sin coincidencia exacta la lista termina con «Agregar «texto»»; el alta exige permiso (sin sesión, el error sale en la lista).</p>
+  <div class="dm-campo"><label for="{{ form.con_alta.id_for_label }}">Cliente (con alta)</label>{{ form.con_alta }}</div>
+</section>
+
+<section class="cat-estado" data-estado="deshabilitado">
+  <h2>Deshabilitado</h2>
+  <div class="dm-campo"><label for="{{ form.bloqueado.id_for_label }}">Cliente (sin permiso)</label>{{ form.bloqueado }}</div>
+</section>
+
+<section class="cat-estado" data-estado="error">
+  <h2>Error: el servidor no responde</h2>
+  <p>Escribe algo: el mensaje sale en la lista y en la región viva.</p>
+  <div class="dm-campo"><label for="{{ form.caido.id_for_label }}">Cliente (búsqueda caída)</label>{{ form.caido }}</div>
+</section>
+
+<section class="cat-estado" data-estado="vacio">
+  <h2>Sin resultados</h2>
+  <p>Escribe «zzz» en cualquier campo: la lista dice «Sin resultados.»</p>
+</section>
+
+<section class="cat-estado" data-estado="largo">
+  <h2>Caso largo: nombres y detalles de tres renglones y «Hay más»</h2>
+  <div class="dm-campo"><label for="{{ form.largo.id_for_label }}">Razón social</label>{{ form.largo }}</div>
+</section>
+{% endblock %}

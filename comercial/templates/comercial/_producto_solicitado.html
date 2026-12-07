@@ -1,0 +1,13 @@
+{% comment %}Diálogo para pedir un producto nuevo desde una partida de la cotización (nombre y descripción): se crea al
+momento con clave provisional y se usa de inmediato; Dirección lo revisa en Configuración › Solicitudes de producto. Va
+fuera del formulario de la cotización (un form no se anida). Solo con `url_solicitar_producto`.{% endcomment %}{% if url_solicitar_producto %}
+<dialog class="dm-dialogo" id="co-dialogo-producto">
+  <h2>Pedir un producto nuevo</h2>
+  <form class="dm-form" method="post" action="{{ url_solicitar_producto }}" data-dm-form="cerrar" data-co-producto-solicitado>
+    {% csrf_token %}
+    <div class="dm-campo" data-dm-campo><label for="co-prod-nombre">Nombre del producto</label><input type="text" id="co-prod-nombre" name="nombre" maxlength="200" required autocomplete="off"></div>
+    <div class="dm-campo" data-dm-campo><label for="co-prod-descripcion">Descripción</label><textarea id="co-prod-descripcion" name="descripcion" rows="3" maxlength="1000"></textarea></div>
+    <p class="dm-ayuda">El producto se crea con una clave provisional (SOL-) y lo usas de inmediato en esta partida. Dirección lo aprueba o lo elimina; al aprobarlo, Almacén completa la clave, el precio y los demás datos.</p>
+    <div class="dm-acciones"><button class="dm-btn dm-btn-primario" type="submit">Crear y usar</button><button class="dm-btn" type="button" data-dm-cerrar>Cancelar</button></div>
+  </form>
+</dialog>{% endif %}

@@ -1,0 +1,95 @@
+{% extends plantilla_base %}{% load djangom_formato %}
+{% comment %}Detalle de referencia (vistas.detalle): datos, faltantes, consumos, avances, costos e historial, con un formulario por operación.{% endcomment %}
+{% block title %}{{ o.folio }}{% endblock %}
+{% block encabezado %}{{ o.folio }} · {{ o.producto.nombre }}{% endblock %}
+{% block acciones %}
+{% if puede_editar and o.estado != "terminada" and o.estado != "cancelada" %}<a class="dm-btn" href="{% url 'djangom_produccion:editar' o.pk %}">Editar</a>{% endif %}
+{% if puede_editar and o.estado == "borrador" %}<form method="post" action="{% url 'djangom_produccion:liberar' o.pk %}">{% csrf_token %}<button class="dm-btn dm-btn-primario" type="submit">Liberar</button></form>{% endif %}
+{% endblock %}
+{% block contenido %}
+<div class="dm-tarjeta">
+  <dl class="dm-dl">
+    <dt>Estado</dt><dd><span class="dm-chip" data-tono="{{ o.tono }}">{{ o.get_estado_display }}</span></dd>
+    <dt>Etapa</dt><dd>{% if o.etapa %}{{ o.etapa.nombre }}{% else %}Sin etapa{% endif %}</dd>
+    <dt>Cantidad</dt><dd>{{ o.cantidad|cantidad }} (producido {{ costos.producido|cantidad }})</dd>
+    <dt>Lista</dt><dd>{% if o.lista %}<a href="{{ o.lista.get_absolute_url }}">{{ o.lista }}</a>{% else %}Se fija al liberar{% endif %}</dd>
+    <dt>Materiales de</dt><dd>{{ o.almacen_materiales }}</dd>
+    <dt>Entra a</dt><dd>{{ o.almacen_destino }}</dd>
+    {% if o.venta %}<dt>Venta de origen</dt><dd>{{ o.venta }}</dd>{% endif %}
+    <dt>Responsable</dt><dd>{% if o.responsable %}{{ o.responsable.get_full_name|default:o.responsable.get_username }}{% else %}Sin responsable{% endif %}</dd>
+    <dt>Fecha</dt><dd>{{ o.fecha|fecha_corta }}</dd>
+    <dt>Compromiso</dt><dd>{% if o.fecha_compromiso %}{{ o.fecha_compromiso|fecha_corta }}{% if dias_retraso %} <span class="dm-chip" data-tono="error">{{ dias_retraso }} día{{ dias_retraso|pluralize }} tarde</span>{% endif %}{% else %}Sin compromiso{% endif %}</dd>
+    {% if o.motivo_cancelacion %}<dt>Motivo de cancelación</dt><dd>{{ o.motivo_cancelacion }}</dd>{% endif %}
+    {% if o.notas %}<dt>Notas</dt><dd>{{ o.notas|linebreaksbr }}</dd>{% endif %}
+  </dl>
+</div>
+
+<div class="dm-tarjeta" id="faltantes">
+  <h2>Materiales contra el almacén</h2>
+  {% if faltantes %}
+  <table class="dm-tabla">
+    <thead><tr><th scope="col">Material</th><th scope="col" class="dm-cifra">Requerido</th><th scope="col" class="dm-cifra">Salido</th><th scope="col" class="dm-cifra">Apartado</th><th scope="col" class="dm-cifra">Disponible</th><th scope="col" class="dm-cifra">Falta</th></tr></thead>
+    <tbody>{% for f in faltantes %}<tr>
+      <td data-etiqueta="Material">{{ f.producto.codigo }} {{ f.producto.nombre }}</td>
+      <td data-etiqueta="Requerido" class="dm-cifra">{{ f.requerido|cantidad }}</td>
+      <td data-etiqueta="Salido" class="dm-cifra">{{ f.salido|cantidad }}</td>
+      <td data-etiqueta="Apartado" class="dm-cifra">{{ f.reservado|cantidad }}</td>
+      <td data-etiqueta="Disponible" class="dm-cifra">{{ f.disponible|cantidad }}</td>
+      <td data-etiqueta="Falta" class="dm-cifra">{% if f.faltante %}<span class="dm-chip" data-tono="error">{{ f.faltante|cantidad }}</span>{% else %}0{% endif %}</td>
+    </tr>{% endfor %}</tbody>
+  </table>
+  {% else %}<p class="dm-ayuda">El producto no tiene lista de materiales vigente.</p>{% endif %}
+  {% if puede_editar and o.viva %}<div class="dm-acciones">
+    <form method="post" action="{% url 'djangom_produccion:reservar' o.pk %}">{% csrf_token %}<button class="dm-btn" type="submit">Reservar todo</button></form>
+    <form method="post" action="{% url 'djangom_produccion:reservar' o.pk %}">{% csrf_token %}<input type="hidden" name="parcial" value="1"><button class="dm-btn" type="submit">Reservar lo que haya</button></form>
+    <form method="post" action="{% url 'djangom_produccion:soltar' o.pk %}">{% csrf_token %}<button class="dm-btn" type="submit">Soltar reservas</button></form>
+  </div>{% endif %}
+</div>
+
+{% if o.lista %}<div class="dm-tarjeta" id="consumos">
+  <h2>Consumos</h2>
+  {% for m in materiales %}
+  <h3>{{ m.producto.codigo }} {{ m.producto.nombre }}</h3>
+  <p class="dm-ayuda">Consumido {{ m.consumido|cantidad }} de {{ m.requerido|cantidad }} · merma real {{ m.merma_real|cantidad }} · {{ m.importe|dinero }}</p>
+  {% if m.consumos.all %}<ul>{% for c in m.consumos.all %}<li>{{ c.movimiento.folio }}: {{ c.cantidad|cantidad }} a {{ c.costo_unitario|cantidad }}{% if c.es_merma %} <span class="dm-chip" data-tono="aviso">Merma</span>{% endif %}{% if c.reverso_id %} <span class="dm-chip" data-tono="neutro">Revertido</span>{% elif puede_administrar and o.viva %}
+    <form autocomplete="off" method="post" action="{% url 'djangom_produccion:revertir_consumo' o.pk %}">{% csrf_token %}<input type="hidden" name="consumo" value="{{ c.pk }}"><input name="motivo" required placeholder="Motivo" aria-label="Motivo"> <button class="dm-btn dm-btn-chico" type="submit">Revertir</button></form>{% endif %}</li>{% endfor %}</ul>{% endif %}
+  {% if puede_editar and o.viva %}<form autocomplete="off" class="dm-filtros" method="post" action="{% url 'djangom_produccion:consumir' o.pk %}">{% csrf_token %}
+    <input type="hidden" name="material" value="{{ m.pk }}">
+    <div class="dm-campo"><label for="dm-consumo-{{ m.pk }}">Cantidad</label><input id="dm-consumo-{{ m.pk }}" name="cantidad" inputmode="decimal" required></div>
+    <label class="dm-campo"><span>Es merma</span> <input type="checkbox" name="es_merma" value="1"></label>
+    <button class="dm-btn" type="submit">Registrar salida</button>
+  </form>{% endif %}
+  {% endfor %}
+</div>
+
+<div class="dm-tarjeta" id="avances">
+  <h2>Avances</h2>
+  {% if avances %}<ul>{% for a in avances %}<li>{{ a.movimiento.folio }}: {{ a.cantidad|cantidad }} a {{ a.costo_unitario|cantidad }} ({{ a.importe|dinero }}){% if a.reverso_id %} <span class="dm-chip" data-tono="neutro">Revertido</span>{% elif puede_administrar and o.viva %}
+    <form autocomplete="off" method="post" action="{% url 'djangom_produccion:revertir_avance' o.pk %}">{% csrf_token %}<input type="hidden" name="avance" value="{{ a.pk }}"><input name="motivo" required placeholder="Motivo" aria-label="Motivo"> <button class="dm-btn dm-btn-chico" type="submit">Revertir</button></form>{% endif %}</li>{% endfor %}</ul>{% else %}<p class="dm-ayuda">Sin avances.</p>{% endif %}
+  {% if puede_editar and o.viva %}<form autocomplete="off" class="dm-filtros" method="post" action="{% url 'djangom_produccion:avance' o.pk %}">{% csrf_token %}
+    <div class="dm-campo"><label for="dm-avance">Cantidad</label><input id="dm-avance" name="cantidad" inputmode="decimal" required></div>
+    <label class="dm-campo"><span>Es el último</span> <input type="checkbox" name="terminar" value="1"></label>
+    <button class="dm-btn dm-btn-primario" type="submit">Registrar avance</button>
+  </form>
+  <form method="post" action="{% url 'djangom_produccion:terminar' o.pk %}">{% csrf_token %}<button class="dm-btn" type="submit">Terminar en corto</button></form>{% endif %}
+</div>
+
+<div class="dm-tarjeta" id="costos">
+  <h2>Costo</h2>
+  <dl class="dm-dl">
+    <dt>Estándar de la orden</dt><dd>{{ costos.estandar_total|dinero }}</dd>
+    <dt>Real consumido</dt><dd>{{ costos.real|dinero }}</dd>
+    <dt>Ya en inventario</dt><dd>{{ costos.absorbido|dinero }}</dd>
+    <dt>Sin absorber</dt><dd>{{ costos.sin_absorber|dinero }}</dd>
+    <dt>Estándar de lo producido</dt><dd>{{ costos.variacion.estandar|dinero }}</dd>
+    <dt>Diferencia</dt><dd>{{ costos.variacion.diferencia|dinero }}</dd>
+  </dl>
+</div>{% endif %}
+
+{% if puede_administrar and o.estado != "cancelada" %}<form autocomplete="off" class="dm-tarjeta" method="post" action="{% url 'djangom_produccion:cancelar' o.pk %}">{% csrf_token %}
+  <div class="dm-campo"><label for="dm-cancelar">Motivo de la cancelación</label><input id="dm-cancelar" name="motivo" required></div>
+  <button class="dm-btn dm-btn-peligro" type="submit">Cancelar la orden</button>
+</form>{% endif %}
+
+<div class="dm-tarjeta" id="historial">{% include "djangom/auditoria/historial.html" with registros=registros titulo_historial="Historial" %}</div>
+{% endblock %}

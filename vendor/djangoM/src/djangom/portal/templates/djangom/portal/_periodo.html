@@ -1,0 +1,8 @@
+{% comment %}Filtro por mes específico o rango (djangom.periodo), sin JS.{% endcomment %}
+<form method="get" class="dm-filtros">
+  <div class="dm-campo"><label for="mes">Mes</label><input id="mes" type="month" name="mes" value="{{ request.GET.mes }}"></div>
+  <div class="dm-campo"><label for="desde">Desde</label><input id="desde" type="date" name="desde" value="{{ request.GET.desde }}"></div>
+  <div class="dm-campo"><label for="hasta">Hasta</label><input id="hasta" type="date" name="hasta" value="{{ request.GET.hasta }}"></div>
+  <button class="dm-btn dm-btn-chico" type="submit">Filtrar</button>
+</form>
+{% if aviso_periodo %}<p class="dm-aviso" data-tono="aviso">{{ aviso_periodo }}</p>{% endif %}

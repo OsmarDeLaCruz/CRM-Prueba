@@ -1,0 +1,81 @@
+{% load djangom_formato %}{% comment %}Renglón del editor con los data-dm-documento-* de captura.js (como
+djangom/documentos/_partida.html) más tipo, marca, familia, entrega y nota interna (siempre desplegados, bajo el renglón y sobre la foto). `f` es PartidaCotizacionForm; `vista`, lo
+que calculó el servidor. Con la cotización guardada, el renglón lleva su enlace al acoplamiento.{% endcomment %}
+<div class="dm-documento-renglon co-cot-renglon{% if f.errors %} dm-documento-con-error{% endif %}" data-dm-documento-renglon data-prefijo="{{ f.prefix }}"{% if f.DELETE.value %} hidden{% endif %}>
+  {{ f.id }}{{ f.producto }}{{ f.entrega_auto }}{{ f.precio_auto }}{{ f.ORDER.as_hidden }}<span hidden>{{ f.DELETE }}</span>
+  <div class="dm-documento-mover">
+    <button type="button" class="dm-documento-icono" data-dm-documento-subir aria-label="Subir" hidden>↑</button>
+    <button type="button" class="dm-documento-icono" data-dm-documento-bajar aria-label="Bajar" hidden>↓</button>
+  </div>
+  <div class="dm-campo dm-documento-combo" data-dm-campo>
+    <label class="dm-documento-etiqueta" for="{{ f.buscar.auto_id }}">Producto</label>
+    {{ f.buscar }}
+    <ul class="dm-documento-opciones" role="listbox" id="{{ f.prefix }}-opciones" hidden></ul>
+    <span class="dm-documento-unidad" data-dm-documento-unidad>{{ vista.unidad }}</span>
+    {% if f.quitar_imagen.value %}{% firstof vista.foto_producto "" as foto_vista %}{% else %}{% firstof vista.foto vista.foto_producto "" as foto_vista %}{% endif %}
+    <span class="co-cot-existencia" data-co-existencia{% if vista.aviso %} data-tono="aviso"{% endif %}>{{ vista.existencia }}{% if vista.aviso %} · {{ vista.aviso }}{% endif %}</span>
+    <span class="co-cot-existencia" data-co-sin-entrega data-tono="aviso"{% if f.tiempo_entrega.value %} hidden{% endif %}>Sin tiempo de entrega</span>
+    {% if f.buscar.errors %}<ul class="dm-errores">{% for e in f.buscar.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+    {% if url_solicitar_producto %}<button type="button" class="dm-btn dm-btn-chico co-prod-nuevo" data-dm-abrir="co-dialogo-producto" data-co-producto-nuevo>¿No está? Pedir producto nuevo</button>{% endif %}
+  </div>
+  <div class="dm-campo dm-documento-descripcion" data-dm-campo>
+    <label class="dm-documento-etiqueta" for="{{ f.descripcion.auto_id }}">Descripción</label>
+    {{ f.descripcion }}
+    {% if f.descripcion.errors %}<ul class="dm-errores">{% for e in f.descripcion.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  </div>
+  <div class="dm-campo dm-documento-numero" data-dm-campo>
+    <label class="dm-documento-etiqueta" for="{{ f.cantidad.auto_id }}">Cantidad</label>
+    {{ f.cantidad }}
+    {% if f.cantidad.errors %}<ul class="dm-errores">{% for e in f.cantidad.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  </div>
+  <div class="dm-campo dm-documento-numero" data-dm-campo>
+    <label class="dm-documento-etiqueta" for="{{ f.precio_unitario.auto_id }}">Precio unitario</label>
+    <input type="number" name="{{ f.precio_unitario.html_name }}" id="{{ f.precio_unitario.auto_id }}" step="any" inputmode="decimal" min="0"
+      value="{{ f.precio_unitario.value|numero_campo:2 }}"{% if vista.sugerido %} placeholder="{{ vista.sugerido }}"{% endif %}{% if f.precio_unitario.errors %} aria-invalid="true"{% endif %}>
+    <span class="dm-documento-tenue" data-co-precio-acople{% if vista.acople_n %}{% else %} hidden{% endif %}>Es la suma de su acoplamiento; escribe otro si quieres cambiarlo.</span>
+    {% if f.precio_unitario.errors %}<ul class="dm-errores">{% for e in f.precio_unitario.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+    {% if ver_costos %}<div class="co-cot-margen" data-co-margen role="group" aria-label="Costo, margen y precio sugerido (interno, no se imprime)">
+      <p class="co-cot-margen-fila"><span class="co-cot-margen-etq">Costo por unidad</span><strong class="dm-cifra" data-co-margen-costo>{{ vista.costo_base }}</strong></p>
+      <label class="co-cot-margen-etq" for="{{ f.margen_porcentaje.auto_id }}">Margen (%)</label>
+      <input type="number" name="{{ f.margen_porcentaje.html_name }}" id="{{ f.margen_porcentaje.auto_id }}" step="any" inputmode="decimal" min="0" value="{{ f.margen_porcentaje.value|numero_campo:2 }}" placeholder="{{ vista.margen_sug }}" data-co-margen-pct>
+      <label class="co-cot-margen-etq">Precio de venta sugerido<input type="number" step="any" inputmode="decimal" min="0" data-co-margen-precio></label>
+      <button type="button" class="dm-btn dm-btn-chico" data-co-margen-usar>Usar como precio</button>
+      {% if f.margen_porcentaje.errors %}<ul class="dm-errores">{% for e in f.margen_porcentaje.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+    </div>{% endif %}
+  </div>
+  <div class="dm-documento-importe">
+    <span class="dm-documento-etiqueta" aria-hidden="true">Importe</span>
+    <output class="dm-cifra" data-dm-documento-importe for="{{ f.cantidad.auto_id }} {{ f.precio_unitario.auto_id }}">{{ vista.importe|default:"—" }}</output>
+  </div>
+  <div class="dm-documento-quitar">
+    <button type="button" class="dm-btn dm-btn-chico dm-btn-peligro" data-dm-documento-quitar hidden>Quitar</button>
+  </div>
+  <details class="co-cot-extra" open>
+    <summary>Tipo, marca (sin acoplamiento), unidad, familia, entrega y nota interna</summary>
+    <div class="co-cot-extra-campos">
+      <div class="dm-campo"><label for="{{ f.tipo.auto_id }}">Tipo</label>{{ f.tipo }}</div>
+      <div class="dm-campo" data-co-marca-partida{% if f.tipo.value == "equipo" or vista.acople_n %} hidden{% endif %}><label for="{{ f.marca.auto_id }}">Marca</label>{{ f.marca }}</div>
+      <div class="dm-campo"><label for="{{ f.unidad.auto_id }}">Unidad de medida</label>{{ f.unidad }}</div>
+      <div class="dm-campo"><label for="{{ f.familia.auto_id }}">Familia</label>{{ f.familia }}{% if f.familia.errors %}<ul class="dm-errores">{% for e in f.familia.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}</div>
+      <div class="dm-campo"><label for="{{ f.tiempo_entrega.auto_id }}">Tiempo de entrega</label>{{ f.tiempo_entrega }}</div>
+      <div class="dm-campo"><label for="{{ f.notas_internas.auto_id }}">Nota interna</label>{{ f.notas_internas }}</div>
+    </div>
+  </details>
+  <div class="co-cot-foto-fila" data-co-foto-caja data-co-producto-foto="{{ vista.foto_producto|default:'' }}">
+    <label class="co-acop-foto-etq" title="Clic para cargar otra foto: queda solo en esta partida y la del producto no cambia">
+      <span class="co-zoom" tabindex="0" data-co-foto-zoom{% if not foto_vista %} hidden style="display:none"{% endif %}><img class="co-mini" data-co-foto-previa{% if foto_vista %} src="{{ foto_vista }}"{% endif %} alt="Foto de la partida" data-co-original="{{ vista.foto|default:'' }}"><img class="co-zoom-grande" data-co-foto-grande{% if foto_vista %} src="{{ foto_vista }}"{% endif %} alt="Foto ampliada de la partida"></span>
+      <span class="co-mini co-acop-sinfoto" data-co-foto-sin{% if foto_vista %} hidden style="display:none"{% endif %}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Agregar foto"><path d="M13 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><circle cx="9" cy="10" r="1.5"/><path d="m4 17 5-5 4 4 2-2 5 4"/><path d="M18 2v6M15 5h6"/></svg></span>
+      {{ f.imagen }}
+    </label>
+    <label class="co-acop-foto-quitar" data-co-foto-quitar-caja{% if not vista.foto %} hidden{% endif %}>{{ f.quitar_imagen }} Quitar foto propia</label>
+    {% if f.imagen.errors %}<ul class="dm-errores">{% for e in f.imagen.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  </div>
+  <div class="co-cot-acople" data-co-acople>
+    <span class="co-cot-acople-titulo">Acoplamiento de esta partida</span>
+    <button type="button" class="dm-btn dm-btn-chico" data-co-acoplamiento><span data-co-acople-vacio{% if vista.acople_n %} hidden{% endif %}>Agrega aquí los productos de este acoplamiento</span><span data-co-acople-lleno{% if not vista.acople_n %} hidden{% endif %}>Acoplamiento (<span data-co-acople-n>{{ vista.acople_n|default:0 }}</span>)</span></button>
+    {% if cot and f.id.value %}<a class="dm-btn dm-btn-chico" data-co-acoplamiento-enlace href="{% url 'comercial:cotizacion_acoplamiento' cot.pk f.id.value %}">{% if vista.acople_n %}Acoplamiento ({{ vista.acople_n }}){% else %}Agrega aquí los productos de este acoplamiento{% endif %}</a>{% endif %}
+    <span class="co-cot-acople-costo" data-co-acople-costo{% if not vista.acople_costo %} hidden{% endif %}>Costo interno por unidad: <strong data-co-acople-costo-valor>{{ vista.acople_costo }}</strong></span>
+    <span class="co-cot-acople-aviso" data-co-acople-aviso data-tono="aviso" role="status"{% if not vista.acople_aviso %} hidden{% endif %}>{{ vista.acople_aviso }}</span>
+  </div>
+  {% for e in f.non_field_errors %}<p class="dm-errores dm-documento-error-renglon">{{ e }}</p>{% endfor %}
+</div>

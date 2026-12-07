@@ -1,0 +1,7 @@
+{% extends plantilla_base %}
+{% block title %}{{ titulo }} · Embudo · COEBSA{% endblock %}
+{% block encabezado %}{{ titulo }}{% endblock %}
+{% block contenido %}
+{% include "comercial/crm/_migas.html" with config=True config_embudo=True actual=titulo %}
+{% url 'comercial:embudo' as cancelar %}{% include "nucleo/configuracion/_form.html" with permiso_editar="configuracion.editar" cancelar=cancelar %}
+{% endblock %}

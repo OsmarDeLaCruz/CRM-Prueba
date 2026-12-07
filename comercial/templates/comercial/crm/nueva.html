@@ -1,0 +1,20 @@
+{% extends plantilla_base %}{% load static %}
+{% block title %}Nueva oportunidad · COEBSA{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'comercial/crm.css' %}">
+{% if form_rapido %}<script src="{% static 'comercial/cliente_rapido.js' %}" defer></script>{% endif %}{% endblock %}
+{% block encabezado %}Nueva oportunidad{% endblock %}
+{% block contenido %}
+{% include "comercial/crm/_migas.html" with actual="Nueva oportunidad" %}
+<section class="dm-tarjeta">
+  <form class="dm-form" method="post" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<ul class="dm-errores">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+    <div class="cr-rejilla">{% for campo in form %}{% if campo.name == "notas" %}{% include "djangom/ui/_campo.html" with campo=campo ancho="completo" %}{% else %}{% include "djangom/ui/_campo.html" with campo=campo %}{% endif %}{% if campo.name == "contacto" and form_rapido %}<div class="dm-campo co-cliente-nuevo"><button class="dm-btn" type="button" data-dm-abrir="co-dialogo-cliente">Agregar cliente nuevo…</button></div>{% endif %}{% endfor %}</div>
+    <div class="dm-acciones">
+      <a class="dm-btn" href="{% url 'comercial:crm' %}">Cancelar</a>
+      <button class="dm-btn dm-btn-primario" type="submit">Crear oportunidad</button>
+    </div>
+  </form>
+</section>
+{% include "comercial/_cliente_rapido.html" with destino="contacto" %}
+{% endblock %}

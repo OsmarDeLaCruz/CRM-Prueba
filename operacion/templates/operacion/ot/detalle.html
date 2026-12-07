@@ -1,0 +1,91 @@
+{% extends plantilla_base %}{% load static nucleo_estaticos djangom_formato djangom_iconos djangom_registro %}
+{% comment %}Detalle de la OT (vistas_ot.detalle): cabecera, equipos, material, bitácora (notas, fotos e historial) y las
+acciones que permiten su estado y el rol (vistas_ot.acciones_de). Terminar y cancelar van en <dialog>; lo destructivo
+pide confirmación con data-confirmar.{% endcomment %}
+{% block title %}{{ ot.folio }} · COEBSA{% endblock %}
+{% block cabeza %}{{ block.super }}
+<link rel="stylesheet" href="{% static 'djangom/documentos/documentos.css' %}">
+<link rel="stylesheet" href="{% static 'djangom/auditoria/auditoria.css' %}">
+<link rel="stylesheet" href="{% static_v 'operacion/ot.css' %}">
+{% endblock %}
+{% block contenido %}
+<div class="dm-ficha" data-dm-paleta-contexto="En {{ ot.folio }}">
+<div class="dm-ficha-principal">
+{% cabecera_registro cab %}
+{% if acciones.iniciar %}<form method="post" action="{% url 'operacion:ot_estado' ot.pk %}">{% csrf_token %}<input type="hidden" name="destino" value="en_proceso"><button class="dm-btn{% if siguiente == 'iniciar' %} dm-btn-primario{% endif %}" type="submit" data-dm-comando="Iniciar trabajo de {{ ot.folio }}">Iniciar trabajo</button></form>{% endif %}
+{% if acciones.reanudar %}<form method="post" action="{% url 'operacion:ot_estado' ot.pk %}">{% csrf_token %}<input type="hidden" name="destino" value="en_proceso"><button class="dm-btn{% if siguiente == 'reanudar' %} dm-btn-primario{% endif %}" type="submit" data-dm-comando="Volver a proceso {{ ot.folio }}">Volver a proceso</button></form>{% endif %}
+{% if acciones.terminar %}<button class="dm-btn{% if siguiente == 'terminar' %} dm-btn-primario{% endif %}" type="button" data-dm-abrir="ot-terminar" data-dm-comando="Terminar {{ ot.folio }}">Terminar orden</button>{% endif %}
+{% if acciones.entregar %}<form method="post" action="{% url 'operacion:ot_estado' ot.pk %}" data-confirmar="¿Marcarla como entregada?" data-confirmar-boton="Marcar entregada">{% csrf_token %}<input type="hidden" name="destino" value="entregada"><button class="dm-btn{% if siguiente == 'entregar' %} dm-btn-primario{% endif %}" type="submit" data-dm-comando="Marcar entregada {{ ot.folio }}">Marcar entregada</button></form>{% endif %}
+{% if url_remision %}<a class="dm-btn{% if siguiente == 'remisionar' %} dm-btn-primario{% endif %}" href="{{ url_remision }}" data-dm-comando="Remisionar {{ ot.folio }}">Remisionar</a>{% endif %}
+{% if siguiente == "cerrar" %}<form method="post" action="{% url 'operacion:ot_estado' ot.pk %}" data-confirmar="¿Cerrar la orden?" data-confirmar-detalle="Queda solo de consulta." data-confirmar-boton="Cerrar orden">{% csrf_token %}<input type="hidden" name="destino" value="cerrada"><button class="dm-btn dm-btn-primario" type="submit" data-dm-comando="Cerrar {{ ot.folio }}">Cerrar orden</button></form>{% endif %}
+{% if acciones.faltante %}<button class="dm-btn dm-btn-fantasma" type="button" data-dm-abrir="ot-faltante-{{ ot.pk }}" data-dm-comando="Falta material en {{ ot.folio }}">Falta material</button>{% endif %}
+{% if acciones.editar %}<a class="dm-btn dm-btn-fantasma" href="{% url 'operacion:ot_editar' ot.pk %}" data-dm-comando="Editar cabecera de {{ ot.folio }}">{% icon "edit" tamano=16 %} Editar</a>{% endif %}
+<a class="dm-btn dm-btn-fantasma" href="{% url 'operacion:ot_pdf' ot.pk %}" target="_blank" rel="noopener" data-dm-comando="PDF de {{ ot.folio }}">{% icon "file" tamano=16 %} PDF</a>
+{% if pdf_taller %}<a class="dm-btn dm-btn-fantasma" href="{% url 'operacion:ot_pdf' ot.pk %}?taller=1" target="_blank" rel="noopener" data-dm-comando="PDF para taller de {{ ot.folio }}" title="Sin el nombre del cliente ni su orden de compra">{% icon "file" tamano=16 %} PDF para taller</a>{% endif %}
+{% if acciones.cerrar and siguiente != "cerrar" or acciones.cancelar %}
+<details class="dm-documento-mas">
+  <summary class="dm-btn dm-btn-fantasma">Más</summary>
+  <div class="dm-documento-menu">
+    {% if acciones.cerrar and siguiente != "cerrar" %}<form method="post" action="{% url 'operacion:ot_estado' ot.pk %}" data-confirmar="¿Cerrar la orden?" data-confirmar-detalle="Queda solo de consulta." data-confirmar-boton="Cerrar orden">{% csrf_token %}<input type="hidden" name="destino" value="cerrada"><button type="submit" data-dm-comando="Cerrar {{ ot.folio }}">Cerrar orden</button></form>{% endif %}
+    {% if acciones.cancelar %}<button type="button" class="dm-documento-peligro" data-dm-abrir="ot-cancelar" data-dm-comando="Cancelar {{ ot.folio }}">Cancelar orden</button>{% endif %}
+  </div>
+</details>
+{% endif %}
+{% endcabecera_registro %}
+{% if ot.estado == "cancelada" %}<p class="dm-aviso" data-tono="error"><strong>Cancelada</strong> el {{ ot.cancelada_en|fecha_corta }}{% if ot.cancelada_por %} por {{ ot.cancelada_por.get_full_name|default:ot.cancelada_por.get_username }}{% endif %}: {{ ot.motivo_cancelacion }}</p>{% endif %}
+{% if ot.estado == "terminada" and not ot.por_pieza %}<p class="dm-aviso" data-tono="bien">Orden terminada. Al terminarla se generó en borrador el acta de cada equipo, con sus series: complétala y entrégala desde su tarjeta.</p>{% endif %}
+{% if ot.por_pieza %}<p class="dm-aviso" data-tono="neutro">{{ ot.get_tipo_display }}: cada renglón es una pieza con su material y su plano o medidas. Al terminar no se piden números de serie ni se genera acta de equipo.</p>{% endif %}
+<section class="dm-tarjeta" aria-labelledby="ot-solicitado">
+  <h2 id="ot-solicitado">Trabajo solicitado</h2>
+  <p>{{ ot.descripcion|linebreaksbr }}</p>
+  {% if ot.observaciones %}<h3>Observaciones generales</h3><p>{{ ot.observaciones|linebreaksbr }}</p>{% endif %}
+</section>
+{% include "operacion/ot/_equipos.html" %}
+{% include "operacion/ot/_faltantes.html" %}
+{% include "operacion/ot/_material.html" %}
+{% include "operacion/ot/_bitacora.html" %}
+</div>
+<aside class="dm-ficha-lado" aria-label="Datos y relacionados">
+  <section class="dm-tarjeta" aria-labelledby="ot-datos">
+    <h2 id="ot-datos">Datos</h2>
+    <dl class="dm-dl">
+      <dt>Origen</dt><dd>{% if ot.cotizacion %}Cotización {% if url_cotizacion %}<a href="{{ url_cotizacion }}">{{ ot.cotizacion.folio }}</a>{% else %}{{ ot.cotizacion.folio }}{% endif %}{% else %}Captura directa{% endif %}</dd>
+      {% if ve_cliente %}<dt>OC del cliente</dt><dd>{{ ot.oc_cliente|default:"—" }}</dd>{% endif %}
+      <dt>Vendedor</dt><dd>{% if ot.vendedor %}{{ ot.vendedor.get_full_name|default:ot.vendedor.get_username }}{% else %}—{% endif %}</dd>
+      <dt>Prioridad</dt><dd>{{ ot.get_prioridad_display }}</dd>
+      <dt>Fecha</dt><dd>{{ ot.fecha|fecha_corta }}</dd>
+    </dl>
+  </section>
+  {% for rel in relacionados %}{% relacionados rel %}{% endfor %}
+</aside>
+</div>
+
+{% if acciones.terminar %}
+<dialog class="dm-dialogo" id="ot-terminar">
+  <h2>Terminar la orden <span class="dm-documento-folio">{{ ot.folio }}</span></h2>
+  <form class="dm-form" method="post" action="{% url 'operacion:ot_terminar' ot.pk %}">
+    {% csrf_token %}
+    {% include "operacion/ot/_terminar_campos.html" with renglones=equipos %}
+    <div class="dm-acciones">
+      <button class="dm-btn" type="button" data-dm-cerrar>Volver</button>
+      <button class="dm-btn dm-btn-primario" type="submit">Terminar y descargar material</button>
+    </div>
+  </form>
+</dialog>
+{% endif %}
+{% if acciones.faltante %}{% include "operacion/ot/_faltante_dialogo.html" %}{% endif %}
+{% if acciones.cancelar %}
+<dialog class="dm-dialogo" id="ot-cancelar">
+  <h2>Cancelar la orden <span class="dm-documento-folio">{{ ot.folio }}</span></h2>
+  <form class="dm-form" method="post" action="{% url 'operacion:ot_cancelar' ot.pk %}" data-dm-form>
+    {% csrf_token %}
+    <p class="dm-ayuda">Libera los apartados, cancela el material pendiente y las solicitudes sin orden de compra. No se puede deshacer.</p>
+    {% include "djangom/ui/_campo.html" with campo=form_cancelar.motivo %}
+    <div class="dm-acciones">
+      <button class="dm-btn" type="button" data-dm-cerrar>Volver</button>
+      <button class="dm-btn dm-btn-peligro" type="submit">Cancelar orden</button>
+    </div>
+  </form>
+</dialog>
+{% endif %}
+{% endblock %}

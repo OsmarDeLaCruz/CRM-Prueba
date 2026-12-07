@@ -1,0 +1,63 @@
+{% load djangom_formato djangom_iconos %}
+<section class="dm-tarjeta" id="archivos" aria-labelledby="op-archivos">
+  <h2 id="op-archivos">Fotos y documentos</h2>
+  {% if archivos %}<table class="dm-tabla" data-compacta>
+    <thead><tr><th scope="col">Archivo</th><th scope="col">Tipo</th><th scope="col">Subido</th>{% if editable %}<th scope="col"><span class="co-oculto">Acciones</span></th>{% endif %}</tr></thead>
+    <tbody>{% for a in archivos %}<tr>
+      <td data-etiqueta="Archivo"><a href="{% url 'operacion:equipo_archivo_ver' acta.pk a.pk %}" target="_blank" rel="noopener">{{ a.nombre }}</a></td>
+      <td data-etiqueta="Tipo" data-movil="titulo">{{ a.tipo.nombre|default:"—" }}</td>
+      <td data-etiqueta="Subido">{{ a.subido_en|fecha_corta }}{% if a.subido_por %} · {{ a.subido_por.get_full_name|default:a.subido_por.get_username }}{% endif %}</td>
+      {% if editable %}<td data-etiqueta="Acciones" data-movil="accion"><form method="post" action="{% url 'operacion:equipo_archivo_quitar' acta.pk a.pk %}" data-confirmar="¿Quitar «{{ a.nombre }}» del acta?" data-confirmar-boton="Quitar" data-confirmar-peligro>{% csrf_token %}<button class="dm-btn dm-btn-chico dm-btn-peligro" type="submit">{% icon "trash" tamano=16 %} Quitar</button></form></td>{% endif %}
+    </tr>{% endfor %}</tbody>
+  </table>{% else %}<p class="dm-vacio">Sin fotos ni documentos.</p>{% endif %}
+  {% if editable %}<form class="dm-form op-en-linea" method="post" enctype="multipart/form-data" action="{% url 'operacion:equipo_archivo' acta.pk %}">{% csrf_token %}
+    {% include "djangom/ui/_campo.html" with campo=archivo_form.tipo %}
+    {% include "djangom/ui/_campo.html" with campo=archivo_form.archivo %}
+    <button class="dm-btn" type="submit">{% icon "upload" tamano=16 %} Cargar archivo</button>
+  </form>{% endif %}
+</section>
+
+<section class="dm-tarjeta" id="firmas" aria-labelledby="op-firmas">
+  <h2 id="op-firmas">Conformidad y firmas</h2>
+  <div class="op-firmas">{% for lado, f in firma_forms.items %}
+    <div class="op-firma">
+      <h3>{% if lado == "proveedor" %}Por {{ acta.razon_social.nombre_corto }}{% else %}Por el cliente{% endif %}</h3>
+      {% if lado == "proveedor" %}{% with img=acta.firma_proveedor fecha=acta.firma_proveedor_fecha %}{% include "operacion/_firma_actual.html" %}{% endwith %}
+      {% else %}{% with img=acta.firma_cliente fecha=acta.firma_cliente_fecha %}{% include "operacion/_firma_actual.html" %}{% endwith %}{% endif %}
+      {% if editable %}<form class="dm-form" method="post" action="{% url 'operacion:equipo_firma' acta.pk lado %}" data-op-firma>{% csrf_token %}
+        {% include "djangom/ui/_campo.html" with campo=f.nombre %}
+        {% include "djangom/ui/_campo.html" with campo=f.cargo %}
+        {{ f.firma }}
+        <canvas class="op-lienzo" width="480" height="160" aria-label="Recuadro para firmar"></canvas>
+        <div class="dm-acciones"><button class="dm-btn dm-btn-chico" type="button" data-op-limpiar>Limpiar</button><button class="dm-btn dm-btn-chico" type="submit">Guardar firma</button></div>
+      </form>
+      {% if lado == "proveedor" and acta.firma_proveedor or lado == "cliente" and acta.firma_cliente %}<form method="post" action="{% url 'operacion:equipo_firma_borrar' acta.pk lado %}" data-confirmar="¿Quitar esta firma?" data-confirmar-peligro data-confirmar-boton="Quitar">{% csrf_token %}<button class="dm-btn dm-btn-chico dm-btn-peligro" type="submit">Quitar firma</button></form>{% endif %}{% endif %}
+    </div>{% endfor %}
+  </div>
+</section>
+
+<section class="dm-tarjeta" id="servicios" aria-labelledby="op-servicios">
+  <h2 id="op-servicios">Historial de servicios</h2>
+  {% if servicios %}<table class="dm-tabla" data-compacta>
+    <thead><tr><th scope="col">Fecha</th><th scope="col">Tipo</th><th scope="col">Técnico</th><th scope="col">Qué se hizo</th>{% if puede_editar %}<th scope="col"><span class="co-oculto">Acciones</span></th>{% endif %}</tr></thead>
+    <tbody>{% for s in servicios %}<tr>
+      <td data-etiqueta="Fecha" data-movil="meta">{{ s.fecha|fecha_corta }}</td><td data-etiqueta="Tipo" data-movil="titulo">{{ s.get_tipo_display }}</td>
+      <td data-etiqueta="Técnico">{{ s.tecnico|default:"—" }}</td><td data-etiqueta="Qué se hizo">{{ s.descripcion|linebreaksbr }}</td>
+      {% if puede_editar %}<td data-etiqueta="Acciones" data-movil="accion"><form method="post" action="{% url 'operacion:equipo_servicio_quitar' acta.pk s.pk %}" data-confirmar="¿Quitar este servicio del historial?" data-confirmar-peligro data-confirmar-boton="Quitar">{% csrf_token %}<button class="dm-btn dm-btn-chico dm-btn-peligro" type="submit">{% icon "trash" tamano=16 %} Quitar</button></form></td>{% endif %}
+    </tr>{% endfor %}</tbody>
+  </table>{% else %}<p class="dm-vacio">Sin servicios registrados.</p>{% endif %}
+  {% if puede_editar %}<details class="op-registrar"{% if abrir_servicio %} open{% endif %}><summary class="dm-btn">{% icon "plus" tamano=16 %} Registrar servicio</summary>
+    <form class="dm-form" method="post" action="{% url 'operacion:equipo_servicio' acta.pk %}">{% csrf_token %}
+      <div class="co-campos">{% for campo in servicio_form %}{% if campo.name == "descripcion" %}{% include "djangom/ui/_campo.html" with campo=campo ancho="completo" %}{% else %}{% include "djangom/ui/_campo.html" with campo=campo %}{% endif %}{% endfor %}</div>
+      <div class="dm-acciones"><button class="dm-btn" type="submit">Registrar</button></div>
+    </form>
+  </details>{% endif %}
+</section>
+
+<section class="dm-tarjeta" id="refaccion" aria-labelledby="op-refaccion">
+  <h2 id="op-refaccion">Refacción idéntica</h2>
+  {% if piezas %}<p>Piezas que el acta permite pedir idénticas:</p><ul>{% for p in piezas %}<li>{{ p }}</li>{% endfor %}</ul>
+  {% else %}<p class="co-tenue">El acta no tiene sello, elastómeros, cople, guarda, base ni recorte capturados.</p>{% endif %}
+  {% if url_cotizar %}<a class="dm-btn dm-btn-fantasma" href="{{ url_cotizar }}">Cotizar refacción idéntica</a>
+  {% elif not acta.cliente %}<p class="co-tenue">Captura el cliente del acta para cotizar.</p>{% endif %}
+</section>

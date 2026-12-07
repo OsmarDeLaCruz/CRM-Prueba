@@ -1,0 +1,27 @@
+{% extends plantilla_base %}
+{% comment %}Reglas de referencia (vistas.reglas): a quién, de qué, cuánto y de cuándo a cuándo.{% endcomment %}
+{% block title %}Reglas de comisión{% endblock %}
+{% block encabezado %}Reglas de comisión{% endblock %}
+{% block acciones %}
+<a class="dm-btn" href="{% url 'djangom_comisiones:lista' %}">Comisiones</a>
+<a class="dm-btn dm-btn-primario" href="{% url 'djangom_comisiones:regla_nueva' %}">Nueva regla</a>
+{% endblock %}
+{% block contenido %}
+{% if reglas %}
+<table class="dm-tabla" data-compacta>
+  <caption>{{ pagina.paginator.count }} regla{{ pagina.paginator.count|pluralize }}</caption>
+  <thead><tr><th scope="col">Regla</th><th scope="col">Comisionista</th><th scope="col">Fuente</th><th scope="col">Categoría</th><th scope="col">Vigencia</th><th scope="col" class="dm-cifra">Paga</th></tr></thead>
+  <tbody>{% for r in reglas %}<tr>
+    <td data-movil="titulo"><a href="{% url 'djangom_comisiones:regla_editar' r.pk %}">{{ r.nombre }}</a></td>
+    <td data-movil="meta">{% if r.comisionista %}{{ r.comisionista.get_full_name|default:r.comisionista.get_username }}{% else %}General{% endif %}</td>
+    <td data-movil="meta">{{ r.fuente|default:"Todas" }}</td>
+    <td data-movil="meta">{{ r.categoria|default:"Todas" }}</td>
+    <td data-movil="meta">{{ r.vigente_desde|date:"d/m/Y" }} a {{ r.vigente_hasta|date:"d/m/Y"|default:"sin fin" }}</td>
+    <td class="dm-cifra" data-movil="cifra">{% if r.porcentaje is not None %}{{ r.porcentaje }} %{% else %}{{ r.monto }}{% endif %}</td>
+  </tr>{% endfor %}</tbody>
+</table>
+{% include "djangom/comisiones/_paginacion.html" %}
+{% else %}
+<div class="dm-vacio"><h2>Sin reglas</h2><p>Sin una regla vigente, una base no genera comisión.</p></div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends plantilla_base %}
+{% comment %}Alta y edición de referencia (vistas.nueva y vistas.editar).{% endcomment %}
+{% block title %}{{ titulo }}{% endblock %}
+{% block encabezado %}{{ titulo }}{% endblock %}
+{% block contenido %}
+<form autocomplete="off" class="dm-tarjeta" method="post" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="dm-aviso" data-tono="error" role="alert">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+  {% for campo in form.hidden_fields %}{{ campo }}{% endfor %}
+  <div class="dm-form">{% for campo in form.visible_fields %}{% include "djangom/ui/_campo.html" with campo=campo ancho="completo" %}{% endfor %}</div>
+  <div class="dm-acciones">
+    <button class="dm-btn dm-btn-primario" type="submit">Guardar</button>
+    <a class="dm-btn" href="{% if o %}{% url 'djangom_produccion:detalle' o.pk %}{% else %}{% url 'djangom_produccion:lista' %}{% endif %}">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

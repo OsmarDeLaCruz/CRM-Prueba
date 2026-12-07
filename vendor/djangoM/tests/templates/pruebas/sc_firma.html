@@ -1,0 +1,12 @@
+{% extends "djangom/base.html" %}{% load djangom_sinconexion djangom_firmas %}
+{% block title %}Firma sin conexión{% endblock %}
+{% block cabeza %}{% sinconexion_cabecera %}{% endblock %}
+{% block encabezado %}Firma sin conexión{% endblock %}
+{% block contenido %}
+<form method="post" action="{{ ruta }}" data-dm-sinconexion="Firma de prueba" data-dm-form="quedar" id="firma">
+  {% csrf_token %}
+  <div class="dm-campo"><label for="{{ form.nombre.id_for_label }}">{{ form.nombre.label }}</label>{{ form.nombre }}</div>
+  {% firma_campo form.firma %}
+  <button class="dm-btn dm-btn-primario" type="submit">Guardar firma</button>
+</form>
+{% endblock %}

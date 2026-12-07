@@ -1,0 +1,310 @@
+{% extends plantilla_base|default:"djangom/base.html" %}{% load djangom_formato djangom_seleccion %}
+{% comment %}Muestra de todos los componentes de djangom.ui, para revisarlos a 320, 390, 768, 1024 y 1280 px. No tiene URL en el
+paquete: la sirve una vista de prueba (tests/ui_muestra_urls.py) o el proyecto si quiere su propia guía de estilo.
+Los textos son de relleno y neutros. Las fechas de |cuando llegan en el contexto (fechas_muestra); sin él, esa fila
+queda vacía.{% endcomment %}
+
+{% block title %}Componentes · djangom.ui{% endblock %}
+
+{% block encabezado %}Componentes de la interfaz con un título largo que se parte{% endblock %}
+
+{% block acciones %}
+<button class="dm-btn dm-btn-fantasma" type="button">Exportar</button>
+<a class="dm-btn" href="#formulario">Editar</a>
+<button class="dm-btn dm-btn-primario" type="button">Nuevo registro</button>
+{% endblock %}
+
+{% block contenido %}
+<form class="dm-filtros" method="get" role="search" aria-label="Filtrar registros">
+  <div class="dm-campo">
+    <label for="m-q">Buscar</label>
+    <input id="m-q" type="search" name="q" placeholder="Nombre, folio o teléfono">
+  </div>
+  <div class="dm-campo">
+    <label for="m-estado">Estado</label>
+    <select id="m-estado" name="estado"><option>Todos</option><option>Abierto</option><option>Cerrado</option></select>
+  </div>
+  <div class="dm-campo">
+    <label for="m-desde">Desde</label>
+    <input id="m-desde" type="date" name="desde">
+  </div>
+  <button class="dm-btn" type="submit">Filtrar</button>
+</form>
+
+<form class="dm-filtros" method="get" role="search" aria-label="Filtrar registros (plegable)">
+  <details class="dm-filtros-plegable">
+    <summary>Filtros <span data-filtros-activos></span></summary>
+    <div class="dm-filtros-cuerpo">
+      <div class="dm-campo">
+        <label for="m2-q">Buscar</label>
+        <input id="m2-q" type="search" name="q" value="ejemplo" placeholder="Nombre, folio o teléfono">
+      </div>
+      <div class="dm-campo">
+        <label for="m2-estado">Estado</label>
+        <select id="m2-estado" name="estado"><option value="">Todos</option><option selected>Abierto</option><option>Cerrado</option></select>
+      </div>
+      <details class="dm-filtros-mas">
+        <summary>Más filtros <span data-filtros-activos></span></summary>
+        <div class="dm-filtros-mas-cuerpo">
+          <div class="dm-campo">
+            <label for="m2-responsable">Responsable</label>
+            <select id="m2-responsable" name="responsable"><option value="">Todos</option><option selected>Persona uno</option><option>Persona dos</option></select>
+          </div>
+          <div class="dm-campo">
+            <label for="m2-desde">Desde</label>
+            <input id="m2-desde" type="date" name="desde">
+          </div>
+          <div class="dm-campo">
+            <label><input type="checkbox" name="saldo" value="1"> Solo con saldo</label>
+          </div>
+        </div>
+      </details>
+      <button class="dm-btn" type="submit">Filtrar</button>
+      <a class="dm-btn" href="?">Quitar filtros</a>
+    </div>
+  </details>
+</form>
+
+<p class="dm-aviso" data-tono="aviso">Hay 3 registros sin revisar. <a href="#tabla">Ver cuáles</a></p>
+
+<section class="dm-tarjeta" id="tabla" aria-labelledby="m-tabla-titulo">
+  <h2 id="m-tabla-titulo">Listado</h2>
+  <table class="dm-tabla">
+    <caption>4 registros de octubre de 2026</caption>
+    <thead>
+      <tr><th scope="col">Folio</th><th scope="col">Nombre</th><th scope="col">Estado</th><th scope="col">Fecha</th>
+        <th scope="col" class="dm-cifra">Importe</th><th scope="col" class="dm-cifra">Saldo</th></tr>
+    </thead>
+    <tbody>
+      <tr><td data-etiqueta="Folio"><a href="#">A-0001</a></td><td data-etiqueta="Nombre">Registro de ejemplo uno</td>
+        <td data-etiqueta="Estado"><span class="dm-chip" data-tono="bien">Pagado</span></td><td data-etiqueta="Fecha">02/10/2026</td>
+        <td data-etiqueta="Importe" class="dm-cifra">$12,450.00</td><td data-etiqueta="Saldo" class="dm-cifra">$0.00</td></tr>
+      <tr><td data-etiqueta="Folio"><a href="#">A-0002</a></td><td data-etiqueta="Nombre">Distribuidora de ejemplo con una razón social muy larga, S.A. de C.V.</td>
+        <td data-etiqueta="Estado"><span class="dm-chip" data-tono="aviso">Parcial</span></td><td data-etiqueta="Fecha">05/10/2026</td>
+        <td data-etiqueta="Importe" class="dm-cifra">$1,234,567.89</td><td data-etiqueta="Saldo" class="dm-cifra">$400,000.00</td></tr>
+      <tr><td data-etiqueta="Folio"><a href="#">A-0003</a></td><td data-etiqueta="Nombre">Registro tres</td>
+        <td data-etiqueta="Estado"><span class="dm-chip" data-tono="error">Vencido</span></td><td data-etiqueta="Fecha">09/10/2026</td>
+        <td data-etiqueta="Importe" class="dm-cifra">$980.50</td><td data-etiqueta="Saldo" class="dm-cifra">$980.50</td></tr>
+      <tr><td data-etiqueta="Folio"><a href="#">A-0004</a></td><td data-etiqueta="Nombre">Registro cuatro</td>
+        <td data-etiqueta="Estado"><span class="dm-chip" data-tono="activo">En curso</span></td><td data-etiqueta="Fecha">12/10/2026</td>
+        <td data-etiqueta="Importe" class="dm-cifra">$5,000.00</td><td data-etiqueta="Saldo" class="dm-cifra">$2,500.00</td></tr>
+    </tbody>
+    <tfoot>
+      <tr><th scope="row" colspan="4">Total</th><td data-etiqueta="Importe" class="dm-cifra">$1,253,998.39</td>
+        <td data-etiqueta="Saldo" class="dm-cifra">$403,480.50</td></tr>
+    </tfoot>
+  </table>
+</section>
+
+<section class="dm-tarjeta" aria-labelledby="m-compacta-titulo">
+  <h2 id="m-compacta-titulo">Listado compacto</h2>
+  <table class="dm-tabla" data-compacta>
+    <caption>En el teléfono, dos renglones por fila</caption>
+    <thead>
+      <tr><th scope="col">Folio</th><th scope="col">Nombre</th><th scope="col">Estado</th><th scope="col">Fecha</th>
+        <th scope="col">Responsable</th><th scope="col" class="dm-cifra">Total</th><th scope="col">Acciones</th></tr>
+    </thead>
+    <tbody>
+      <tr><td data-etiqueta="Folio" data-movil="meta">A-0001</td><td data-etiqueta="Nombre" data-movil="titulo"><a href="#">Registro de ejemplo uno</a></td>
+        <td data-etiqueta="Estado" data-movil="estado"><span class="dm-chip" data-tono="bien">Pagado</span></td>
+        <td data-etiqueta="Fecha" data-movil="meta">02/10/2026</td><td data-etiqueta="Responsable">Persona uno</td>
+        <td data-etiqueta="Total" class="dm-cifra" data-movil="cifra">$12,450.00</td><td data-movil="accion"></td></tr>
+      <tr><td data-etiqueta="Folio" data-movil="meta">A-0002</td><td data-etiqueta="Nombre" data-movil="titulo"><a href="#">Distribuidora de ejemplo con una razón social muy larga, S.A. de C.V.</a></td>
+        <td data-etiqueta="Estado" data-movil="estado"><span class="dm-chip" data-tono="aviso">Parcial</span></td>
+        <td data-etiqueta="Fecha" data-movil="meta">05/10/2026</td><td data-etiqueta="Responsable">Persona dos</td>
+        <td data-etiqueta="Total" class="dm-cifra" data-movil="cifra">$1,234,567.89</td>
+        <td data-movil="accion"><button class="dm-btn dm-btn-chico" type="button">Cobrar</button> <a class="dm-btn dm-btn-chico" href="#">PDF</a></td></tr>
+      <tr><td data-etiqueta="Folio" data-movil="meta">A-0003</td><td data-etiqueta="Nombre" data-movil="titulo"><a href="#">Registro tres</a></td>
+        <td data-etiqueta="Estado" data-movil="estado"><span class="dm-chip" data-tono="error">Vencido</span> <span class="dm-chip" data-tono="neutro">Archivado</span></td>
+        <td data-etiqueta="Fecha" data-movil="meta">09/10/2026</td><td data-etiqueta="Responsable">Persona uno</td>
+        <td data-etiqueta="Total" class="dm-cifra" data-movil="cifra">$980.50</td><td data-movil="accion"></td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="dm-tarjeta" aria-labelledby="m-estados-titulo">
+  <h2 id="m-estados-titulo">Estados, contadores y fechas <span class="dm-cuenta">12</span></h2>
+  <dl class="dm-dl">
+    <dt>Estado</dt>
+    <dd><span class="dm-estado" data-tono="bien">Vigente</span> <span class="dm-estado" data-tono="aviso">Por vencer</span>
+      <span class="dm-estado" data-tono="error">Vencida</span> <span class="dm-estado" data-tono="info">En trámite</span>
+      <span class="dm-estado" data-tono="neutro">Cancelada</span></dd>
+    <dt>Contador</dt><dd>Pendientes <span class="dm-cuenta">3</span> · Todas <span class="dm-cuenta">1,248</span></dd>
+    <dt>Atajo</dt><dd>Buscar con <kbd>⌘</kbd> <kbd>K</kbd>, ayuda con <span class="dm-kbd">?</span></dd>
+    <dt>Vence</dt>
+    <dd>{% for fecha in fechas_muestra %}{{ fecha|cuando }}{% if not forloop.last %} · {% endif %}{% endfor %}</dd>
+  </dl>
+  <div class="dm-acciones">
+    <button class="dm-btn dm-btn-primario" type="button">Primario</button>
+    <button class="dm-btn" type="button">Secundario</button>
+    <button class="dm-btn dm-btn-fantasma" type="button">Fantasma</button>
+    <button class="dm-btn dm-btn-chico" type="button">Chico</button>
+    <button class="dm-btn dm-btn-chico dm-btn-fantasma" type="button">Chico fantasma</button>
+  </div>
+</section>
+
+<nav class="dm-paginacion" aria-label="Páginas">
+  <span>Página 2 de 5 · 98 registros</span>
+  <ul>
+    <li><a href="#" rel="prev">Anterior</a></li>
+    <li><a href="#">1</a></li>
+    <li><span aria-current="page">2</span></li>
+    <li><a href="#">3</a></li>
+    <li><a href="#" rel="next">Siguiente</a></li>
+  </ul>
+</nav>
+
+<section class="dm-tarjeta" id="seleccion" aria-labelledby="m-seleccion-titulo">
+  <h2 id="m-seleccion-titulo">Listado con selección</h2>
+  <table class="dm-tabla" data-dm-seleccion="m-seleccion">
+    <caption>Marca filas: Mayús+clic elige un rango y Esc quita la selección</caption>
+    <thead>
+      <tr><th scope="col" class="dm-seleccion-marca"><input type="checkbox" aria-label="Elegir todas las filas de esta página"></th>
+        <th scope="col">Folio</th><th scope="col">Nombre</th><th scope="col">Estado</th><th scope="col">Fecha</th>
+        <th scope="col" class="dm-cifra">Importe</th></tr>
+    </thead>
+    <tbody>
+      <tr data-href="#seleccion">
+        <td class="dm-seleccion-marca"><input type="checkbox" name="ids" value="F-1042" form="m-seleccion" aria-label="Elegir F-1042"></td>
+        <td data-etiqueta="Folio">F-1042</td><td data-etiqueta="Nombre">Ferretería del Centro</td>
+        <td data-etiqueta="Estado"><span class="dm-chip" data-tono="bien">Vigente</span></td>
+        <td data-etiqueta="Fecha">12 oct 2026</td><td data-etiqueta="Importe" class="dm-cifra">$48,500.00</td>
+      </tr>
+      <tr data-href="#seleccion">
+        <td class="dm-seleccion-marca"><input type="checkbox" name="ids" value="F-1043" form="m-seleccion" aria-label="Elegir F-1043"></td>
+        <td data-etiqueta="Folio">F-1043</td><td data-etiqueta="Nombre">Constructora Álamo</td>
+        <td data-etiqueta="Estado"><span class="dm-chip" data-tono="aviso">Por vencer</span></td>
+        <td data-etiqueta="Fecha">15 oct 2026</td><td data-etiqueta="Importe" class="dm-cifra">$120,000.00</td>
+      </tr>
+      <tr data-href="#seleccion">
+        <td class="dm-seleccion-marca"><input type="checkbox" name="ids" value="F-1044" form="m-seleccion" aria-label="Elegir F-1044"></td>
+        <td data-etiqueta="Folio">F-1044</td><td data-etiqueta="Nombre">Servicios Integrales Lerma</td>
+        <td data-etiqueta="Estado"><span class="dm-chip" data-tono="error">Vencida</span></td>
+        <td data-etiqueta="Fecha">18 oct 2026</td><td data-etiqueta="Importe" class="dm-cifra">$9,800.00</td>
+      </tr>
+      <tr data-href="#seleccion">
+        <td class="dm-seleccion-marca"><input type="checkbox" name="ids" value="F-1045" form="m-seleccion" aria-label="Elegir F-1045"></td>
+        <td data-etiqueta="Folio">F-1045</td><td data-etiqueta="Nombre">Transportes Pino</td>
+        <td data-etiqueta="Estado"><span class="dm-chip" data-tono="bien">Vigente</span></td>
+        <td data-etiqueta="Fecha">21 oct 2026</td><td data-etiqueta="Importe" class="dm-cifra">$36,250.00</td>
+      </tr>
+      <tr data-href="#seleccion">
+        <td class="dm-seleccion-marca"><input type="checkbox" name="ids" value="F-1046" form="m-seleccion" aria-label="Elegir F-1046"></td>
+        <td data-etiqueta="Folio">F-1046</td><td data-etiqueta="Nombre">Distribuidora Ocote</td>
+        <td data-etiqueta="Estado"><span class="dm-chip" data-tono="neutro">En trámite</span></td>
+        <td data-etiqueta="Fecha">24 oct 2026</td><td data-etiqueta="Importe" class="dm-cifra">$72,000.00</td>
+      </tr>
+    </tbody>
+  </table>
+  {% barra_seleccion "m-seleccion" accion="#seleccion" etiqueta="Acciones con los registros elegidos" %}
+    <button class="dm-btn" formaction="#seleccion"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4zM4 7l8 6 8-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg> Enviar aviso</button>
+    <button class="dm-btn" formaction="#seleccion"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 19v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1M9 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6M22 19v-1a4 4 0 0 0-3-3.9M16 4.1a3 3 0 0 1 0 5.8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg> Reasignar</button>
+    <button class="dm-btn" formaction="#seleccion" data-confirmar="¿Exportar los registros elegidos?"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg> Exportar</button>
+  {% endbarra_seleccion %}
+</section>
+
+<section class="dm-tarjeta" aria-labelledby="m-esqueleto-titulo">
+  <h2 id="m-esqueleto-titulo">Cargando resultados</h2>
+  <p>Mientras se aplican los filtros, el contenedor [data-dm-resultados] lleva aria-busy y filas esqueleto encima.</p>
+  <div data-dm-resultados aria-busy="true">
+    <table class="dm-tabla">
+      <thead><tr><th scope="col">Folio</th><th scope="col">Nombre</th><th scope="col" class="dm-cifra">Importe</th></tr></thead>
+      <tbody>
+        <tr><td data-etiqueta="Folio">F-1042</td><td data-etiqueta="Nombre">Ferretería del Centro</td><td data-etiqueta="Importe" class="dm-cifra">$48,500.00</td></tr>
+        <tr><td data-etiqueta="Folio">F-1043</td><td data-etiqueta="Nombre">Constructora Álamo</td><td data-etiqueta="Importe" class="dm-cifra">$120,000.00</td></tr>
+        <tr><td data-etiqueta="Folio">F-1044</td><td data-etiqueta="Nombre">Servicios Integrales Lerma</td><td data-etiqueta="Importe" class="dm-cifra">$9,800.00</td></tr>
+      </tbody>
+    </table>
+    <div class="dm-esqueleto-capa" aria-hidden="true">
+      <div class="dm-esqueleto-fila"><span class="dm-esqueleto"></span><span class="dm-esqueleto"></span><span class="dm-esqueleto"></span></div>
+      <div class="dm-esqueleto-fila"><span class="dm-esqueleto"></span><span class="dm-esqueleto"></span><span class="dm-esqueleto"></span></div>
+      <div class="dm-esqueleto-fila"><span class="dm-esqueleto"></span><span class="dm-esqueleto"></span><span class="dm-esqueleto"></span></div>
+      <div class="dm-esqueleto-fila"><span class="dm-esqueleto"></span><span class="dm-esqueleto"></span><span class="dm-esqueleto"></span></div>
+    </div>
+  </div>
+</section>
+
+<section class="dm-tarjeta" aria-labelledby="m-detalle-titulo">
+  <h2 id="m-detalle-titulo">Detalle</h2>
+  <dl class="dm-dl">
+    <dt>Folio</dt><dd>A-0002</dd>
+    <dt>Correo</dt><dd>direccion.de.correo.muy.larga@ejemplo-de-dominio.com</dd>
+    <dt>Estado</dt><dd><span class="dm-chip" data-tono="aviso">Parcial</span> <span class="dm-chip" data-tono="neutro">Archivado</span></dd>
+    <dt>Saldo</dt><dd class="dm-cifra">$400,000.00</dd>
+  </dl>
+</section>
+
+<section class="dm-tarjeta" id="formulario" aria-labelledby="m-form-titulo">
+  <h2 id="m-form-titulo">Formulario</h2>
+  <form autocomplete="off" class="dm-form" method="post" novalidate>
+    <div class="dm-errores" role="alert"><ul><li>Revisa los campos marcados.</li></ul></div>
+    <div class="dm-campo">
+      <label for="m-nombre">Nombre</label>
+      <input id="m-nombre" type="text" name="nombre" value="Registro de ejemplo">
+      <p class="dm-ayuda">Como aparece en los documentos.</p>
+    </div>
+    <div class="dm-campo">
+      <label for="m-correo">Correo</label>
+      <input id="m-correo" type="email" name="correo" value="correo-no-valido" aria-invalid="true" aria-describedby="m-correo-error">
+      <ul class="dm-errores" id="m-correo-error"><li>Escribe un correo válido.</li></ul>
+    </div>
+    <div class="dm-campo">
+      <label for="m-tipo">Tipo</label>
+      <select id="m-tipo" name="tipo"><option>Primero</option><option>Segundo</option></select>
+    </div>
+    <div class="dm-campo">
+      <label for="m-monto">Monto</label>
+      <input id="m-monto" type="number" name="monto" step="0.01" value="1250.00">
+    </div>
+    <div class="dm-campo">
+      <label for="m-bloqueado">Bloqueado</label>
+      <input id="m-bloqueado" type="text" name="bloqueado" value="No se edita" disabled>
+    </div>
+    <div class="dm-campo">
+      <label><input type="checkbox" name="activo" checked> Activo</label>
+    </div>
+    <div class="dm-campo">
+      <label for="m-notas">Notas</label>
+      <textarea id="m-notas" name="notas" rows="3"></textarea>
+    </div>
+    <div class="dm-acciones">
+      <button class="dm-btn dm-btn-primario" type="submit">Guardar</button>
+      <a class="dm-btn" href="#">Cancelar</a>
+      <button class="dm-btn dm-btn-peligro" type="button">Eliminar</button>
+      <button class="dm-btn dm-btn-chico" type="button">Chico</button>
+      <button class="dm-btn" type="button" disabled>Desactivado</button>
+    </div>
+  </form>
+</section>
+
+<p class="dm-aviso" data-tono="bien">Se guardó el registro.</p>
+<p class="dm-aviso" data-tono="error">No se pudo enviar el correo.</p>
+<p class="dm-aviso" data-tono="neutro">Aviso neutro, sin tono.</p>
+<p class="dm-aviso" data-tono="activo">Aviso informativo.</p>
+
+<div class="dm-vacio">
+  <span class="dm-vacio-icono" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+    stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
+  <h3>Sin resultados</h3>
+  <p>No hay registros con estos filtros.</p>
+  <a class="dm-btn" href="?">Quitar filtros</a>
+</div>
+{% load djangom_registro %}{% ejemplo_registro as reg %}
+<h2>Ficha de registro</h2>
+{% comment %}Una ficha completa: cabecera con acciones del proyecto, etapas dentro de la cabecera, línea de tiempo y
+relacionados en la columna lateral. El proyecto arma los datos con djangom.ui.registro en su vista.{% endcomment %}
+<div class="dm-ficha">
+  <div class="dm-ficha-principal">
+    {% cabecera_registro reg.cabecera %}
+      <a class="dm-btn" href="#">Editar</a>
+      <button class="dm-btn dm-btn-primario" type="button">Registrar renovación</button>
+    {% endcabecera_registro %}
+    <section class="dm-tarjeta" aria-label="Etapas sueltas">{% for lista in reg.otras_etapas %}{% etapas lista etiqueta="Etapas de la oportunidad" %}{% endfor %}</section>
+    {% linea_tiempo reg.eventos titulo="Actividad" %}
+    {% linea_tiempo reg.sin_eventos titulo="Línea de tiempo vacía" vacio="Sin movimientos todavía." %}
+  </div>
+  <aside class="dm-ficha-lado" aria-label="Relacionados">
+    {% for rel in reg.relacionados %}{% relacionados rel %}{% endfor %}
+  </aside>
+</div>
+{% endblock %}

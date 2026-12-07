@@ -1,0 +1,13 @@
+# Cada noche, con un retardo al azar para que las VPS no peguen todas a la misma hora al bucket.
+# Persistent=true: si la VPS estaba apagada a la hora, corre al encender.
+[Unit]
+Description=Respaldo nocturno de la base de %i
+
+[Timer]
+OnCalendar=*-*-* 03:00:00
+RandomizedDelaySec=45min
+Persistent=true
+Unit=respaldo@%i.service
+
+[Install]
+WantedBy=timers.target

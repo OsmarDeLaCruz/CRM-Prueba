@@ -1,0 +1,30 @@
+{% extends plantilla_base %}{% load djangom_permisos %}
+{% block title %}Usuarios · COEBSA{% endblock %}
+{% block encabezado %}Usuarios{% endblock %}
+{% block acciones %}{% if user|puede:"usuarios.editar" %}<a class="dm-btn dm-btn-primario" href="{% url 'configuracion:usuario_nuevo' %}">Nuevo usuario</a>{% endif %}{% endblock %}
+{% block contenido %}
+{% include "nucleo/_migas.html" with config=True actual="Usuarios" %}
+<table class="dm-tabla" data-compacta>
+  <thead><tr><th scope="col">Nombre</th><th scope="col">Correo</th><th scope="col">Teléfono</th><th scope="col">Rol</th><th scope="col">Empresas</th><th scope="col">Estado</th><th scope="col"><span class="co-oculto">Acciones</span></th></tr></thead>
+  <tbody>{% for u, rol, gestionable, ficha in filas %}
+    <tr>
+      <td data-etiqueta="Nombre" data-movil="titulo"><a class="co-fila-titulo" href="{% url 'configuracion:usuario_editar' u.pk %}"><strong>{{ u.get_full_name|default:u.get_username }}</strong></a></td>
+      <td data-etiqueta="Correo" data-movil="meta">{{ u.email|default:u.get_username }}</td>
+      <td data-etiqueta="Teléfono">{{ ficha.telefono|default:"—" }}</td>
+      <td data-etiqueta="Rol" data-movil="meta">{% if rol %}{{ rol.nombre }}{% elif u.is_superuser %}Superusuario{% else %}<span class="co-tenue">Sin rol</span>{% endif %}</td>
+      <td data-etiqueta="Empresas">{% for r in ficha.razones.all %}<span class="dm-chip" data-tono="neutro">{{ r.nombre_corto }}</span> {% empty %}<span class="co-tenue">Todas</span>{% endfor %}</td>
+      <td data-etiqueta="Estado" data-movil="estado">{% if u.is_active %}<span class="dm-chip" data-tono="bien">Activa</span>{% else %}<span class="dm-chip" data-tono="neutro">Desactivada</span>{% endif %}</td>
+      <td data-etiqueta="Acciones" data-movil="accion">{% if user|puede:"usuarios.editar" and gestionable %}<div class="co-en-linea">
+        <a class="dm-btn dm-btn-chico" href="{% url 'configuracion:usuario_editar' u.pk %}">Editar</a>
+        {% if u.pk != user.pk %}<form method="post" action="{% url 'configuracion:usuario_activo' u.pk %}">{% csrf_token %}
+          <input type="hidden" name="activo" value="{% if u.is_active %}0{% else %}1{% endif %}">
+          <button class="dm-btn dm-btn-chico{% if u.is_active %} dm-btn-peligro{% endif %}" type="submit"{% if u.is_active %} data-confirmar="¿Desactivar la cuenta de {{ u.get_full_name|default:u.get_username }}? Ya no podrá entrar."{% endif %}>{% if u.is_active %}Desactivar{% else %}Activar{% endif %}</button>
+        </form>
+        <form method="post" action="{% url 'configuracion:usuario_eliminar' u.pk %}">{% csrf_token %}
+          <button class="dm-btn dm-btn-chico dm-btn-peligro" type="submit" data-confirmar="¿Eliminar la cuenta de {{ u.get_full_name|default:u.get_username }}? Solo se elimina si no tiene nada a su nombre; si ya trabajó en el sistema, desactívala.">Eliminar</button>
+        </form>{% endif %}
+      </div>{% endif %}</td>
+    </tr>{% endfor %}
+  </tbody>
+</table>
+{% endblock %}

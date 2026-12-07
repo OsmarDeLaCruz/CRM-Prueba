@@ -1,0 +1,56 @@
+{% extends plantilla_base %}{% load static djangom_formato %}
+{% comment %}Registrar un cobro (vistas_cobro.cobrar). Sin cliente: los clientes con saldo para elegir. Con cliente: el
+encabezado del pago y sus pedidos con saldo, cada uno con su caja «Aplicar» (vacías: el monto va del que vence primero
+al último). «Vista previa» pinta el reparto sin guardar (_reparto.html, el mismo cálculo que el registro); con JS, cobro.js lo
+pide solo al escribir.{% endcomment %}
+{% block title %}Registrar cobro{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'djangom/pagos/pagos.css' %}">
+<script src="{% static 'djangom/pagos/cobro.js' %}" defer></script>{% endblock %}
+{% block encabezado %}Registrar cobro{% if contacto %} · {{ contacto.nombre }}{% endif %}{% endblock %}
+{% block acciones %}<a class="dm-btn" href="{% url 'djangom_pagos:bandeja' %}">Cobranza</a>{% endblock %}
+{% block contenido %}
+{% if elegir %}
+{% if clientes %}
+<table class="dm-tabla">
+  <thead><tr><th scope="col">Cliente</th><th scope="col" class="dm-cifra">Pedidos</th><th scope="col" class="dm-cifra">Saldo</th><th scope="col"><span class="dm-pagos-oculto">Acción</span></th></tr></thead>
+  <tbody>
+  {% for c in clientes %}
+    <tr><td data-etiqueta="Cliente">{{ c.contacto.nombre }}</td><td data-etiqueta="Pedidos" class="dm-cifra">{{ c.n }}</td>
+      <td data-etiqueta="Saldo" class="dm-cifra">{{ c.saldo|dinero:c.moneda }}</td>
+      <td><a class="dm-btn dm-btn-chico dm-btn-primario" href="?cliente={{ c.contacto.pk }}&amp;moneda={{ c.moneda }}">Cobrar</a></td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}<div class="dm-vacio"><h2>Nadie debe</h2><p>Para un anticipo, entra desde la ficha del cliente.</p></div>{% endif %}
+{% else %}
+<form autocomplete="off" class="dm-form" method="post" action="{% url 'djangom_pagos:cobrar' %}" data-dm-cobro-previa="{% url 'djangom_pagos:previa' %}">
+  {% csrf_token %}
+  <input type="hidden" name="cliente" value="{{ contacto.pk }}">
+  {{ form.grupo }}
+  {% if form.non_field_errors %}<ul class="dm-errores">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  {% include "djangom/pagos/_campos.html" %}
+  {% if a_favor %}<p class="dm-aviso" data-tono="neutro">Tiene {{ a_favor|dinero }} a favor en anticipos: se aplican desde su recibo.</p>{% endif %}
+  <div>
+  {% if pendientes %}
+  <table class="dm-tabla">
+    <caption>Pedidos con saldo. Deja las cajas vacías para repartir del que vence primero.</caption>
+    <thead><tr><th scope="col">Pedido</th><th scope="col">Vence</th><th scope="col" class="dm-cifra">Saldo</th><th scope="col" class="dm-cifra">Aplicar</th></tr></thead>
+    <tbody>
+    {% for p in pendientes %}
+      <tr><td data-etiqueta="Pedido">{{ p.titulo }}</td><td data-etiqueta="Vence">{{ p.vence|fecha_corta }}{% if p.vencido %} <span class="dm-chip" data-tono="aviso">Vencido</span>{% endif %}</td>
+        <td data-etiqueta="Saldo" class="dm-cifra">{{ p.saldo|dinero:p.moneda }}</td>
+        <td data-etiqueta="Aplicar" class="dm-cifra"><input class="dm-pagos-aplicar" name="aplicar-{{ p.documento.pk }}" value="{{ p.aplicar|default:'' }}" inputmode="decimal" autocomplete="off" aria-label="Aplicar a {{ p.titulo }}">
+          {% for e in p.errores %}<span class="dm-errores">{{ e }}</span>{% endfor %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="dm-aviso" data-tono="neutro">Sin pedidos con saldo en {{ form.moneda.value }}: el cobro queda como anticipo.</p>{% endif %}
+  </div>
+  <div id="dm-pagos-reparto" aria-live="polite">{% include "djangom/pagos/_reparto.html" %}</div>
+  <div class="dm-acciones">
+    <button class="dm-btn" type="submit" name="accion" value="previa">Vista previa</button>
+    <button class="dm-btn dm-btn-primario" type="submit" name="accion" value="registrar">Registrar cobro</button>
+  </div>
+</form>
+{% endif %}
+{% endblock %}

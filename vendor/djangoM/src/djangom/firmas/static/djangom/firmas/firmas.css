@@ -1,0 +1,54 @@
+/* djangom.firmas: lienzo de firma, firmas de un registro y la página pública de verificación. Tokens --dm-* de
+   djangom.ui con respaldo, para que el widget se vea bien en un CRM que no use ui.css. */
+.dm-firma { display: grid; gap: 8px; width: 100%; max-width: 640px; min-width: 0; container-type: inline-size; }
+.dm-firma-marco { position: relative; border: 1px solid var(--dm-linea-fuerte, #c4c8cf); border-radius: var(--dm-radio, 10px);
+  background: var(--dm-superficie, #fff); overflow: hidden; }
+/* touch-action: none es lo que evita que la página se desplace mientras el dedo dibuja. */
+.dm-firma-lienzo { display: block; width: 100%; aspect-ratio: 5 / 2; min-height: 150px; max-height: 280px;
+  color: var(--dm-tinta, #111827); cursor: crosshair; touch-action: none; user-select: none; -webkit-user-select: none;
+  -webkit-touch-callout: none; }
+.dm-firma-campo[data-error] .dm-firma-marco { border-color: var(--dm-error-tinta, #c2261c); }
+.dm-firma-lienzo:focus-visible { outline: 2px solid var(--dm-primario, #2563eb); outline-offset: -2px; }
+.dm-firma-guia { position: absolute; left: 16px; right: 16px; bottom: 22%; padding-top: 4px; border-top: 1px dashed var(--dm-linea-fuerte, #c4c8cf);
+  color: var(--dm-tenue, #6b7280); font-size: var(--dm-texto-xs, 12px); pointer-events: none; }
+.dm-firmado .dm-firma-guia { color: transparent; }
+.dm-firma-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.dm-firma-barra .dm-btn { min-height: 44px; }
+.dm-firma-estado { flex: 1 1 140px; margin: 0; color: var(--dm-tenue, #6b7280); font-size: var(--dm-texto-sm, 14px); }
+/* Con poco ancho el estado ocupa su renglón y los dos botones se reparten el de abajo, en vez de que uno caiga solo. */
+@container (max-width: 460px) {
+  .dm-firma-estado { flex-basis: 100%; }
+  .dm-firma-barra .dm-btn { flex: 1 1 0; }
+}
+.dm-firma-etiqueta { color: var(--dm-tinta, #111827); font-size: var(--dm-texto-sm, 14px); font-weight: 550; }
+.dm-firma-ayuda { margin: 0; color: var(--dm-tenue, #6b7280); font-size: var(--dm-texto-sm, 14px); }
+.dm-firma-error { margin: 0; color: var(--dm-error-tinta, #c2261c); font-size: var(--dm-texto-sm, 14px); }
+
+.dm-firmas { display: grid; gap: 16px; }
+.dm-firmas > h2 { margin: 0; }
+.dm-firmas-lista { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.dm-firmas-lista li { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr); gap: 12px; align-items: center;
+  padding: 12px; border: 1px solid var(--dm-linea, #e5e7eb); border-radius: var(--dm-radio, 10px); }
+.dm-firmas-lista .dm-firma-svg { width: 100%; height: auto; max-height: 96px; color: var(--dm-tinta, #111827); }
+.dm-firmas-lista p { margin: 0; overflow-wrap: anywhere; }
+.dm-firmas-dato { color: var(--dm-tenue, #6b7280); font-size: var(--dm-texto-sm, 14px); }
+@media (max-width: 480px) { .dm-firmas-lista li { grid-template-columns: minmax(0, 1fr); } }
+
+.dm-firma-form { display: grid; gap: 16px; max-width: 640px; }
+.dm-firma-form .dm-campo input:not([type="hidden"]), .dm-firma-form .dm-campo select { width: 100%; }
+
+/* Verificación pública: página suelta, sin el marco del CRM. */
+.dm-verificar { margin: 0; padding: 24px 16px; background: var(--dm-fondo, #f6f7f9); color: var(--dm-tinta, #111827);
+  font-family: var(--dm-fuente, system-ui, -apple-system, "Segoe UI", sans-serif); line-height: 1.5; }
+.dm-verificar-tarjeta { max-width: 480px; margin: 0 auto; padding: 24px; border: 1px solid var(--dm-linea, #e5e7eb);
+  border-radius: var(--dm-radio-grande, 14px); background: var(--dm-superficie, #fff); }
+.dm-verificar h1 { margin: 0 0 16px; font-size: 20px; line-height: 1.3; }
+.dm-verificar dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 16px; margin: 0 0 16px; }
+.dm-verificar dt { color: var(--dm-tenue, #6b7280); }
+.dm-verificar dd { margin: 0; overflow-wrap: anywhere; }
+.dm-verificar-estado { margin: 0 0 8px; padding: 12px; border-radius: var(--dm-radio, 10px); font-weight: 550; }
+.dm-verificar-estado[data-tono="bien"] { background: var(--dm-bien-fondo, #ecfdf3); color: var(--dm-bien-tinta, #067647); }
+.dm-verificar-estado[data-tono="error"] { background: var(--dm-error-fondo, #fef3f2); color: var(--dm-error-tinta, #c2261c); }
+.dm-verificar-estado[data-tono="aviso"] { background: var(--dm-aviso-fondo, #fffaeb); color: var(--dm-aviso-tinta, #b54708); }
+.dm-verificar-nota { margin: 0; color: var(--dm-tenue, #6b7280); font-size: 14px; }
+@media (max-width: 360px) { .dm-verificar dl { grid-template-columns: minmax(0, 1fr); gap: 2px; } .dm-verificar dd { margin-bottom: 8px; } }

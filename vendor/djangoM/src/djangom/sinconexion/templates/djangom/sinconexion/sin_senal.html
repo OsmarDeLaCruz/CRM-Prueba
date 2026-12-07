@@ -1,0 +1,30 @@
+{% load static djangom_sinconexion %}<!DOCTYPE html>
+{% comment %}Página del cascarón: la sirve el service worker a una navegación sin red que no tiene copia guardada. No usa
+la plantilla base del CRM ni la sesión (se guarda una vez para cualquiera que use el teléfono).{% endcomment %}
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sin señal · {{ nombre }}</title>
+<link rel="stylesheet" href="{% static 'djangom/ui/fuentes/inter.css' %}">
+<link rel="stylesheet" href="{% static 'djangom/ui/ui.css' %}">
+<link rel="stylesheet" href="{% static 'djangom/ui/app.css' %}">
+<script src="{% static 'djangom/ui/nucleo.js' %}" defer></script>
+<script src="{% static 'djangom/ui/formularios.js' %}" defer></script>
+<script src="{% static 'djangom/ui/dialogos.js' %}" defer></script>
+{% sinconexion_cabecera %}
+</head>
+<body class="dm-cuerpo">
+<div class="dm-pagina">
+  <main class="dm-contenido dm-sc-sin-senal" id="dm-contenido" tabindex="-1">
+    <div class="dm-sc-sin-senal-caja">
+      <h1>Sin señal</h1>
+      <p>Esta página no está guardada en el teléfono. Abre una de las que descargaste con «Descargar mi día», o vuelve a intentarlo cuando haya señal.</p>
+      <p>Lo que captures sin señal queda en Pendientes y se sube solo cuando vuelva.</p>
+      <p><button type="button" class="dm-btn dm-btn-primario" data-dm-sc-reintentar>Reintentar</button></p>
+    </div>
+    {% include "djangom/sinconexion/_lista.html" %}
+  </main>
+</div>
+</body>
+</html>

@@ -1,0 +1,51 @@
+{% extends plantilla_base %}{% load static djangom_formato %}
+{% comment %}Devolución (vistas_cobro.devolver, permiso «pagos.administrar»): dinero que regresa al contacto, de su saldo a favor
+o de un documento pagado de más. Dos pasos sin JS: el form con «Revisar» y la confirmación con lo que se va a
+registrar; solo «Confirmar devolución» guarda. Cuánto se puede devolver lo decide servicios.registrar_devolucion.{% endcomment %}
+{% block title %}Devolución · {{ contacto.nombre }}{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'djangom/pagos/pagos.css' %}">{% endblock %}
+{% block encabezado %}Devolución · {{ contacto.nombre }}{% endblock %}
+{% block acciones %}<a class="dm-btn" href="{% url 'djangom_pagos:cuenta' contacto.pk %}?direccion={{ direccion }}&amp;moneda={{ moneda }}">Estado de cuenta</a>{% endblock %}
+{% block contenido %}
+{% if not form.fields.origen.choices %}
+<div class="dm-vacio">
+  <h2>Nada que devolver</h2>
+  <p>{{ contacto.nombre }} no tiene saldo a favor ni documentos pagados de más en {{ moneda }}.</p>
+</div>
+{% elif confirmar %}
+<form autocomplete="off" class="dm-form dm-tarjeta" method="post" action="{% url 'djangom_pagos:devolver' contacto.pk %}">
+  {% csrf_token %}
+  <h2>¿Registrar esta devolución?</h2>
+  <dl class="dm-dl">
+    <dt>{% if es_cobro %}Cliente{% else %}Proveedor{% endif %}</dt><dd>{{ contacto.nombre }}</dd>
+    <dt>De dónde sale</dt><dd>{{ elegido }}</dd>
+    <dt>Monto</dt><dd><strong class="dm-cifra">{{ monto|dinero:moneda }}</strong></dd>
+    <dt>Fecha</dt><dd>{{ form.cleaned_data.fecha|fecha_corta }}</dd>
+    <dt>Forma de pago</dt><dd>{{ form.cleaned_data.forma_pago }} {% for valor, texto in form.fields.forma_pago.choices %}{% if valor == form.cleaned_data.forma_pago %}{{ texto }}{% endif %}{% endfor %}</dd>
+    {% if form.cleaned_data.referencia %}<dt>Referencia</dt><dd>{{ form.cleaned_data.referencia }}</dd>{% endif %}
+    {% if form.cleaned_data.notas %}<dt>Motivo</dt><dd>{{ form.cleaned_data.notas }}</dd>{% endif %}
+  </dl>
+  <p class="dm-aviso" data-tono="aviso">Una devolución no se edita ni se borra: si sale mal, se revierte con motivo.</p>
+  <input type="hidden" name="direccion" value="{{ direccion }}">
+  <input type="hidden" name="moneda" value="{{ moneda }}">
+  {% for campo in form %}{{ campo.as_hidden }}{% endfor %}
+  <div class="dm-acciones">
+    <button class="dm-btn" type="submit" name="accion" value="corregir">Corregir</button>
+    <button class="dm-btn dm-btn-peligro" type="submit" name="accion" value="confirmar">Confirmar devolución</button>
+  </div>
+</form>
+{% else %}
+<form autocomplete="off" class="dm-form" method="post" action="{% url 'djangom_pagos:devolver' contacto.pk %}">
+  {% csrf_token %}
+  <input type="hidden" name="direccion" value="{{ direccion }}">
+  <input type="hidden" name="moneda" value="{{ moneda }}">
+  {{ form.grupo }}
+  {% if form.non_field_errors %}<ul class="dm-errores" role="alert">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  {% include "djangom/pagos/_campos.html" %}
+  <div class="dm-acciones">
+    <a class="dm-btn" href="{% url 'djangom_pagos:cuenta' contacto.pk %}?direccion={{ direccion }}&amp;moneda={{ moneda }}">Cancelar</a>
+    <button class="dm-btn dm-btn-primario" type="submit" name="accion" value="revisar">Revisar devolución</button>
+  </div>
+</form>
+{% endif %}
+{% endblock %}

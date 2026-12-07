@@ -1,0 +1,51 @@
+/* Historial de djangom.auditoria (templates/djangom/auditoria/historial.html): línea de tiempo vertical, del
+   más reciente al más viejo. Sin marca: los colores son tokens --dm-* con valores neutros (los mismos que
+   periodo.css); el proyecto los sobreescribe en su :root. */
+:where(:root) {
+  --dm-tinta: #18202b;
+  --dm-tenue: #5a6472; /* texto chico: AA sobre blanco y --dm-fondo */
+  --dm-linea: rgb(15 23 42 / .08);
+  --dm-linea-fuerte: rgb(15 23 42 / .14);
+  --dm-fondo: #f6f7f9;
+  --dm-superficie: #fff;
+  --dm-activo-tinta: #1d4ed8;
+}
+
+.dm-auditoria { container-type: inline-size; color: var(--dm-tinta); font-size: 14px; line-height: 1.45; }
+.dm-auditoria-titulo { margin: 0 0 12px; font-size: 16px; font-weight: 600; }
+.dm-auditoria-lista { list-style: none; margin: 0; padding: 0; }
+
+/* Cada evento: un punto sobre la línea de la izquierda. La línea no pasa del último punto. */
+.dm-auditoria-evento { position: relative; padding: 0 0 16px 22px; overflow-wrap: anywhere; }
+.dm-auditoria-evento::before {
+  content: ''; position: absolute; left: 4px; top: 6px; width: 9px; height: 9px; box-sizing: border-box;
+  border-radius: 50%; background: var(--dm-superficie); border: 2px solid var(--dm-linea-fuerte);
+}
+.dm-auditoria-evento:not(:last-child)::after {
+  content: ''; position: absolute; left: 8px; top: 17px; bottom: 0; width: 1px; background: var(--dm-linea);
+}
+/* Los cambios de estado son los que marcan el avance: su punto va lleno. */
+.dm-auditoria-evento[data-evento="estado"]::before,
+.dm-auditoria-evento[data-evento="creado"]::before { background: var(--dm-activo-tinta); border-color: var(--dm-activo-tinta); }
+
+.dm-auditoria-frase { margin: 0; }
+.dm-auditoria-quien { font-weight: 600; }
+.dm-auditoria-frase strong { font-weight: 600; }
+.dm-auditoria-evento em { font-style: normal; }
+/* El separador va pegado a la fecha y se parten juntos: el corte cae antes del « · » y nunca entre los dos, que
+   dejaba el « · 27 oct 2026 11:26» huérfano al inicio del renglón (hatch-crm 2026-10-27). */
+.dm-auditoria-fecha { color: var(--dm-tenue); font-size: 12px; white-space: nowrap; }
+/* En un panel angosto (teléfono) la fecha va en su renglón y sin separador. */
+@container (width < 480px) {
+  .dm-auditoria-sep { display: none; }
+  .dm-auditoria-fecha { display: block; }
+}
+
+.dm-auditoria-cambios { list-style: none; margin: 4px 0 0; padding: 0; color: var(--dm-tinta); }
+.dm-auditoria-cambios li { padding: 1px 0; }
+.dm-auditoria-campo { color: var(--dm-tenue); }
+
+.dm-auditoria-nota {
+  margin: 6px 0 0; padding: 6px 10px; border-radius: var(--dm-radio-chico); background: var(--dm-fondo); color: var(--dm-tinta);
+}
+.dm-auditoria-vacio { padding: 8px 0; color: var(--dm-tenue); }

@@ -1,0 +1,12 @@
+{% load djangom_embudo %}{% comment %}Contenido de una tarjeta del tablero (objeto: Oportunidad con siguiente_titulo y
+siguiente_vence anotados; hoy en el contexto). El enlace cubre la tarjeta: nada más aquí es un enlace.{% endcomment %}
+<a class="dm-tablero-enlace" href="{% url 'djangom_embudo:detalle' objeto.pk %}">{{ objeto.titulo }}</a>
+<p class="dm-embudo-t-contacto">{{ objeto.contacto.nombre }}</p>
+<p class="dm-embudo-t-cifras"><span class="dm-embudo-t-monto">{{ objeto.monto|dinero:objeto.moneda }}</span>{% if objeto.etapa.abierta %}<span class="dm-embudo-t-prob" title="Probabilidad{% if objeto.probabilidad_propia %} escrita a mano{% else %} de la etapa{% endif %}">{{ objeto.probabilidad_efectiva }} %</span>{% endif %}</p>
+<p class="dm-embudo-t-datos">
+  {% if objeto.etapa.abierta %}{% if objeto.cierre_estimado %}<span{% if objeto.cierre_estimado < hoy %} class="dm-embudo-atrasada"{% endif %}>Cierre {{ objeto.cierre_estimado|date:"j b" }}{% if objeto.cierre_estimado < hoy %} · atrasada{% endif %}</span>{% else %}<span class="dm-embudo-tenue">Sin cierre estimado</span>{% endif %}
+  {% else %}<span>Cerrada el {{ objeto.fecha_cierre|date:"j b" }}</span>{% endif %}
+  <span>{{ objeto.dias_en_etapa|dias }} en la etapa</span>
+</p>
+{% if objeto.siguiente_titulo %}<p class="dm-embudo-t-siguiente{% if objeto.siguiente_vence < hoy %} dm-embudo-atrasada{% endif %}"><span class="dm-embudo-tenue">Sigue:</span> {{ objeto.siguiente_titulo }} · {{ objeto.siguiente_vence|date:"j b" }}</p>
+{% elif objeto.etapa.abierta %}<p class="dm-embudo-t-siguiente dm-embudo-tenue">Sin actividad pendiente</p>{% endif %}

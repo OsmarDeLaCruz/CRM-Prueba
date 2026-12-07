@@ -1,0 +1,14 @@
+{% load djangom_permisos %}<section class="dm-tarjeta">
+  <form class="dm-form" method="post"{% if multipart %} enctype="multipart/form-data"{% endif %}>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<ul class="dm-errores">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+    <fieldset class="co-campos"{% if not user|puede:permiso_editar %} disabled{% endif %}>
+    {% for campo in form.visible_fields %}{% if campo.name == "direccion" or campo.name == "texto" %}{% include "djangom/ui/_campo.html" with campo=campo ancho="completo" %}{% elif campo.name == "color_primario" %}{% include "nucleo/configuracion/_campo_color.html" with campo=campo %}{% else %}{% include "djangom/ui/_campo.html" with campo=campo %}{% endif %}{% endfor %}
+    </fieldset>
+    {% for campo in form.hidden_fields %}{{ campo }}{% endfor %}
+    <div class="dm-acciones">
+      <a class="dm-btn" href="{{ cancelar }}">{% if user|puede:permiso_editar %}Cancelar{% else %}Volver{% endif %}</a>
+      {% if user|puede:permiso_editar %}<button class="dm-btn dm-btn-primario" type="submit">Guardar</button>{% endif %}
+    </div>
+  </form>
+</section>

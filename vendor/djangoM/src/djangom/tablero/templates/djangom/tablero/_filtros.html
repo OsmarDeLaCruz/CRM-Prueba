@@ -1,0 +1,9 @@
+{% comment %}Los filtros del tablero (`Tablero.filtros`): un form GET; cada campo lo envía al cambiar (data-autosubmit,
+navegacion.js de djangom.ui). Sin JS, el botón «Filtrar».{% endcomment %}<form class="dm-filtros" method="get" aria-label="Filtrar el tablero">
+  {% for campo in filtros.hidden_fields %}{{ campo }}{% endfor %}
+  {% for campo in filtros.visible_fields %}<div class="dm-campo">
+    <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+    {{ campo }}
+  </div>{% endfor %}
+  <noscript><button class="dm-btn" type="submit">Filtrar</button></noscript>
+</form>

@@ -1,0 +1,1 @@
+{% load djangom_formato %}{% if img %}<figure class="op-firma-actual"><img src="{{ img.url }}" alt="Firma guardada" height="80"><figcaption>{% if fecha %}Firmó el {{ fecha|fecha_hora }}{% endif %}</figcaption></figure>{% else %}<p class="co-tenue">Sin firma.</p>{% endif %}

@@ -1,0 +1,65 @@
+{% extends plantilla_base %}{% load static djangom_formato djangom_iconos djangom_registro %}
+{% comment %}Detalle de la orden de compra (vistas_ordenes.detalle): cabecera con claves y etapas, partidas con lo recibido y totales, actividad (historial y recepciones) y relacionados (abasto.fichas.ficha_oc).{% endcomment %}
+{% block title %}Orden de compra {{ orden.folio }} · COEBSA{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'djangom/documentos/documentos.css' %}">{% endblock %}
+{% block contenido %}
+<div class="dm-ficha" data-dm-paleta-contexto="En {{ orden.folio }}">
+<div class="dm-ficha-principal">
+{% cabecera_registro cab %}
+{% if acciones.autorizar %}<form method="post" action="{% url 'compras:orden_autorizar' orden.pk %}" data-confirmar="¿{% if acciones.segunda %}Dar la segunda firma a{% else %}Autorizar{% endif %} la orden {{ orden.folio }}?" data-confirmar-detalle="Por {{ orden.total|dinero:orden.moneda }} a {{ orden.proveedor.nombre }}." data-confirmar-boton="Firmar">{% csrf_token %}<button class="dm-btn{% if siguiente == 'autorizar' %} dm-btn-primario{% endif %}" type="submit" data-dm-comando="{% if acciones.segunda %}Segunda firma de{% else %}Autorizar{% endif %} {{ orden.folio }}">{% if acciones.segunda %}Segunda firma{% else %}Autorizar{% endif %}</button></form>{% endif %}
+{% if acciones.enviar %}<form method="post" action="{% url 'compras:orden_enviar' orden.pk %}" data-confirmar="¿Marcarla como enviada al proveedor?" data-confirmar-detalle="Ya no se podrá editar." data-confirmar-boton="Marcar como enviada">{% csrf_token %}<button class="dm-btn{% if siguiente == 'enviar' %} dm-btn-primario{% endif %}" type="submit" data-dm-comando="Marcar {{ orden.folio }} como enviada">Marcar como enviada</button></form>{% endif %}
+{% if acciones.recibir %}<a class="dm-btn{% if siguiente == 'recibir' %} dm-btn-primario{% endif %}" href="{% url 'compras:orden_recibir' orden.pk %}" data-dm-comando="Registrar recepción de {{ orden.folio }}">Registrar recepción</a>{% endif %}
+{% if acciones.editar %}<a class="dm-btn dm-btn-fantasma" href="{% url 'compras:orden_editar' orden.pk %}" data-dm-comando="Editar {{ orden.folio }}">{% icon "edit" tamano=16 %} Editar</a>{% endif %}
+<a class="dm-btn dm-btn-fantasma" href="{% url 'compras:orden_pdf' orden.pk %}" target="_blank" rel="noopener" data-dm-comando="PDF de {{ orden.folio }}">{% icon "file" tamano=16 %} PDF</a>
+{% if acciones.cancelar %}<button class="dm-btn dm-btn-fantasma" type="button" data-dm-abrir="oc-cancelar" data-dm-comando="Cancelar {{ orden.folio }}">Cancelar</button>{% endif %}
+{% endcabecera_registro %}
+{% if orden.estado == "cancelada" %}<p class="dm-aviso" data-tono="error"><strong>Cancelada:</strong> {{ orden.motivo_cancelacion }}</p>{% endif %}
+{% include "abasto/compras/_aviso_sin_costo.html" %}
+<section class="dm-tarjeta" id="partidas" aria-labelledby="oc-partidas">
+  <h2 id="oc-partidas">Partidas</h2>
+  <table class="dm-tabla" data-compacta>
+    <thead><tr><th scope="col">Código</th><th scope="col">Descripción</th><th scope="col" class="dm-cifra">Cantidad</th>{% if ver_costos %}<th scope="col" class="dm-cifra">Precio</th>{% if con_descuento %}<th scope="col" class="dm-cifra">Desc.</th>{% endif %}<th scope="col" class="dm-cifra">Importe</th>{% endif %}<th scope="col" class="dm-cifra">Recibido</th></tr></thead>
+    <tbody>{% for p in partidas %}<tr>
+      <td data-etiqueta="Código" data-movil="meta">{{ p.codigo|default:"—" }}</td>
+      <td data-etiqueta="Descripción" data-movil="titulo">{{ p.descripcion|linebreaksbr }}{% if p.coebsa.tiempo_entrega %}<br><span class="co-tenue">Entrega: {{ p.coebsa.tiempo_entrega }}</span>{% endif %}</td>
+      <td data-etiqueta="Cantidad" class="dm-cifra" data-movil="meta">{{ p.cantidad|cantidad }}</td>
+      {% if ver_costos %}<td data-etiqueta="Precio" class="dm-cifra">{{ p.costo_unitario|precio:orden.moneda }}</td>
+      {% if con_descuento %}<td data-etiqueta="Descuento" class="dm-cifra">{% if p.descuento_porcentaje %}{{ p.descuento_porcentaje|cantidad }} %{% else %}—{% endif %}</td>{% endif %}
+      <td data-etiqueta="Importe" class="dm-cifra" data-movil="cifra">{{ p.importe|dinero:orden.moneda }}</td>{% endif %}
+      <td data-etiqueta="Recibido" class="dm-cifra" data-movil="estado"><span class="dm-chip" data-tono="{{ p.tono_recibido }}">{{ p.recibido|cantidad }} de {{ p.cantidad|cantidad }}</span></td>
+    </tr>{% endfor %}</tbody>
+  </table>
+  {% if ver_costos %}{% include "djangom/documentos/_totales.html" with documento=orden desglose=desglose con_letra=con_letra %}{% endif %}
+</section>
+{% if orden.notas or orden.notas_internas %}<div class="dm-documento-rejilla">
+  {% if orden.notas %}<section class="dm-tarjeta"><h2>Notas para el proveedor</h2><p>{{ orden.notas|linebreaksbr }}</p></section>{% endif %}
+  {% if orden.notas_internas %}<section class="dm-tarjeta"><h2>Notas internas</h2><p>{{ orden.notas_internas|linebreaksbr }}</p></section>{% endif %}
+</div>{% endif %}
+{% linea_tiempo eventos titulo="Actividad" vacio="Sin movimientos todavía." %}
+</div>
+<aside class="dm-ficha-lado" aria-label="Datos y relacionados">
+  <section class="dm-tarjeta" aria-labelledby="oc-datos">
+    <h2 id="oc-datos">Datos</h2>
+    <dl class="dm-dl">
+      <dt>Fecha</dt><dd>{{ orden.fecha|fecha_corta }}</dd>
+      <dt>Tiempo de entrega</dt><dd>{{ ficha.tiempo_entrega|default:"—" }}</dd>
+      <dt>Moneda</dt><dd>{{ orden.moneda }}{% if orden.moneda != "MXN" %} · tipo de cambio {{ orden.tipo_cambio|cantidad }}{% endif %}</dd>
+      {% if ver_costos %}<dt>Cotización del proveedor</dt><dd>{{ ficha.referencia_cotizacion_proveedor|default:"—" }}{% if ficha.link_cotizacion_proveedor %} · <a href="{{ ficha.link_cotizacion_proveedor }}" target="_blank" rel="noopener">Ver archivo</a>{% endif %}</dd>{% endif %}
+      <dt>Firmas</dt><dd>{% if ficha.primera_firma %}{{ ficha.primera_firma.get_full_name|default:ficha.primera_firma.get_username }} · {{ ficha.primera_firma_en|fecha_corta }}{% if ficha.autorizada_por and ficha.autorizada_por_id != ficha.primera_firma_id %}<br>{{ ficha.autorizada_por.get_full_name|default:ficha.autorizada_por.get_username }} · {{ ficha.autorizada_en|fecha_corta }}{% endif %}{% if not ficha.autorizada %} · falta la firma de un autorizador{% endif %}{% else %}Sin autorizar{% endif %}</dd>
+    </dl>
+  </section>
+  {% for rel in relacionados %}{% relacionados rel %}{% endfor %}
+</aside>
+</div>
+{% if acciones.cancelar %}
+<dialog class="dm-dialogo" id="oc-cancelar">
+  <h2>Cancelar la orden de compra {{ orden.folio }}</h2>
+  <form class="dm-form" method="post" action="{% url 'compras:orden_cancelar' orden.pk %}" data-dm-form>
+    {% csrf_token %}
+    <p class="dm-ayuda">Sus solicitudes regresan a autorizadas. No se puede deshacer.</p>
+    {% include "djangom/ui/_campo.html" with campo=form_cancelar.motivo %}
+    <div class="dm-acciones"><button class="dm-btn dm-btn-peligro" type="submit">Cancelar orden</button><button class="dm-btn" type="button" data-dm-cerrar>Volver</button></div>
+  </form>
+</dialog>
+{% endif %}
+{% endblock %}

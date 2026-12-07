@@ -1,0 +1,8 @@
+{% comment %}Los campos de OportunidadForm, para la página (form.html) y el <dialog> del contacto (del_contacto.html).
+Los ocultos (el contacto fijo, una sola moneda) van primero; cada visible con el _campo.html de djangom.contactos.
+Notas al final: la etapa (solo en el alta) viene después en el form y quedaba sola bajo el textarea.{% endcomment %}
+{% for campo in form.hidden_fields %}{{ campo }}{% endfor %}
+<div class="dm-form">
+  {% for campo in form.visible_fields %}{% if campo.name == "titulo" or campo.name == "contacto" %}{% include "djangom/ui/_campo.html" with campo=campo ancho="completo" %}{% elif campo.name != "notas" %}{% include "djangom/ui/_campo.html" with campo=campo %}{% endif %}{% endfor %}
+  {% if form.notas %}{% include "djangom/ui/_campo.html" with campo=form.notas ancho="completo" %}{% endif %}
+</div>

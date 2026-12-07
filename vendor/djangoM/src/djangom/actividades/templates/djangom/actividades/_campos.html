@@ -1,0 +1,24 @@
+{% comment %}
+El cuerpo de un formulario de actividades, igual en página y en diálogo: CSRF, `next`, el objeto relacionado (`ref`),
+los errores generales y los campos. Con `grupo_siguiente` (completar), los campos sig_* van en un grupo que solo se
+abre al marcar «Programar el siguiente paso» (sin :has en el navegador, se ven siempre).
+{% endcomment %}{% csrf_token %}
+{% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+{% if ref %}<input type="hidden" name="objeto" value="{{ ref }}">{% endif %}
+{% if form.non_field_errors %}<div class="dm-errores" role="alert">{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>
+{% elif mensaje and form.errors %}<p class="dm-errores" role="alert">{{ mensaje }}</p>{% endif %}
+{% if grupo_siguiente %}
+{% include "djangom/ui/_campo.html" with campo=form.resultado %}
+{% include "djangom/ui/_campo.html" with campo=form.programar_siguiente ancho="completo" %}
+<fieldset class="dm-actividades-siguiente">
+  <legend class="dm-sr-only">Siguiente paso</legend>
+  {% include "djangom/ui/_campo.html" with campo=form.sig_titulo ancho="completo" %}
+  {% include "djangom/ui/_campo.html" with campo=form.sig_tipo %}
+  {% include "djangom/ui/_campo.html" with campo=form.sig_vence %}
+  {% include "djangom/ui/_campo.html" with campo=form.sig_hora %}
+  {% include "djangom/ui/_campo.html" with campo=form.sig_responsable %}
+</fieldset>
+{% else %}
+{% for campo in form.visible_fields %}{% if campo.widget_type == "checkbox" or campo.name == "titulo" %}{% include "djangom/ui/_campo.html" with campo=campo ancho="completo" %}{% else %}{% include "djangom/ui/_campo.html" %}{% endif %}{% endfor %}
+{% for campo in form.hidden_fields %}{{ campo }}{% endfor %}
+{% endif %}

@@ -1,0 +1,1 @@
+{% load djangom_formato %}{% for moneda, total in monedas %}{% if not forloop.first %} · {% endif %}{{ total|dinero:moneda }}{% empty %}{{ 0|dinero }}{% endfor %}

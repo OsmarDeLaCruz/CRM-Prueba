@@ -1,0 +1,10 @@
+{% extends "registration/caja.html" %}
+{% comment %}La pinta djangom.web.vistas.csrf_fallo (CSRF_FAILURE_VIEW) con `volver`: la página del formulario, por GET, ya
+validada (vacía si no había una del mismo sitio).{% endcomment %}
+{% block title %}Página vencida{% endblock %}
+{% block encabezado %}Página vencida{% endblock %}
+{% block contenido %}
+<p class="dm-caja-lead">Esta página se quedó vieja y no se guardó nada.</p>
+<p>Entraste o saliste en otra pestaña, o pasó mucho tiempo. Vuelve a cargarla e intenta de nuevo.</p>
+<a class="dm-btn dm-btn-primario" href="{{ volver|default:'/' }}">Volver a cargar</a>
+{% endblock %}

@@ -1,0 +1,9 @@
+{% load djangom_formato %}{% autoescape off %}Buen día{% if cliente.nombre %}, {{ cliente.nombre }}{% endif %}:
+
+Le enviamos {% if venta.folio_pedido %}el pedido {{ venta.folio_pedido }}{% else %}la cotización {{ venta.folio }}{% endif %} por un total de {{ venta.total|dinero:venta.moneda }}{% if not venta.folio_pedido and venta.vigencia %}, vigente hasta el {{ venta.vigencia|fecha_corta }}{% endif %}. Va adjunto en PDF.
+
+Quedamos atentos a cualquier duda.
+{% if venta.vendedor %}
+{{ venta.vendedor.get_full_name|default:venta.vendedor.get_username }}{% endif %}{% if emisor.nombre %}
+{{ emisor.nombre }}{% endif %}
+{% endautoescape %}

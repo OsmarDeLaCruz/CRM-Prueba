@@ -1,0 +1,45 @@
+{% extends plantilla_base|default:"djangom/base.html" %}{% load static djangom_formato djangom_actividades djangom_iconos %}{% comment %}djangom_actividades va después de djangom_formato: su |cuando (de una actividad, con la hora) pisa al |cuando de fechas.{% endcomment %}
+{% comment %}Detalle de una actividad: datos, la cadena de seguimiento (de cuál viene y cuáles siguieron) y su historial
+de djangom.auditoria.{% endcomment %}
+{% block title %}{{ actividad.titulo }}{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'djangom/actividades/actividades.css' %}">
+<link rel="stylesheet" href="{% static 'djangom/auditoria/auditoria.css' %}">
+<script src="{% static 'djangom/actividades/actividades.js' %}" defer></script>{% endblock %}
+{% block encabezado %}{{ actividad.titulo }}{% endblock %}
+{% block acciones %}{% if actividad.pendiente and puede_editar %}
+<form method="post" action="{% url 'djangom_actividades:completar' actividad.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ url_aqui }}"><button class="dm-btn dm-btn-primario" type="submit">{% icon "check" tamano=16 %} Marcar como hecha</button></form>
+<a class="dm-btn" href="{% url 'djangom_actividades:completar' actividad.pk %}?next={{ url_aqui|urlencode }}" data-dm-dialogo>Completar…</a>
+<a class="dm-btn" href="{% url 'djangom_actividades:reprogramar' actividad.pk %}?next={{ url_aqui|urlencode }}" data-dm-dialogo>Mover</a>
+<a class="dm-btn" href="{% url 'djangom_actividades:editar' actividad.pk %}?next={{ url_aqui|urlencode }}" data-dm-dialogo>Editar</a>
+<a class="dm-btn dm-btn-peligro" href="{% url 'djangom_actividades:cancelar' actividad.pk %}?next={{ url_aqui|urlencode }}" data-dm-dialogo>Cancelar</a>
+{% endif %}{% endblock %}
+{% block contenido %}
+<div class="dm-tarjeta">
+  <dl class="dm-dl">
+    <div><dt>Estado</dt><dd><span class="dm-chip" data-tono="{{ actividad.tono }}">{% if actividad.vencida %}Vencida{% else %}{{ actividad.get_estado_display }}{% endif %}</span></dd></div>
+    <div><dt>Tipo</dt><dd>{{ actividad.get_tipo_display }}</dd></div>
+    <div><dt>Fecha</dt><dd>{{ actividad|cuando:hoy }}{% if actividad.vence != hoy %} <span class="dm-actividades-nota">({{ actividad.vence|dia_largo }})</span>{% endif %}</dd></div>
+    <div><dt>Responsable</dt><dd>{{ actividad.responsable|nombre|default:"Sin responsable" }}</dd></div>
+    {% if actividad.objeto_texto %}<div><dt>Relacionado con</dt><dd>{% with url=actividad.url_objeto %}{% if url %}<a href="{{ url }}">{{ actividad.objeto_texto }}</a>{% else %}{{ actividad.objeto_texto }}{% endif %}{% endwith %}</dd></div>{% endif %}
+    {% if actividad.notas %}<div><dt>Notas</dt><dd>{{ actividad.notas|linebreaksbr }}</dd></div>{% endif %}
+    {% if not actividad.pendiente %}
+    <div><dt>{% if actividad.estado == "hecha" %}Hecha{% else %}Cancelada{% endif %}</dt><dd>{{ actividad.cerrada_en|fecha_hora }}{% if actividad.cerrada_por %} · {{ actividad.cerrada_por|nombre }}{% endif %}</dd></div>
+    {% if actividad.resultado %}<div><dt>{% if actividad.estado == "hecha" %}Resultado{% else %}Motivo{% endif %}</dt><dd>{{ actividad.resultado|linebreaksbr }}</dd></div>{% endif %}
+    {% endif %}
+  </dl>
+</div>
+
+{% if anterior or siguientes %}
+<section class="dm-tarjeta dm-actividades-grupo" aria-labelledby="dm-act-seguimiento">
+  <h2 id="dm-act-seguimiento">Seguimiento</h2>
+  <ul class="dm-actividades-lista">
+    {% if anterior %}{% include "djangom/actividades/_fila.html" with a=anterior sin_objeto=True %}{% endif %}
+    {% for a in siguientes %}{% include "djangom/actividades/_fila.html" with a=a sin_objeto=True %}{% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+<section class="dm-tarjeta" aria-labelledby="dm-auditoria-titulo">
+  {% include "djangom/auditoria/historial.html" with titulo_historial="Historial" %}
+</section>
+{% endblock %}

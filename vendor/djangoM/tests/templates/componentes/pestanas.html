@@ -1,0 +1,26 @@
+{% extends "componentes/_base.html" %}
+{% comment %}Catálogo: pestañas (tests/componentes/pestanas.py, docs/componentes/pestanas.md). data-caso y data-estado son
+solo del catálogo.{% endcomment %}
+
+{% block muestra %}
+<section class="cat-estado cat-ancho" data-estado="pestanas">
+  <h2>Pestañas de djangom.ui (actual: {{ actual }})</h2>
+  <p><a href="#" data-caso="antes">Antes de las pestañas</a></p>
+  {% include "djangom/ui/_pestanas.html" with pestanas=pestanas etiqueta="Secciones del cliente" %}
+</section>
+
+<section class="cat-estado cat-ancho" data-estado="vistas">
+  <h2>Vistas guardadas de djangom.vistas</h2>
+  {% include "djangom/vistas/_vistas.html" with barra=barra etiqueta="Vistas de clientes" estilos=True next=request.get_full_path %}
+</section>
+
+<section class="cat-estado" data-estado="una">
+  <h2>Una sola pestaña (sin desborde)</h2>
+  {% include "djangom/ui/_pestanas.html" with pestanas=unica etiqueta="Una sección" %}
+</section>
+
+<section class="cat-estado" data-estado="largo">
+  <h2>Caso largo</h2>
+  <p>«Facturas y complementos de pago» con 1250 y la vista «Clientes de Occidente con saldo vencido» con 424: no se parten, se desplazan.</p>
+</section>
+{% endblock %}

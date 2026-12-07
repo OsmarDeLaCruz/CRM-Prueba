@@ -1,0 +1,197 @@
+{% extends plantilla_base %}{% load static djangom_formato djangom_iconos djangom_registro nucleo_estaticos %}
+{% comment %}Ficha de una cotización (vistas_cotizaciones.detalle y _ficha): cabecera con claves y etapas, datos, partidas,
+términos, PDF y la línea de tiempo (historial más los pasos con fecha propia); al lado, totales y relacionados. La acción
+siguiente (enviar, convertir o remisionar) es el único primario; los demás cambios de estado van en «Más», según
+models.TRANSICIONES y el permiso. Perder, rechazar, cancelar, convertir y la nueva versión van en <dialog>.{% endcomment %}
+{% block title %}Cotización {{ cot.folio }} · COEBSA{% endblock %}
+{% block cabeza %}{{ block.super }}<script src="{% static_v 'comercial/al_volver.js' %}" defer></script>
+<link rel="stylesheet" href="{% static 'djangom/documentos/documentos.css' %}">
+<link rel="stylesheet" href="{% static 'djangom/auditoria/auditoria.css' %}">
+<link rel="stylesheet" href="{% static 'comercial/cotizaciones.css' %}">
+{% endblock %}
+{% block encabezado %}{% endblock %}
+{% block contenido %}
+<div class="dm-ficha" data-dm-paleta-contexto="En {{ cot.folio }}">
+<div class="dm-ficha-principal">
+  {% cabecera_registro cab %}
+    {% if siguiente == "convertir" %}<button class="dm-btn dm-btn-primario" type="button" data-dm-abrir="co-cot-convertir" data-dm-comando="Aceptar y convertir {{ cot.folio }}">Aceptar y convertir</button>
+    {% elif siguiente == "enviar" %}<form method="post" action="{% url 'comercial:cotizacion_estado' cot.pk %}" data-confirmar="¿Marcar como enviada?" data-confirmar-boton="Marcar como enviada" data-confirmar-detalle="Ya no se podrá editar; si el cliente pide cambios, la regresas a borrador o sacas una versión.">{% csrf_token %}<input type="hidden" name="destino" value="enviada"><button class="dm-btn dm-btn-primario" type="submit" data-dm-comando="Marcar como enviada {{ cot.folio }}">Marcar como enviada</button></form>
+    {% elif siguiente == "remision" %}<a class="dm-btn dm-btn-primario" href="{{ url_remision }}?cotizacion={{ cot.pk }}" data-dm-comando="Generar remisión de {{ cot.folio }}">Generar remisión</a>{% endif %}
+    {% if acciones.editar %}<a class="dm-btn" href="{% url 'comercial:cotizacion_editar' cot.pk %}" data-dm-comando="Editar {{ cot.folio }}">{% icon "edit" tamano=16 %} Editar</a>{% endif %}
+    <a class="dm-btn" href="{% url 'comercial:cotizacion_pdf' cot.pk %}" target="_blank" rel="noopener" data-dm-comando="Ver el PDF de {{ cot.folio }}">{% icon "file" tamano=16 %} PDF</a>
+    {% if acciones.duplicar or acciones.version or otros_destinos %}
+    <details class="dm-documento-mas">
+      <summary class="dm-btn dm-btn-fantasma">Más</summary>
+      <div class="dm-documento-menu">
+        {% for destino, texto in otros_destinos %}
+          {% if destino == "perdida" or destino == "rechazada" or destino == "cancelada" %}<button type="button" data-dm-abrir="co-cot-{{ destino }}" data-dm-comando="{{ texto }} {{ cot.folio }}">{{ texto }}</button>
+          {% else %}<form method="post" action="{% url 'comercial:cotizacion_estado' cot.pk %}" data-confirmar="¿{{ texto }}?" data-confirmar-boton="{{ texto }}"{% if destino == "enviada" %} data-confirmar-detalle="Ya no se podrá editar; si el cliente pide cambios, la regresas a borrador o sacas una versión."{% endif %}>{% csrf_token %}<input type="hidden" name="destino" value="{{ destino }}"><button type="submit" data-dm-comando="{{ texto }} {{ cot.folio }}">{{ texto }}</button></form>{% endif %}
+        {% endfor %}
+        {% if acciones.duplicar %}<form method="post" action="{% url 'comercial:cotizacion_duplicar' cot.pk %}" data-confirmar="¿Copiar en una cotización nueva?" data-confirmar-detalle="Toma folio nuevo, fecha de hoy y queda en borrador." data-confirmar-boton="Copiar">{% csrf_token %}<button type="submit" data-dm-comando="Duplicar {{ cot.folio }}">Duplicar</button></form>{% endif %}
+        {% if acciones.version %}<button type="button" data-dm-abrir="co-cot-version" data-dm-comando="Nueva versión de {{ cot.folio }}">Nueva versión</button>{% endif %}
+      </div>
+    </details>
+    {% endif %}
+  {% endcabecera_registro %}
+  {% if cot.estado == "perdida" or cot.estado == "rechazada" or cot.estado == "cancelada" %}<p class="dm-aviso" data-tono="error"><strong>{{ cot.get_estado_display }}</strong>{% if venta.motivo_cancelacion %}: {{ venta.motivo_cancelacion }}{% endif %}{% if cot.competidor %} · Competidor: {{ cot.competidor }}{% endif %}</p>{% endif %}
+  {% if alerta_duplicada %}<div class="dm-aviso" data-tono="aviso" role="alert"><p><strong>Posible duplicada.</strong> Se parece a {% if alerta_duplicada.parecida_visible %}<a href="{% url 'comercial:cotizacion_detalle' alerta_duplicada.parecida_id %}">{{ alerta_duplicada.parecida.folio }}</a>{% else %}una cotización de otra empresa{% endif %} (mismo cliente, mismas partidas y cantidades).</p>
+    <form method="post" action="{% url 'comercial:alerta_duplicada_resolver' alerta_duplicada.pk %}">{% csrf_token %}
+      <button class="dm-btn dm-btn-chico" type="submit" name="decision" value="nueva">Es nueva</button>
+      <button class="dm-btn dm-btn-chico dm-btn-peligro" type="submit" name="decision" value="duplicada">Es duplicada</button>
+    </form></div>{% endif %}
+  {% if sin_precio %}<div class="dm-aviso" data-tono="aviso" role="alert"><p><strong>Partida{{ sin_precio|length|pluralize }} sin precio.</strong> La partida{{ sin_precio|length|pluralize }} {{ sin_precio|join:", " }} está{{ sin_precio|length|pluralize:",n" }} en $0: agrega los productos de su acoplamiento o escribe su precio antes de enviar.</p></div>{% endif %}
+  {% if bajo_costo %}<div class="dm-aviso" data-tono="aviso" role="alert"><p><strong>Precio por debajo del costo.</strong> Revisa el precio o el costo de los componentes de:</p>
+    <ul>{% for n, p, precio, costo in bajo_costo %}<li>Partida {{ n }}: precio {{ precio|dinero:venta.moneda }} contra {{ costo|dinero:venta.moneda }} de sus componentes.</li>{% endfor %}</ul></div>{% endif %}
+  {% if siguiente_version %}<p class="dm-aviso" data-tono="info">Reemplazada por <a href="{% url 'comercial:cotizacion_detalle' siguiente_version.pk %}">{{ siguiente_version.folio }}</a>: solo consulta.</p>
+  {% elif cot.padre_id %}<p class="dm-aviso" data-tono="info">Versión {{ cot.version }} de <a href="{% url 'comercial:cotizacion_detalle' cot.padre_id %}">{{ cot.padre.folio }}</a>.</p>{% endif %}
+
+  <section class="dm-tarjeta" aria-labelledby="co-cot-datos">
+    <h2 id="co-cot-datos">Datos</h2>
+    <dl class="dm-dl">
+      <dt>Razón social</dt><dd>{{ cot.razon_social.nombre_corto }}</dd>
+      <dt>Atención a</dt><dd>{{ cot.atencion_a|default:"—" }}</dd>
+      <dt>Vigencia</dt><dd>{% if venta.vigencia %}{{ cot.vigencia_dias }} día{{ cot.vigencia_dias|pluralize }}, hasta el {{ venta.vigencia|fecha_corta }}{% else %}—{% endif %}</dd>
+      <dt>Moneda</dt><dd>{{ venta.moneda }}{% if venta.moneda != "MXN" %} · T.C. {{ venta.tipo_cambio|cantidad }}{% endif %}</dd>
+      <dt>Tiempo de entrega</dt><dd>{{ cot.tiempo_entrega|default:"—" }}</dd>
+      <dt>Condiciones de pago</dt><dd>{{ cot.condiciones_pago|default:"—" }}</dd>
+      <dt>Lugar de entrega</dt><dd>{{ cot.lugar_entrega }}</dd>
+      {% if oportunidad %}<dt>CRM</dt><dd><a href="{% url 'comercial:oportunidad_detalle' oportunidad.pk %}">{{ oportunidad.titulo }}</a> · {{ oportunidad.etapa.nombre }}</dd>{% endif %}
+      {% if cot.oc_cliente %}<dt>OC del cliente</dt><dd>{{ cot.oc_cliente }}</dd>{% endif %}
+      {% if cot.etiquetas %}<dt>Etiquetas</dt><dd>{% for e in cot.etiquetas %}<span class="dm-chip" data-tono="neutro">{{ e }}</span> {% endfor %}</dd>{% endif %}
+    </dl>
+  </section>
+
+  <section class="dm-tarjeta" id="partidas" aria-labelledby="co-cot-partidas">
+    <h2 id="co-cot-partidas">Partidas</h2>
+    {% if partidas %}
+    <div class="dm-documento-tabla">
+    <table class="dm-tabla dm-documento-partidas" data-compacta>
+      <thead><tr><th scope="col">Descripción</th><th scope="col" class="dm-cifra">Cant.</th><th scope="col" class="dm-cifra">P. unitario</th><th scope="col" class="dm-cifra">Importe</th></tr></thead>
+      <tbody>{% for p in partidas %}
+        <tr>
+          <td data-etiqueta="Descripción" data-movil="titulo"><div class="co-cot-con-foto">
+            {% if p.foto_url %}<span class="co-zoom" tabindex="0"><img class="co-mini" src="{{ p.foto_url }}" alt="" loading="lazy"><img class="co-zoom-grande" src="{{ p.foto_url }}" alt="Foto de la partida {{ forloop.counter }}" loading="lazy"></span>{% endif %}
+            <div class="dm-documento-concepto">
+            <span>{{ p.descripcion|linebreaksbr }}</span>
+            <span class="dm-documento-tenue">{{ forloop.counter }}.{% if p.codigo %} {{ p.codigo }}{% if p.ext %} ·{% endif %}{% endif %}{% if p.ext %} {{ p.ext.get_tipo_display }}{% if p.ext.marca %} · {{ p.ext.marca }}{% endif %}{% if p.familia %} · {{ p.familia }}{% endif %}{% if p.ext.tiempo_entrega %} · Entrega: {{ p.ext.tiempo_entrega }}{% endif %}{% endif %}</span>
+            {% if ver_costos and p.piezas %}<details class="co-cot-piezas"><summary>Acoplamiento ({{ p.piezas|length }} pieza{{ p.piezas|length|pluralize }})</summary>
+              <ul>{% for c in p.piezas %}<li>{{ c.cantidad|cantidad }} × {{ c.descripcion }} · {{ c.costo_unitario|precio:c.moneda }}{% if c.requiere_compra %} · requiere compra{% endif %}</li>{% endfor %}</ul></details>{% endif %}
+            {% if p.ext.notas_internas %}<span class="dm-documento-tenue">Nota interna: {{ p.ext.notas_internas }}</span>{% endif %}
+          </div></div></td>
+          <td data-etiqueta="Cantidad" class="dm-cifra" data-movil="meta"><span>{{ p.cantidad|cantidad }}</span></td>
+          <td data-etiqueta="P. unitario" class="dm-cifra"><span>{{ p.precio_unitario|precio:venta.moneda }}</span></td>
+          <td data-etiqueta="Importe" class="dm-cifra" data-movil="cifra"><span>{{ p.importe|dinero:venta.moneda }}</span></td>
+        </tr>{% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% else %}<p class="dm-documento-tenue">Sin partidas.</p>{% endif %}
+  </section>
+
+  {% if venta.notas %}<section class="dm-tarjeta"><h2>Notas y observaciones</h2><p class="dm-documento-texto">{{ venta.notas|linebreaksbr }}</p></section>{% endif %}
+  {% if venta.notas_internas %}<section class="dm-tarjeta"><h2>Notas internas</h2><p class="dm-documento-texto">{{ venta.notas_internas|linebreaksbr }}</p></section>{% endif %}
+  {% if cot.terminos_impresos %}<section class="dm-tarjeta"><h2>Términos y condiciones</h2><p class="dm-documento-texto">{{ cot.terminos_impresos|linebreaksbr }}</p></section>{% endif %}
+
+  <section class="dm-tarjeta" id="pdf" aria-labelledby="co-cot-pdf">
+    <div class="dm-documento-titulo"><h2 id="co-cot-pdf">PDF</h2>
+      <div class="co-en-linea">
+        <span class="dm-documento-tenue">Borrador (con marca de agua)</span>
+        <a class="dm-btn dm-btn-chico" href="{% url 'comercial:cotizacion_pdf' cot.pk %}?descargar=1&amp;version=borrador">Descargar</a>
+        <a class="dm-btn dm-btn-chico" href="{% url 'comercial:cotizacion_pdf' cot.pk %}?descargar=1&amp;version=borrador&amp;fotos=1">Con fotos</a>
+      </div>
+      <div class="co-en-linea">
+        <span class="dm-documento-tenue">Final (sin marca)</span>
+        <a class="dm-btn dm-btn-chico" href="{% url 'comercial:cotizacion_pdf' cot.pk %}?descargar=1&amp;version=final">Descargar</a>
+        <a class="dm-btn dm-btn-chico" href="{% url 'comercial:cotizacion_pdf' cot.pk %}?descargar=1&amp;version=final&amp;fotos=1">Con fotos</a>
+      </div></div>
+    {% if sin_logo %}<p class="dm-aviso" data-tono="aviso">{{ cot.razon_social.nombre_corto }} no tiene logo: el PDF sale sin él. Súbelo en Configuración, Razones sociales.</p>{% endif %}
+    <details class="co-cot-previa"><summary>Ver la vista previa</summary>
+      <iframe title="Vista previa del PDF de {{ cot.folio }}" src="{% url 'comercial:cotizacion_pdf' cot.pk %}" loading="lazy"></iframe>
+    </details>
+  </section>
+
+  {% if acciones.editar or url_levantamiento %}<section class="dm-tarjeta" id="levantamiento" aria-labelledby="co-cot-lev">
+    <h2 id="co-cot-lev">Levantamiento del cliente</h2>
+    {% if url_levantamiento %}<p><a href="{{ url_levantamiento }}">{{ cot.levantamiento.folio }}</a> · {{ cot.levantamiento.get_estado_display }}</p>
+    {% else %}<p class="co-tenue">Si no se puede ir con el cliente, puede llenar el levantamiento a distancia: se crea con sus datos y se le manda un enlace de 30 días, sin cuenta.</p>{% endif %}
+    {% if acciones.editar and puede_pedir_levantamiento %}<form method="post" action="{% url 'comercial:cotizacion_levantamiento' cot.pk %}">{% csrf_token %}
+      <button class="dm-btn" type="submit">{% if url_levantamiento %}Ver el enlace para el cliente{% else %}Pedir el levantamiento al cliente{% endif %}</button>
+    </form>{% endif %}
+  </section>{% endif %}
+
+  <div id="historial">{% linea_tiempo eventos titulo="Historial" vacio="Sin movimientos todavía." %}</div>
+</div>
+
+<aside class="dm-ficha-lado" aria-label="Totales y documentos relacionados">
+  <section class="dm-tarjeta" aria-labelledby="co-cot-totales">
+    <h2 id="co-cot-totales">Totales</h2>
+    {% include "djangom/documentos/_totales.html" with documento=venta %}
+    {% if not cot.aplica_iva %}<p class="dm-ayuda">Cotizada sin IVA.</p>{% endif %}
+    {% if ver_costos %}<dl class="dm-dl co-cot-interno">
+      <dt>Costo estimado</dt><dd class="dm-cifra">{% if costo is None %}Falta tipo de cambio{% else %}{{ costo|dinero:venta.moneda }}{% endif %}</dd>
+      <dt>Margen</dt><dd class="dm-cifra">{% if margen is None %}—{% else %}<span{% if margen < 0 %} class="co-cot-negativo"{% endif %}>{{ margen|cantidad }} %</span>{% endif %}</dd>
+    </dl><p class="dm-ayuda">Información interna: no se imprime.</p>{% endif %}
+  </section>
+  {% for rel in relacionados %}{% relacionados rel %}{% endfor %}
+</aside>
+</div>
+
+{% for destino, texto in acciones.destinos %}{% if destino == "perdida" or destino == "rechazada" or destino == "cancelada" %}
+<dialog class="dm-dialogo" id="co-cot-{{ destino }}">
+  <h2>{{ texto }}</h2>
+  <form class="dm-form" method="post" action="{% url 'comercial:cotizacion_estado' cot.pk %}" data-dm-form>
+    {% csrf_token %}<input type="hidden" name="destino" value="{{ destino }}">
+    {% if cot.estado == "aceptada" %}<p class="dm-aviso" data-tono="aviso">Las remisiones, órdenes de trabajo y apartados que ya generaste seguirán existiendo; el costo de venta se cancela.</p>{% endif %}
+    {% if destino == "perdida" %}
+    <div class="dm-campo"><label for="co-cot-motivo-lista">Motivo</label><select id="co-cot-motivo-lista" name="motivo_lista" required><option value="">Elige el motivo</option>{% for m in motivos %}<option value="{{ m.pk }}">{{ m.nombre }}</option>{% endfor %}</select></div>
+    <div class="dm-campo"><label for="co-cot-motivo-p">Detalle (opcional)</label><input id="co-cot-motivo-p" name="motivo" maxlength="150"></div>
+    <div class="dm-campo"><label for="co-cot-competidor">Competidor</label><input id="co-cot-competidor" name="competidor" maxlength="120"></div>
+    {% else %}
+    <div class="dm-campo"><label for="co-cot-motivo-{{ destino }}">Motivo</label><textarea id="co-cot-motivo-{{ destino }}" name="motivo" rows="3" maxlength="200" required></textarea></div>
+    {% endif %}
+    <div class="dm-acciones">
+      <button class="dm-btn{% if destino == 'cancelada' %} dm-btn-peligro{% else %} dm-btn-primario{% endif %}" type="submit">{{ texto }}</button>
+      <button class="dm-btn" type="button" data-dm-cerrar>Volver</button>
+    </div>
+  </form>
+</dialog>
+{% endif %}{% endfor %}
+
+{% if acciones.convertir %}
+<dialog class="dm-dialogo co-cot-dialogo-ancho" id="co-cot-convertir">
+  <h2>Aceptar y convertir {{ cot.folio }}</h2>
+  <form class="dm-form" method="post" action="{% url 'comercial:cotizacion_convertir' cot.pk %}">
+    {% csrf_token %}
+    {% include "comercial/cotizaciones/_convertir.html" with form=form_convertir %}
+    <div class="dm-acciones">
+      <button class="dm-btn dm-btn-primario" type="submit">Aceptar y convertir</button>
+      <button class="dm-btn" type="button" data-dm-cerrar>Volver</button>
+    </div>
+  </form>
+</dialog>
+{% endif %}
+
+{% if acciones.version %}
+<dialog class="dm-dialogo" id="co-cot-version">
+  <h2>Nueva versión de {{ cot.folio }}</h2>
+  <form method="post" action="{% url 'comercial:cotizacion_version' cot.pk %}">
+    {% csrf_token %}
+    <p>Se crea {{ cot.folio_base }}-V{{ cot.version|add:1 }} en borrador con las mismas partidas. {{ cot.folio }} queda reemplazada y solo de consulta.</p>
+    {% if a_cancelar.remisiones or a_cancelar.ordenes_trabajo or a_cancelar.solicitudes_compra or a_cancelar.apartados %}
+    <p class="dm-aviso" data-tono="aviso">Se cancelan:</p>
+    <ul>
+      {% for r in a_cancelar.remisiones %}<li>Remisión {{ r.folio }}</li>{% endfor %}
+      {% for o in a_cancelar.ordenes_trabajo %}<li>Orden de trabajo {{ o.folio }}</li>{% endfor %}
+      {% for s in a_cancelar.solicitudes_compra %}<li>Solicitud de compra {{ s.folio }}</li>{% endfor %}
+      {% if a_cancelar.apartados %}<li>Apartados a liberar: {{ a_cancelar.apartados|length }}</li>{% endif %}
+    </ul>
+    {% else %}<p class="dm-ayuda">No hay documentos derivados que cancelar.</p>{% endif %}
+    {% if a_cancelar.remisiones_entregadas %}<p class="dm-ayuda">Las remisiones ya entregadas ({% for r in a_cancelar.remisiones_entregadas %}{{ r.folio }}{% if not forloop.last %}, {% endif %}{% endfor %}) no se tocan.</p>{% endif %}
+    <div class="dm-acciones">
+      <button class="dm-btn dm-btn-primario" type="submit">Crear versión</button>
+      <button class="dm-btn" type="button" data-dm-cerrar>Volver</button>
+    </div>
+  </form>
+</dialog>
+{% endif %}
+{% endblock %}

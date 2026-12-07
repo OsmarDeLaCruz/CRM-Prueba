@@ -1,0 +1,13 @@
+{% comment %}Encabezado del emisor en los PDF (djangom.documentos.pdf.emisor: DOCUMENTOS_EMISOR o VENTAS_EMISOR; pagos antepone PAGOS_EMISOR
+y las mismas llaves). El logo va como data:, sin red. Con emisor.color, sus acentos (pdf.acentos); sin él, nada.{% endcomment %}{% load djangom_documentos %}{{ emisor.color|acentos_pdf }}
+<div class="dm-doc-emisor">
+  {% if emisor.logo %}<img class="dm-doc-logo" src="{{ emisor.logo }}" alt="">{% endif %}
+  <div>
+    <p class="dm-doc-emisor-nombre">{{ emisor.nombre|default:emisor.razon_social }}</p>
+    {% if emisor.razon_social and emisor.nombre %}<p>{{ emisor.razon_social }}</p>{% endif %}
+    {% if emisor.rfc %}<p>RFC {{ emisor.rfc }}{% if emisor.regimen %} · Régimen {{ emisor.regimen }}{% endif %}</p>{% endif %}
+    {% if emisor.direccion %}<p>{{ emisor.direccion }}{% if emisor.cp %}, CP {{ emisor.cp }}{% endif %}</p>{% endif %}
+    {% if emisor.telefono or emisor.correo %}<p>{{ emisor.telefono }}{% if emisor.telefono and emisor.correo %} · {% endif %}{{ emisor.correo }}</p>{% endif %}
+    {% if emisor.sitio %}<p>{{ emisor.sitio }}</p>{% endif %}
+  </div>
+</div>

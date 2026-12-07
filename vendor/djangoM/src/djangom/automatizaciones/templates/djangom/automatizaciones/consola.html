@@ -1,0 +1,38 @@
+{% extends plantilla_base %}{% load static %}
+{% comment %}Consola de prueba (vistas_chatbot.consola): escribes como el cliente y ves qué responde el bot y qué acciones
+usó. chatbot.js envía sin recargar; sin JS, el formulario hace POST y vuelve aquí.{% endcomment %}
+{% block title %}Probar {{ bot.nombre }}{% endblock %}
+{% block cabeza %}{{ block.super }}{% include "djangom/automatizaciones/_cabeza_bot.html" %}<script src="{% static 'djangom/automatizaciones/chatbot.js' %}" defer></script>{% endblock %}
+{% block encabezado %}Probar «{{ bot.nombre }}»{% endblock %}
+{% block acciones %}{% if conversacion %}<a class="dm-btn" href="{% url 'djangom_automatizaciones:consola' bot.pk %}">Nueva prueba</a>{% endif %}{% endblock %}
+{% block contenido %}
+{% include "djangom/automatizaciones/_nav.html" %}
+<div class="dm-bot-consola">
+  <nav class="dm-bot-historial" aria-label="Pruebas anteriores">
+    <h2>Pruebas</h2>
+    {% if conversaciones %}<ul>{% for c in conversaciones %}<li><a href="{% url 'djangom_automatizaciones:consola_conversacion' bot.pk c.pk %}"{% if conversacion and conversacion.pk == c.pk %} aria-current="page"{% endif %}>{{ c }}</a> <span class="dm-chip" data-tono="neutro">{{ c.get_estado_display }}</span></li>{% endfor %}</ul>
+    {% else %}<p class="dm-autom-tenue">Aún no hay pruebas.</p>{% endif %}
+  </nav>
+  <section class="dm-bot-chat dm-tarjeta" aria-label="Conversación">
+    <div class="dm-bot-cabeza">
+      <h2>{% if conversacion %}{{ conversacion }}{% else %}Prueba nueva{% endif %}</h2>
+      {% if not bot.activo %}<span class="dm-chip" data-tono="neutro">En pausa: solo la consola le escribe</span>{% endif %}
+      {% if conversacion %}<span class="dm-chip" data-tono="{% if conversacion.estado == 'bot' %}bien{% else %}aviso{% endif %}" data-bot-estado>{{ conversacion.get_estado_display }}</span>
+      <a class="dm-btn dm-btn-chico" href="{% url 'djangom_automatizaciones:conversacion' conversacion.pk %}">Atender</a>{% endif %}
+    </div>
+    <ol class="dm-bot-mensajes" aria-live="polite" data-bot-mensajes>
+      {% for v in mensajes %}{% include "djangom/automatizaciones/_mensaje_bot.html" with m=v.m pasos=v.pasos %}{% empty %}
+      <li class="dm-bot-vacio" data-bot-vacio><p>Escribe como lo haría un cliente: «¿tienen envío?», «quiero apartar una cita», «quiero hablar con alguien».</p></li>
+      {% endfor %}
+    </ol>
+    <p class="dm-aviso" data-tono="error" data-bot-error hidden></p>
+    <form autocomplete="off" class="dm-bot-form-chat" method="post" action="{% url 'djangom_automatizaciones:consola_enviar' bot.pk %}" data-bot-enviar>
+      {% csrf_token %}
+      <input type="hidden" name="conversacion" value="{{ conversacion.pk|default:'' }}">
+      <label class="dm-autom-oculto" for="dm-bot-texto">Mensaje del cliente</label>
+      <textarea id="dm-bot-texto" name="texto" rows="2" maxlength="4000" required placeholder="Escribe como el cliente"></textarea>
+      <button class="dm-btn dm-btn-primario" type="submit">Enviar</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

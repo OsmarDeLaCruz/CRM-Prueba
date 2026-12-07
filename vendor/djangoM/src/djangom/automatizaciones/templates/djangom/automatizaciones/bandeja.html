@@ -1,0 +1,34 @@
+{% extends plantilla_base %}
+{% comment %}Bandeja simple (vistas_chatbot.bandeja): por defecto, las conversaciones que esperan a una persona.{% endcomment %}
+{% block title %}Conversaciones{% endblock %}
+{% block cabeza %}{{ block.super }}{% include "djangom/automatizaciones/_cabeza_bot.html" %}{% endblock %}
+{% block encabezado %}Conversaciones{% endblock %}
+{% block contenido %}
+{% include "djangom/automatizaciones/_nav.html" %}
+<form class="dm-filtros" method="get" aria-label="Filtrar conversaciones">
+  <div class="dm-campo"><label for="dm-bandeja-estado">Estado</label>
+    <select id="dm-bandeja-estado" name="estado" data-autosubmit>{% for v, t in estados %}<option value="{{ v }}"{% if estado == v %} selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+  <label class="dm-bot-check"><input type="checkbox" name="mias" value="1"{% if mias %} checked{% endif %}> Solo las mías</label>
+  <button class="dm-btn" type="submit">Filtrar</button>
+</form>
+{% if conversaciones %}
+<div class="dm-autom-tabla">
+<table class="dm-tabla">
+  <caption>{{ pagina.paginator.count }} conversaci{{ pagina.paginator.count|pluralize:"ón,ones" }}</caption>
+  <thead><tr><th scope="col">Conversación</th><th scope="col">Bot</th><th scope="col">Estado</th><th scope="col">Atiende</th><th scope="col">Último movimiento</th></tr></thead>
+  <tbody>
+  {% for c in conversaciones %}{% url 'djangom_automatizaciones:conversacion' c.pk as url %}
+    <tr data-href="{{ url }}">
+      <td data-etiqueta="Conversación"><a href="{{ url }}">{{ c }}</a>{% if c.motivo_traspaso %}<br><span class="dm-autom-tenue">{{ c.motivo_traspaso|truncatechars:80 }}</span>{% endif %}</td>
+      <td data-etiqueta="Bot">{{ c.bot.nombre }}</td>
+      <td data-etiqueta="Estado"><span class="dm-chip" data-tono="{% if c.estado == 'humano' %}aviso{% elif c.estado == 'bot' %}bien{% else %}neutro{% endif %}">{{ c.get_estado_display }}</span></td>
+      <td data-etiqueta="Atiende">{% if c.asignada_a %}{{ c.asignada_a.get_username }}{% else %}<span class="dm-autom-tenue">Sin asignar</span>{% endif %}</td>
+      <td data-etiqueta="Último movimiento">{{ c.actualizada|date:"j M Y, H:i" }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% include "djangom/ui/_paginacion.html" %}
+{% else %}<div class="dm-vacio"><h2>Nada por atender</h2><p>Aquí llegan las conversaciones que el bot pasa a una persona.</p></div>{% endif %}
+{% endblock %}

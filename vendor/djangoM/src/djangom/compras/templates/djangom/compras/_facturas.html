@@ -1,0 +1,44 @@
+{% load djangom_formato %}{% comment %}Resultados de cuentas por pagar: total y saldo del filtro por moneda (sin canceladas), la
+tabla con vencimiento y saldo (de djangom.pagos) y la paginación.{% endcomment %}
+{% if facturas %}
+<p class="dm-documento-suma" role="status">
+  <span>{{ pagina.paginator.count }} factura{{ pagina.paginator.count|pluralize }}</span>
+  {% for s in sumas %}<span class="dm-cifra">Saldo {{ s.saldo|dinero:s.moneda }}</span>{% endfor %}
+  <span class="dm-documento-tenue">sin contar canceladas</span>
+</p>
+<div class="dm-documento-tabla">
+<table class="dm-tabla">
+  <caption class="dm-documento-oculto">Facturas de proveedor</caption>
+  <thead>
+    <tr><th scope="col">Factura</th><th scope="col">Proveedor</th><th scope="col">Fecha</th><th scope="col">Vence</th>
+      <th scope="col">Estado</th><th scope="col" class="dm-cifra">Total</th><th scope="col" class="dm-cifra">Saldo</th></tr>
+  </thead>
+  <tbody>
+  {% for f in facturas %}
+    <tr data-href="{% url 'djangom_compras:factura' f.pk %}">
+      <td data-etiqueta="Factura"><a href="{% url 'djangom_compras:factura' f.pk %}">{{ f.numero }}</a></td>
+      <td data-etiqueta="Proveedor"><span class="dm-documento-cliente">{{ f.proveedor.nombre }}</span></td>
+      <td data-etiqueta="Fecha"><time datetime="{{ f.fecha|date:'Y-m-d' }}">{{ f.fecha|fecha_corta }}</time></td>
+      <td data-etiqueta="Vence"><span class="dm-documento-chips"><time datetime="{{ f.vencimiento|date:'Y-m-d' }}">{{ f.vencimiento|fecha_corta }}</time>{% if f.dias_vencida > 0 %}<span class="dm-chip" data-tono="error">{{ f.dias_vencida }} día{{ f.dias_vencida|pluralize }} vencida</span>{% endif %}</span></td>
+      <td data-etiqueta="Estado"><span class="dm-chip" data-tono="{{ f.tono }}">{{ f.get_estado_display }}</span></td>
+      <td data-etiqueta="Total" class="dm-cifra"><span>{{ f.total|dinero:f.moneda }}</span></td>
+      <td data-etiqueta="Saldo" class="dm-cifra"><span>{{ f.saldo|dinero:f.moneda }}</span></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% include "djangom/compras/_paginacion.html" %}
+{% else %}
+<div class="dm-vacio">
+  {% if hay_filtros %}
+  <h2>Sin resultados</h2>
+  <p>Ninguna factura coincide con estos filtros.</p>
+  <a class="dm-btn" href="{% url 'djangom_compras:facturas' %}">Quitar filtros</a>
+  {% else %}
+  <h2>Nada por pagar</h2>
+  <p>Las facturas de proveedor pendientes aparecen aquí con su vencimiento.</p>
+  {% if puede_editar %}<a class="dm-btn dm-btn-primario" href="{% url 'djangom_compras:factura_nueva' %}">Registrar factura</a>{% endif %}
+  {% endif %}
+</div>
+{% endif %}

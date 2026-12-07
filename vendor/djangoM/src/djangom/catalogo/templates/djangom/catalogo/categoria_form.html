@@ -1,0 +1,19 @@
+{% extends plantilla_base %}{% load static %}
+{% block title %}Editar {{ categoria.nombre }}{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'djangom/catalogo/catalogo.css' %}">{% endblock %}
+{% block encabezado %}Editar {{ categoria.nombre }}{% endblock %}
+{% block acciones %}<a class="dm-btn" href="{% url 'djangom_catalogo:categorias' %}">Cancelar</a>{% endblock %}
+
+{% block contenido %}
+<section class="dm-tarjeta">
+  <form autocomplete="off" class="dm-form" method="post" novalidate data-dm-form>
+    {% csrf_token %}<input type="hidden" name="next" value="{% url 'djangom_catalogo:categorias' %}">
+    {% if form.non_field_errors %}<div class="dm-errores" role="alert"><ul>{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+    {% include "djangom/ui/_campo.html" with campo=form.nombre %}
+    {% include "djangom/ui/_campo.html" with campo=form.padre %}
+    {% include "djangom/ui/_campo.html" with campo=form.orden %}
+    {% include "djangom/ui/_campo.html" with campo=form.activo %}
+    <div class="dm-acciones"><button class="dm-btn dm-btn-primario" type="submit">Guardar</button></div>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% autoescape off %}{{ proyecto }} · {{ cliente }}
+Reporte de la semana {{ semana }}
+
+Horas de la semana: {{ horas_semana }} h
+{% if saldo.contratadas %}{% if saldo.excedidas %}Horas excedidas: {{ saldo.excedidas }} h{% else %}Horas disponibles: {{ saldo.disponibles }} h{% endif %} ({{ saldo.consumidas }} de {{ saldo.contratadas }} h usadas al cierre de la semana)
+{% endif %}
+Lo que se trabajó
+{% for dia in dias %}
+{{ dia.etiqueta }} ({{ dia.horas }} h)
+{% for f in dia.filas %}  - {{ f.persona }}{% if f.actividades %}: {{ f.actividades }}{% endif %} ({{ f.horas }} h)
+{% endfor %}{% endfor %}{% if personas|length > 1 %}
+Por persona
+{% for p in personas %}  - {{ p.persona }}: {{ p.horas }} h
+{% endfor %}{% endif %}
+Si tienes dudas sobre este reporte, responde a este correo.
+{% if firma %}
+{{ firma }}
+{% endif %}{% endautoescape %}

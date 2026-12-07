@@ -1,0 +1,1 @@
+{% load djangom_automatizaciones %}{% with errs=errores|de:nombre %}{% if errs %}<ul class="dm-errores" id="dm-autom-{{ nombre }}-error">{% for e in errs %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}{% endwith %}

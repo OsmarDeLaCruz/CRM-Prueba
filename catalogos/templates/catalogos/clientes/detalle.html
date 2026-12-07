@@ -1,0 +1,79 @@
+{% extends plantilla_base %}{% load static djangom_formato djangom_registro %}
+{% block title %}{{ cliente.nombre }} · COEBSA{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'catalogos/catalogos.css' %}">
+{% if pestana == "historial" %}<link rel="stylesheet" href="{% static 'djangom/auditoria/auditoria.css' %}">{% endif %}
+{% if pestana == "documentos" %}<link rel="stylesheet" href="{% static 'djangom/adjuntos/adjuntos.css' %}"><script src="{% static 'djangom/adjuntos/adjuntos.js' %}" defer></script>{% endif %}{% endblock %}
+{% block encabezado %}{% endblock %}
+{% block contenido %}
+<div data-dm-paleta-contexto="En {{ cliente.nombre }}">
+{% cabecera_registro cab %}
+{% if url_nueva_cotizacion %}<a class="dm-btn dm-btn-primario" href="{{ url_nueva_cotizacion }}?cliente={{ cliente.pk }}" data-dm-comando="Nueva cotización de {{ cliente.nombre }}">Nueva cotización</a>{% endif %}
+{% if puede_editar %}<a class="dm-btn{% if not url_nueva_cotizacion %} dm-btn-primario{% endif %}" href="{% url 'catalogos:cliente_editar' cliente.pk %}" data-dm-comando="Editar datos de {{ cliente.nombre }}">Editar</a>
+<form method="post" action="{% url 'catalogos:cliente_activo' cliente.pk %}"{% if cliente.activo %} data-confirmar="¿Desactivar «{{ cliente.nombre }}»?" data-confirmar-detalle="Sale de las listas; su historia se conserva." data-confirmar-boton="Desactivar"{% endif %}>{% csrf_token %}<input type="hidden" name="activo" value="{% if cliente.activo %}0{% else %}1{% endif %}"><button class="dm-btn dm-btn-fantasma" type="submit" data-dm-comando="{% if cliente.activo %}Desactivar{% else %}Reactivar{% endif %} la ficha de {{ cliente.nombre }}">{% if cliente.activo %}Desactivar{% else %}Reactivar{% endif %}</button></form>{% endif %}
+{% endcabecera_registro %}
+{% if etiquetas %}<p class="cat-cabecera">{% for e in etiquetas %}<span class="dm-chip" data-tono="{{ e.tono }}">{{ e.nombre }}</span>{% endfor %}</p>{% endif %}
+{% if not puede_editar %}<p class="dm-aviso">Solo el vendedor asignado, Dirección y Administración pueden editar.</p>{% endif %}
+{% include "djangom/ui/_pestanas.html" with pestanas=pestanas etiqueta="Secciones del cliente" %}
+
+{% if pestana == "datos" %}
+<div class="dm-ficha"><div class="dm-ficha-principal">
+<div class="cat-rejilla">
+  <section class="dm-tarjeta"><h2>Datos generales</h2><dl class="dm-dl">
+    <dt>Teléfono</dt><dd>{% if cliente.telefono %}<a href="{{ cliente.llamada }}">{{ cliente.telefono_legible }}</a>{% else %}—{% endif %}</dd>
+    <dt>Correo</dt><dd>{% if cliente.correo %}<a href="mailto:{{ cliente.correo }}">{{ cliente.correo }}</a>{% else %}—{% endif %}</dd>
+    <dt>Sitio web</dt><dd>{{ cliente.sitio|default:"—" }}</dd>
+    <dt>Vendedor</dt><dd>{% if cliente.responsable %}{{ cliente.responsable.get_full_name|default:cliente.responsable.get_username }}{% else %}Sin asignar{% endif %}</dd>
+    <dt>Alta</dt><dd>{{ cliente.creado|fecha_corta }}</dd>
+    {% if cliente.notas %}<dt>Notas</dt><dd>{{ cliente.notas|linebreaksbr }}</dd>{% endif %}
+  </dl></section>
+  <section class="dm-tarjeta"><h2>Datos fiscales</h2>{% if cliente.rfc %}<dl class="dm-dl">
+    <dt>RFC</dt><dd class="cat-rfc">{{ cliente.rfc }}</dd>
+    <dt>Razón social</dt><dd>{{ cliente.razon_social|default:"—" }}</dd>
+    <dt>Régimen</dt><dd>{% if cliente.regimen_fiscal %}{{ cliente.regimen_fiscal }} · {{ cliente.get_regimen_fiscal_display }}{% else %}—{% endif %}</dd>
+    <dt>CP fiscal</dt><dd>{{ cliente.cp_fiscal|default:"—" }}</dd>
+    <dt>Uso del CFDI</dt><dd>{% if cliente.uso_cfdi %}{{ cliente.uso_cfdi }} · {{ cliente.get_uso_cfdi_display }}{% else %}—{% endif %}</dd>
+  </dl>{% if not cliente.datos_fiscales_completos and not cliente.rfc_generico %}<p><span class="dm-chip" data-tono="aviso">Faltan datos para facturar</span></p>{% endif %}{% else %}<p class="co-tenue">Sin datos fiscales.</p>{% endif %}</section>
+  <section class="dm-tarjeta"><h2>Crédito</h2><dl class="dm-dl">
+    <dt>Condiciones de pago</dt><dd>{{ ficha.condiciones_pago|default:"—" }}</dd>
+    <dt>Días de crédito</dt><dd>{% if ficha.dias_credito %}{{ ficha.dias_credito }} día{{ ficha.dias_credito|pluralize }}{% else %}Contado{% endif %}</dd>
+    <dt>Límite de crédito</dt><dd>{% if ficha.limite_credito %}{{ ficha.limite_credito|dinero:ficha.moneda }}{% else %}—{% endif %}</dd>
+    <dt>Moneda</dt><dd>{{ ficha.moneda|default:"MXN" }}</dd>
+  </dl></section>
+</div>
+</div>
+<aside class="dm-ficha-lado" aria-label="Documentos del cliente">{% for rel in relacionados %}{% relacionados rel %}{% endfor %}</aside>
+</div>
+{% elif pestana == "contactos" %}{% include "catalogos/_personas.html" with contacto=cliente %}
+{% elif pestana == "direcciones" %}{% include "catalogos/_direcciones.html" with contacto=cliente %}
+{% elif pestana == "documentos" %}{% include "catalogos/_documentos.html" with objeto=cliente %}
+{% elif pestana == "cotizaciones" %}
+<section class="dm-tarjeta"><div class="cat-titulo"><h2>Cotizaciones</h2>{% if url_nueva_cotizacion %}<a class="dm-btn dm-btn-chico" href="{{ url_nueva_cotizacion }}?cliente={{ cliente.pk }}">Nueva cotización</a>{% endif %}</div>
+{% if cotizaciones %}<table class="dm-tabla" data-compacta><thead><tr><th scope="col">Folio</th><th scope="col">Fecha</th><th scope="col">Empresa</th><th scope="col">Estado</th><th scope="col" class="dm-cifra">Total</th></tr></thead><tbody>
+{% for c, url in cotizaciones %}<tr{% if url %} data-href="{{ url }}"{% endif %}>
+  <td data-etiqueta="Folio" data-movil="meta">{% if url %}<a href="{{ url }}">{{ c.folio }}</a>{% else %}{{ c.folio }}{% endif %}</td>
+  <td data-etiqueta="Fecha" data-movil="meta">{{ c.venta.fecha|fecha_corta }}</td>
+  <td data-etiqueta="Empresa" data-movil="titulo"><a class="co-fila-titulo" href="{{ url }}">{{ c.razon_social.nombre_corto }}</a></td>
+  <td data-etiqueta="Estado" data-movil="estado"><span class="dm-chip" data-tono="neutro">{{ c.get_estado_display }}</span></td>
+  <td data-etiqueta="Total" class="dm-cifra" data-movil="cifra">{{ c.venta.total|dinero:c.venta.moneda }}</td></tr>{% endfor %}
+</tbody></table>{% else %}<p class="co-tenue">Sin cotizaciones.</p>{% endif %}</section>
+{% elif pestana == "ot" %}{% include "catalogos/clientes/_documentos_op.html" with titulo="Órdenes de trabajo" filas=ordenes vacio="Sin órdenes de trabajo." %}
+{% elif pestana == "remisiones" %}{% include "catalogos/clientes/_documentos_op.html" with titulo="Remisiones" filas=remisiones vacio="Sin remisiones." %}
+{% elif pestana == "equipos" %}{% include "catalogos/clientes/_documentos_op.html" with titulo="Equipos (actas)" filas=equipos vacio="Sin equipos entregados." %}
+{% elif pestana == "base" %}{% include "catalogos/clientes/_base_instalada.html" %}
+{% elif pestana == "historicos" %}
+{% if historicos_cotizaciones is not None %}<section class="dm-tarjeta"><h2>Cotizaciones históricas</h2>{% include "catalogos/_historicos_tabla.html" with tipo="cotizaciones" filas=historicos_cotizaciones vacio="Sin cotizaciones del sistema anterior." %}</section>{% endif %}
+{% if historicos_ordenes is not None %}<section class="dm-tarjeta"><h2>Órdenes de trabajo históricas</h2>{% include "catalogos/_historicos_tabla.html" with tipo="ot" filas=historicos_ordenes vacio="Sin órdenes de trabajo del sistema anterior." %}</section>{% endif %}
+{% elif pestana == "portal" %}
+<section class="dm-tarjeta"><div class="cat-titulo"><h2>Portal del cliente</h2>{% if url_portal %}<a class="dm-btn dm-btn-chico" href="{{ url_portal }}">Administrar portal</a>{% endif %}</div>
+  <dl class="dm-dl">
+    <dt>Portal</dt><dd>{% if ficha.portal_activo %}<span class="dm-chip" data-tono="bien">Activo</span>{% else %}<span class="dm-chip" data-tono="neutro">Apagado</span> <span class="co-tenue">Sus usuarios no ven ninguna información.</span>{% endif %}</dd>
+    <dt>Disponibilidad</dt><dd>{% if ficha.portal_mostrar_cantidad %}Ve la cantidad disponible{% else %}Solo ve el semáforo{% endif %}</dd>
+    <dt>Piezas visibles</dt><dd>{{ piezas }}</dd>
+    <dt>Usuarios</dt><dd>{% for c in cuentas %}{{ c.usuario.get_full_name|default:c.usuario.get_username }}{% if not c.activo %} (inactivo){% endif %}{% if not forloop.last %}, {% endif %}{% empty %}Sin usuarios{% endfor %}</dd>
+  </dl>
+  {% if puede_editar %}<p class="co-tenue">El encendido y la cantidad visible se cambian en <a href="{% url 'catalogos:cliente_editar' cliente.pk %}">Editar</a>.</p>{% endif %}
+</section>
+{% elif pestana == "historial" %}<div class="dm-tarjeta">{% include "djangom/auditoria/historial.html" with registros=registros titulo_historial="Historial" %}</div>
+{% endif %}
+</div>
+{% endblock %}

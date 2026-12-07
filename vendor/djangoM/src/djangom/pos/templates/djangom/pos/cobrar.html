@@ -1,0 +1,58 @@
+{% extends plantilla_base %}
+{% comment %}Pantalla de cobro de referencia, sin JS: Enter en «Código» agrega (es lo que manda un lector) y vuelve el foco ahí;
+Enter en un monto cobra. El botón de agregar va antes que los de quitar porque un Enter usa el primer botón del formulario.{% endcomment %}
+{% block title %}Cobrar · {{ turno.caja.nombre }}{% endblock %}
+{% block encabezado %}Cobrar · {{ turno.caja.nombre }} · {{ turno.folio }}{% endblock %}
+{% block acciones %}<a class="dm-btn" href="{% url 'djangom_pos:turno' turno.pk %}">Turno y corte</a>{% endblock %}
+{% block contenido %}
+{% if errores %}<div class="dm-errores" role="alert">{% for e in errores %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+<form autocomplete="off" id="dm-pos-agregar" class="dm-filtros" method="post">{% csrf_token %}
+  <input type="hidden" name="clave" value="{{ clave }}">
+  {% for l in lineas %}<input type="hidden" name="codigo" value="{{ l.codigo }}"><input type="hidden" name="cantidad" value="{{ l.cantidad }}">{% endfor %}
+  <div class="dm-campo"><label for="dm-pos-buscar">Código</label>
+    <input id="dm-pos-buscar" name="buscar" autocomplete="off" autofocus></div>
+  <div class="dm-campo"><label for="dm-pos-piezas">Cantidad</label>
+    <input id="dm-pos-piezas" name="piezas" inputmode="decimal" value="1" autocomplete="off"></div>
+  <button class="dm-btn" type="submit">Agregar</button>
+</form>
+{% if sugeridos %}
+<ul>{% for p in sugeridos %}<li>
+  <button class="dm-btn dm-btn-chico" type="submit" form="dm-pos-agregar" name="buscar" value="{{ p.codigo }}">{{ p.codigo }}</button> {{ p.nombre }}
+</li>{% endfor %}</ul>
+{% endif %}
+{% if filas %}
+<table class="dm-tabla" data-compacta>
+  <thead><tr><th>Producto</th><th class="dm-cifra">Cantidad</th><th class="dm-cifra">Precio</th><th class="dm-cifra">Total</th><th></th></tr></thead>
+  <tbody>
+  {% for f in filas %}
+    <tr>
+      <td data-movil="titulo">{{ f.partida.codigo }} · {{ f.partida.descripcion }}</td>
+      <td class="dm-cifra" data-movil="meta">{{ f.partida.cantidad|floatformat:"-4" }}</td>
+      <td class="dm-cifra" data-movil="meta">${{ f.partida.precio_unitario|floatformat:"2g" }}</td>
+      <td class="dm-cifra" data-movil="cifra">${{ f.partida.total|floatformat:"2g" }}</td>
+      <td data-movil="accion"><button class="dm-btn dm-btn-chico" type="submit" form="dm-pos-agregar" name="quitar" value="{{ forloop.counter0 }}">Quitar</button></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+  <tfoot>
+    {% for nombre, importe, resta in desglose %}<tr><th colspan="3" data-etiqueta="">{{ nombre }}</th><td class="dm-cifra" data-etiqueta="{{ nombre }}">{% if resta %}-{% endif %}${{ importe|floatformat:"2g" }}</td><td></td></tr>{% endfor %}
+    <tr><th colspan="3" data-etiqueta="">Total</th><td class="dm-cifra" data-etiqueta="Total"><strong>${{ venta.total|floatformat:"2g" }}</strong></td><td></td></tr>
+  </tfoot>
+</table>
+<h2>Pago</h2>
+<form autocomplete="off" class="dm-form" method="post">{% csrf_token %}
+  <input type="hidden" name="clave" value="{{ clave }}">
+  <input type="hidden" name="accion" value="cobrar">
+  {% for l in lineas %}<input type="hidden" name="codigo" value="{{ l.codigo }}"><input type="hidden" name="cantidad" value="{{ l.cantidad }}">{% endfor %}
+  {% for p in pagos %}
+  <div class="dm-campo"><label for="dm-pos-pago-{{ p.forma }}">{{ p.nombre }}</label>
+    <input id="dm-pos-pago-{{ p.forma }}" name="pago_{{ p.forma }}" inputmode="decimal" value="{{ p.monto }}" autocomplete="off"></div>
+  {% if not forloop.first %}<div class="dm-campo"><label for="dm-pos-referencia-{{ p.forma }}">Referencia de {{ p.nombre }}</label>
+    <input id="dm-pos-referencia-{{ p.forma }}" name="referencia_{{ p.forma }}" maxlength="100" value="{{ p.referencia }}" autocomplete="off"></div>{% endif %}
+  {% endfor %}
+  <button class="dm-btn dm-btn-primario" type="submit">Cobrar ${{ venta.total|floatformat:"2g" }}</button>
+</form>
+{% else %}
+<p class="dm-vacio">Pasa un código por el lector o escríbelo y presiona Enter.</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,24 @@
+{% extends plantilla_base %}{% load static %}
+{% comment %}Registrar un pago a proveedor (vistas_cobro.proveedor_nuevo, permiso «pagos.administrar»). El monto se reparte en
+los documentos con saldo del proveedor (las fuentes de pago, como compras) del que vence primero; lo que sobre queda
+como anticipo si la casilla está marcada. El reparto y sus reglas son de servicios.registrar_pago_a_proveedor.{% endcomment %}
+{% block title %}Registrar pago a proveedor{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'djangom/pagos/pagos.css' %}">{% endblock %}
+{% block encabezado %}Registrar pago a proveedor{% endblock %}
+{% block acciones %}<a class="dm-btn" href="{% url 'djangom_pagos:proveedores' %}">Pagos a proveedores</a>{% endblock %}
+{% block contenido %}
+{% if form.fields.contacto.queryset.exists %}
+<form autocomplete="off" class="dm-form" method="post" action="{% url 'djangom_pagos:proveedor_nuevo' %}">
+  {% csrf_token %}
+  {{ form.grupo }}
+  {% if form.non_field_errors %}<ul class="dm-errores" role="alert">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  {% include "djangom/pagos/_campos.html" %}
+  <div class="dm-acciones">
+    <a class="dm-btn" href="{% url 'djangom_pagos:proveedores' %}">Cancelar</a>
+    <button class="dm-btn dm-btn-primario" type="submit">Registrar pago</button>
+  </div>
+</form>
+{% else %}
+<div class="dm-vacio"><h2>Sin proveedores</h2><p>Marca un contacto como proveedor para registrarle pagos.</p></div>
+{% endif %}
+{% endblock %}

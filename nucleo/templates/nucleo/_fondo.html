@@ -1,0 +1,15 @@
+{% comment %}Color de fondo de la cuenta (nucleo.vistas.cambiar_fondo): muestras, «Según la empresa» (vacío) y un color a elección.
+Cada muestra envía el formulario con su color base; sin JavaScript funciona igual.{% endcomment %}
+<form class="co-fondo" method="post" action="{% url 'cambiar_fondo' %}">
+  {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+  <p class="co-fondo-titulo" id="co-fondo-titulo">Color de fondo</p>
+  <div class="co-muestras" role="group" aria-labelledby="co-fondo-titulo">
+    <button type="submit" name="color" value="" class="co-muestra co-muestra-auto" title="Según la empresa" aria-label="Según la empresa"{% if not marco.color_fondo %} aria-pressed="true"{% endif %}>A</button>
+    {% for nombre, base, tono in marco.fondos %}<button type="submit" name="color" value="{{ base }}" class="co-muestra" style="background: {{ tono }}" title="{{ nombre }}" aria-label="{{ nombre }}"{% if marco.color_fondo == base %} aria-pressed="true"{% endif %}></button>{% endfor %}
+  </div>
+  <div class="co-fondo-otro">
+    <label class="co-oculto" for="co-fondo-otro">Otro color</label>
+    <input type="color" id="co-fondo-otro" name="color_otro" value="{{ marco.color_fondo|default:'#d9a441' }}">
+    <button type="submit" name="usar_otro" value="1" class="co-fondo-usar">Usar este color</button>
+  </div>
+</form>

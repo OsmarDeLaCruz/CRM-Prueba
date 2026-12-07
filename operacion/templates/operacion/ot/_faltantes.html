@@ -1,0 +1,19 @@
+{% load djangom_formato %}{% comment %}Faltantes que reportó el taller con «Falta material»: qué falta, quién y cuándo, su solicitud
+de compra y si ya se atendió. Compras genera la solicitud con un clic; el vendedor o compras lo dan por atendido.{% endcomment %}
+{% if faltantes %}<section class="dm-tarjeta" id="faltantes" aria-labelledby="ot-faltantes-titulo">
+  <h2 id="ot-faltantes-titulo">Faltantes reportados</h2>
+  <ul class="ot-faltantes">{% for f in faltantes %}
+    <li class="ot-faltante">
+      <p class="dm-documento-chips">{% if f.pendiente %}<span class="dm-estado" data-tono="aviso">Pendiente</span>{% else %}<span class="dm-estado" data-tono="bien">Atendido</span>{% endif %}
+        {% if f.solicitud %}{% url 'compras:solicitud_detalle' f.solicitud_id as url_sol %}<span class="dm-estado" data-tono="activo">Solicitud {% if url_sol %}<a href="{{ url_sol }}">{{ f.solicitud.folio }}</a>{% else %}{{ f.solicitud.folio }}{% endif %}</span>{% endif %}
+        <span class="co-tenue">{% if f.reportado_por %}{{ f.reportado_por.get_full_name|default:f.reportado_por.get_username }}{% else %}—{% endif %} · {{ f.reportado_en|hace }}</span></p>
+      <ul>{% for p in f.partidas.all %}<li><strong>{{ p.get_tipo_display }}</strong>: {{ p.descripcion }}{% if p.cantidad %} · {{ p.cantidad|cantidad }}{% endif %}</li>{% endfor %}</ul>
+      {% if f.nota %}<p class="co-tenue">{{ f.nota }}</p>{% endif %}
+      {% if not f.pendiente %}<p class="co-tenue">Atendido {{ f.atendido_en|hace }}{% if f.atendido_por %} por {{ f.atendido_por.get_full_name|default:f.atendido_por.get_username }}{% endif %}{% if f.resolucion %}: {{ f.resolucion }}{% endif %}</p>
+      {% else %}<div class="dm-acciones">
+        {% if acciones.comprar_faltante and not f.solicitud_id %}<form method="post" action="{% url 'operacion:ot_faltante_comprar' ot.pk f.pk %}">{% csrf_token %}<button class="dm-btn dm-btn-chico" type="submit" data-dm-comando="Pedir a compras el faltante de {{ ot.folio }}">Generar solicitud de compra</button></form>{% endif %}
+        {% if acciones.atender_faltante %}<form method="post" action="{% url 'operacion:ot_faltante_atender' ot.pk f.pk %}" data-confirmar="¿Dar el faltante por atendido?" data-confirmar-detalle="Sale de los pendientes del vendedor y de compras." data-confirmar-boton="Marcar atendido">{% csrf_token %}<button class="dm-btn dm-btn-chico dm-btn-fantasma" type="submit">Marcar atendido</button></form>{% endif %}
+      </div>{% endif %}
+    </li>{% endfor %}
+  </ul>
+</section>{% endif %}

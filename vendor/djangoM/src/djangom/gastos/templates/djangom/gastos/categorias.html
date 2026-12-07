@@ -1,0 +1,27 @@
+{% extends plantilla_base %}
+{% comment %}Categorías de referencia (vistas.categorias): tope por gasto y si exigen comprobante.{% endcomment %}
+{% block title %}Categorías de gasto{% endblock %}
+{% block encabezado %}Categorías de gasto{% endblock %}
+{% block acciones %}
+<a class="dm-btn" href="{% url 'djangom_gastos:lista' %}">Gastos</a>
+<a class="dm-btn dm-btn-primario" href="{% url 'djangom_gastos:categoria_nueva' %}">Nueva categoría</a>
+{% endblock %}
+{% block contenido %}
+{% if categorias %}
+<table class="dm-tabla" data-compacta>
+  <thead><tr><th scope="col">Categoría</th><th scope="col">Comprobante</th><th scope="col">Estado</th><th scope="col" class="dm-cifra">Tope</th></tr></thead>
+  <tbody>
+  {% for c in categorias %}
+    <tr>
+      <td data-movil="titulo"><a href="{% url 'djangom_gastos:categoria_editar' c.pk %}">{{ c.nombre }}</a></td>
+      <td data-movil="meta">{% if c.exige_comprobante %}Lo exige{% else %}Opcional{% endif %}</td>
+      <td data-movil="estado"><span class="dm-chip" data-tono="{% if c.activo %}bien{% else %}neutro{% endif %}">{% if c.activo %}Activa{% else %}Inactiva{% endif %}</span></td>
+      <td class="dm-cifra" data-movil="cifra">{% if c.tope is not None %}${{ c.tope }}{% else %}Sin tope{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<div class="dm-vacio"><h2>Sin categorías</h2><p>Da de alta la primera para poder capturar gastos.</p></div>
+{% endif %}
+{% endblock %}

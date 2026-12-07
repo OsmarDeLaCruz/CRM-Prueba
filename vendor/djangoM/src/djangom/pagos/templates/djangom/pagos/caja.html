@@ -1,0 +1,63 @@
+{% extends plantilla_base %}{% load static djangom_formato %}
+{% comment %}Caja (vistas_cobro.caja), de referencia: lo que entró y salió en un periodo de djangom.periodo (mes o rango, nunca
+una ventana móvil), con el corte por moneda y forma de pago y los movimientos. Todo sale de saldos.{% endcomment %}
+{% block title %}Caja{% endblock %}
+{% block cabeza %}{{ block.super }}
+<link rel="stylesheet" href="{% static 'djangom/pagos/pagos.css' %}">
+<link rel="stylesheet" href="{% static 'djangom/periodo/periodo.css' %}">
+<script src="{% static 'djangom/periodo/periodo.js' %}" defer></script>
+{% endblock %}
+{% block encabezado %}Caja{% endblock %}
+{% block acciones %}
+{% include "djangom/pagos/_nav.html" %}
+<a class="dm-btn" href="{% url 'djangom_pagos:caja_excel' %}{% if consulta %}?{{ consulta }}{% endif %}">Excel</a>
+{% endblock %}
+{% block contenido %}
+<form class="dm-filtros" method="get" action="{% url 'djangom_pagos:caja' %}" role="search" aria-label="Filtrar la caja">
+  {% if persona %}<input type="hidden" name="persona" value="{{ persona }}">{% endif %}
+  {% include "djangom/periodo/filtro.html" with etiqueta_periodo="Fecha de pago" %}
+  <button class="dm-btn" type="submit">Filtrar</button>
+</form>
+{% if aviso_periodo %}<p class="dm-aviso" data-tono="aviso" role="status">{{ aviso_periodo }}</p>{% endif %}
+{% if aviso_parcial %}<p class="dm-aviso" data-tono="aviso" role="status">{{ aviso_parcial }}</p>{% endif %}
+{% if movimientos %}
+{% for c in cortes %}
+<div class="dm-pagos-resumen" role="status">
+  <p><span>Entró{% if cortes|length > 1 %} en {{ c.moneda }}{% endif %}</span> <strong class="dm-cifra">{{ c.entradas|dinero:c.moneda }}</strong></p>
+  <p><span>Salió</span> <strong class="dm-cifra">{{ c.salidas|dinero:c.moneda }}</strong></p>
+  <p><span>Neto</span> <strong class="dm-cifra">{{ c.neto|dinero:c.moneda }}</strong></p>
+</div>
+{% endfor %}
+<table class="dm-tabla">
+  <thead>
+    <tr><th scope="col">Folio</th><th scope="col">Fecha</th><th scope="col">Cliente o beneficiario</th><th scope="col">Tipo</th>
+      <th scope="col">Documento</th><th scope="col" class="dm-cifra">Entrada</th><th scope="col" class="dm-cifra">Salida</th></tr>
+  </thead>
+  <tbody>
+  {% for p in movimientos %}
+    <tr>
+      <td data-etiqueta="Folio"><a href="{% url 'djangom_pagos:recibo' p.grupo %}">{{ p.folio }}</a></td>
+      <td data-etiqueta="Fecha">{{ p.fecha|fecha_corta }}</td>
+      <td data-etiqueta="Cliente o beneficiario">{{ p.beneficiario_nombre }}</td>
+      <td data-etiqueta="Tipo"><span class="dm-chip" data-tono="{{ p.tono }}">{{ p.get_tipo_display }}</span>{% if p.forma_pago %} <span class="dm-pagos-tenue">{{ p.get_forma_pago_display }}</span>{% endif %}</td>
+      <td data-etiqueta="Documento">{{ p.documento_texto|default:"Sin documento" }}</td>
+      <td data-etiqueta="Entrada" class="dm-cifra">{% if p.direccion == "cobro" %}{{ p.monto|dinero:p.moneda }}{% endif %}</td>
+      <td data-etiqueta="Salida" class="dm-cifra">{% if p.direccion == "pago" %}{{ p.monto|dinero:p.moneda }}{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% if pagina.paginator.num_pages > 1 %}
+<nav class="dm-paginacion" aria-label="Páginas">
+  <span>Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
+  <ul>
+    {% if pagina.has_previous %}<li><a href="?{% if consulta %}{{ consulta }}&amp;{% endif %}pagina={{ pagina.previous_page_number }}" rel="prev">Anterior</a></li>{% endif %}
+    <li><span aria-current="page">{{ pagina.number }}</span></li>
+    {% if pagina.has_next %}<li><a href="?{% if consulta %}{{ consulta }}&amp;{% endif %}pagina={{ pagina.next_page_number }}" rel="next">Siguiente</a></li>{% endif %}
+  </ul>
+</nav>
+{% endif %}
+{% else %}
+<div class="dm-vacio"><h2>Sin movimientos</h2><p>En este periodo no entró ni salió dinero.</p></div>
+{% endif %}
+{% endblock %}

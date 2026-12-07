@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>{{ titulo }}</title>
+{% comment %}
+PDF de una o varias tablas (djangom.exportar.pdf.contexto_pdf). El CSS del módulo va en línea para que el mismo HTML
+se vea en el navegador; el proyecto cambia los tokens --dm-* con css_extra. El pie (título y «Generado el…») llega
+saneado: va dentro de una cadena CSS.
+{% endcomment %}
+<style>
+{{ css }}
+@page {
+  size: {{ pagina }};
+  @bottom-left { content: "{{ pie }}"; }
+}
+{{ css_extra }}
+</style>
+</head>
+<body class="dm-pdf">
+<header class="dm-pdf-h">
+  <h1>{{ titulo }}</h1>
+  {% if subtitulo %}<p class="dm-pdf-sub">{{ subtitulo }}</p>{% endif %}
+  {% if generado %}<p class="dm-pdf-gen">{{ generado }}</p>{% endif %}
+</header>
+
+{% if filtros %}
+<dl class="dm-pdf-filtros">
+  {% for clave, valor in filtros %}<div><dt>{{ clave }}</dt><dd>{{ valor }}</dd></div>{% endfor %}
+</dl>
+{% endif %}
+
+{% for f in figuras %}
+<figure class="dm-pdf-figura">
+  <figcaption>{{ f.titulo }}</figcaption>
+  {{ f.svg }}
+  {% if f.nota %}<p class="dm-pdf-nota">{{ f.nota }}</p>{% endif %}
+</figure>
+{% endfor %}
+
+{% for t in tablas %}
+<section class="dm-pdf-bloque">
+  {% if tablas|length > 1 or t.tabla.titulo != titulo %}
+  <div class="dm-pdf-bloque-h"><h2>{{ t.tabla.titulo }}</h2>{% if t.tabla.texto_periodo and t.tabla.texto_periodo != subtitulo %}<span class="dm-pdf-sub">{{ t.tabla.texto_periodo }}</span>{% endif %}</div>
+  {% endif %}
+  {% if t.nota and t.filas %}<p class="dm-pdf-nota">{{ t.nota }}</p>{% endif %}
+  {% if t.filas %}
+  <table class="dm-pdf-tabla">
+    <thead><tr>{% for c in t.columnas %}<th class="{{ c.clase }}">{{ c.titulo }}</th>{% endfor %}</tr></thead>
+    <tbody>
+      {% for fila in t.filas %}
+      <tr>{% for c in fila %}<td class="{{ c.clase }}">{{ c.texto }}</td>{% endfor %}</tr>
+      {% endfor %}
+    </tbody>
+    {% if t.totales %}<tfoot><tr>{% for c in t.totales %}<td class="{{ c.clase }}">{{ c.texto }}</td>{% endfor %}</tr></tfoot>{% endif %}
+  </table>
+  {% else %}
+  <p class="dm-pdf-vacio">{{ t.tabla.vacio }}</p>
+  {% endif %}
+</section>
+{% endfor %}
+</body>
+</html>

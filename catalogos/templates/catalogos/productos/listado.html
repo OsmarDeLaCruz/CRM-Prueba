@@ -1,0 +1,68 @@
+{% extends plantilla_base %}{% load static djangom_formato djangom_vistas djangom_seleccion %}
+{% block title %}Productos · COEBSA{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'catalogos/catalogos.css' %}">{% endblock %}
+{% block encabezado %}Productos{% endblock %}
+{% block acciones %}
+<a class="dm-btn" href="?{% if consulta %}{{ consulta }}&amp;{% endif %}exportar=1" data-descarga="Generando Excel…">Exportar a Excel</a>
+{% if puede_crear %}<a class="dm-btn" href="{% url 'catalogos:producto_nuevo' %}?especial=1">Pieza especial</a>
+<a class="dm-btn dm-btn-primario" href="{% url 'catalogos:producto_nuevo' %}">Nuevo producto</a>{% endif %}
+{% endblock %}
+{% block contenido %}
+{% vistas request %}
+<form class="dm-filtros" id="cat-pro-filtros" method="get" role="search" aria-label="Filtrar productos">
+  <details class="dm-filtros-plegable">
+    <summary>Filtros <span data-filtros-activos></span></summary>
+    <div class="dm-filtros-cuerpo">
+      <div class="dm-campo"><label for="cat-q">Buscar</label><input id="cat-q" type="search" name="q" value="{{ filtros.q }}" placeholder="Clave, descripción o equivalencia" autocomplete="off" data-autosubmit></div>
+      {% if marcas %}<div class="dm-campo"><label for="cat-marca">Marca</label><select id="cat-marca" name="marca" data-autosubmit>
+        <option value="">Todas</option>
+        {% for m in marcas %}<option value="{{ m.pk }}"{% if filtros.marca == m.pk %} selected{% endif %}>{{ m.nombre }}</option>{% endfor %}
+      </select></div>{% endif %}
+      <div class="dm-campo"><label for="cat-familia">Familia</label><select id="cat-familia" name="familia" data-autosubmit>
+        <option value="">Todas</option>
+        {% for clave, nombre in familias %}<option value="{{ clave }}"{% if filtros.familia == clave %} selected{% endif %}>{{ nombre }}</option>{% endfor %}
+      </select></div>
+      <div class="dm-campo"><label for="cat-existencia">Existencia</label><select id="cat-existencia" name="existencia" data-autosubmit>
+        <option value="">Con y sin</option>
+        {% for clave, nombre in existencias.items %}<option value="{{ clave }}"{% if filtros.existencia == clave %} selected{% endif %}>{{ nombre }}</option>{% endfor %}
+      </select></div>
+      <details class="dm-filtros-mas">
+        <summary>Más filtros <span data-filtros-activos></span></summary>
+        <div class="dm-filtros-mas-cuerpo">
+          <div class="dm-campo"><label for="cat-estado">Estatus</label><select id="cat-estado" name="estado" data-autosubmit>
+    {% for clave, nombre in estados.items %}<option value="{{ clave }}"{% if filtros.estado == clave %} selected{% endif %}>{{ nombre }}</option>{% endfor %}
+  </select></div>
+        </div>
+      </details>
+      <noscript><button class="dm-btn" type="submit">Filtrar</button></noscript>
+      {% if hay_filtros %}<a class="dm-btn" href="?">Quitar filtros</a>{% endif %}
+    </div>
+  </details>
+</form>
+{% chips_filtros form_filtros %}
+<div data-dm-resultados="cat-pro-filtros">
+{% if filas %}
+<table class="dm-tabla" data-compacta data-dm-seleccion="sel-productos">
+  <caption>{{ pagina.paginator.count }} producto{{ pagina.paginator.count|pluralize }}</caption>
+  <thead><tr><th scope="col" class="dm-seleccion-marca"><input type="checkbox" aria-label="Elegir todos los productos de la página"></th><th scope="col">Clave</th><th scope="col">Descripción</th><th scope="col">Marca</th><th scope="col">Línea y familia</th>{% if ver_precios %}<th scope="col" class="dm-cifra">Precio</th><th scope="col">Moneda</th>{% endif %}<th scope="col" class="dm-cifra">Disponible</th>{% if ver_costos %}<th scope="col" class="dm-cifra">Costo último</th>{% endif %}<th scope="col">Estado</th></tr></thead>
+  <tbody>{% for p, f, disponible, tono, familia in filas %}
+    <tr data-href="{% url 'catalogos:producto_detalle' p.pk %}">
+      <td class="dm-seleccion-marca"><input type="checkbox" name="ids" value="{{ p.pk }}" form="sel-productos" aria-label="Elegir {{ p }}"></td>
+      <td data-etiqueta="Clave" data-movil="meta">{% if f.foto %}<span class="co-zoom cat-zoom" tabindex="0"><img class="cat-mini" src="{{ f.foto.url }}" alt="" loading="lazy"><img class="co-zoom-grande" src="{{ f.foto.url }}" alt="Foto de {{ p.codigo }}" loading="lazy"></span>{% endif %}<a href="{% url 'catalogos:producto_detalle' p.pk %}"><strong>{{ p.codigo }}</strong></a>{% if not p.inventariable %} <span class="dm-chip" data-tono="aviso">Especial</span>{% endif %}</td>
+      <td data-etiqueta="Descripción" data-movil="titulo"><a class="co-fila-titulo" href="{% url 'catalogos:producto_detalle' p.pk %}">{{ f.descripcion_corta|default:p.nombre }}</a></td>
+      <td data-etiqueta="Marca" data-movil="meta">{{ f.marca.nombre|default:"—" }}</td>
+      <td data-etiqueta="Línea y familia">{{ f.linea|default:"—" }}{% if familia %} · {{ familia }}{% endif %}</td>
+      {% if ver_precios %}<td data-etiqueta="Precio" class="dm-cifra">{% if p.precio %}{{ p.precio|precio:p.moneda }}{% else %}<span class="co-tenue">Sin precio</span>{% endif %}</td><td data-etiqueta="Moneda">{{ p.moneda }}</td>{% endif %}
+      <td data-etiqueta="Disponible" class="dm-cifra{% if tono == 'sin' %} cat-sin-existencia{% elif tono == 'bajo' %} cat-bajo{% endif %}" data-movil="cifra">{% if p.inventariable %}{% if tono == 'bajo' %}<span class="dm-estado cat-bajo-chip" data-tono="aviso" title="Hay {{ p.existencia|cantidad }} y el mínimo es {{ p.minimo|cantidad }}">Bajo el mínimo · mín. {{ p.minimo|cantidad }}</span><br>{% endif %}<span>{{ disponible|cantidad }}{% if p.apartado %} <span class="co-tenue">de {{ p.existencia|cantidad }}</span>{% endif %}</span>{% if p.por_empresa %}<small class="co-tenue cat-por-empresa">{% for nombre, cifra in p.por_empresa %}{% if cifra %}{{ nombre }} {{ cifra|cantidad }} {% endif %}{% endfor %}</small>{% endif %}{% else %}<span class="co-tenue">No se almacena</span>{% endif %}</td>
+      {% if ver_costos %}<td data-etiqueta="Costo último" class="dm-cifra">{% if f.costo_ultimo %}{{ f.costo_ultimo|precio:f.moneda_costo }}{% else %}—{% endif %}</td>{% endif %}
+      <td data-etiqueta="Estado" data-movil="estado">{% if p.activo %}<span class="dm-estado" data-tono="bien">Activo</span>{% else %}<span class="dm-estado" data-tono="neutro">Inactivo</span>{% endif %}</td>
+    </tr>{% endfor %}
+  </tbody>
+</table>
+{% barra_seleccion "sel-productos" etiqueta="Acciones con los productos elegidos" %}<button class="dm-btn" formaction="?{% if consulta %}{{ consulta }}&amp;{% endif %}exportar=1">Exportar los elegidos</button>{% endbarra_seleccion %}
+{% include "djangom/ui/_paginacion.html" %}
+{% else %}
+<div class="dm-vacio">{% if hay_filtros %}<h2>Sin resultados</h2><p>Ningún producto coincide con estos filtros.</p><a class="dm-btn" href="{% url 'catalogos:productos' %}">Quitar filtros</a>{% else %}<h2>Todavía no hay productos</h2><p>Da de alta el primero o impórtalos desde Excel.</p>{% if puede_crear %}<a class="dm-btn" href="{% url 'catalogos:producto_nuevo' %}">Nuevo producto</a>{% endif %}{% endif %}</div>
+{% endif %}
+</div>
+{% endblock %}

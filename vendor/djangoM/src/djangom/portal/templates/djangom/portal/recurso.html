@@ -1,0 +1,7 @@
+{% extends plantilla_base %}
+{% block title %}{{ recurso.nombre }}{% endblock %}
+{% block encabezado %}{{ recurso.nombre }}{% endblock %}
+{% block contenido %}
+{% if con_periodo %}{% include "djangom/portal/_periodo.html" %}{% endif %}
+{% include "djangom/portal/_tabla.html" %}
+{% endblock %}

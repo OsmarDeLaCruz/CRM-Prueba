@@ -1,0 +1,40 @@
+{% extends plantilla_base %}{% load static djangom_formato %}
+{% comment %}Almacenes: lista con lo que tiene cada uno y alta. Uno es el almacén por defecto. No se borran: se
+desactivan cuando ya no tienen existencias.{% endcomment %}
+{% block title %}Almacenes{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'djangom/inventario/inventario.css' %}">{% endblock %}
+{% block encabezado %}Almacenes{% endblock %}
+{% block acciones %}{% include "djangom/inventario/_nav.html" with aqui="almacenes" %}{% endblock %}
+
+{% block contenido %}
+{% if almacenes %}
+<table class="dm-tabla">
+  <thead><tr><th scope="col">Almacén</th><th scope="col">Clave</th><th scope="col" class="dm-cifra">Productos con existencia</th><th scope="col" class="dm-cifra">Valor</th>{% if puede.administrar %}<th scope="col"><span class="dm-inv-oculto">Acciones</span></th>{% endif %}</tr></thead>
+  <tbody>
+    {% for a in almacenes %}
+    <tr>
+      <td data-etiqueta="Almacén"><span><a href="{% url 'djangom_inventario:existencias' %}?almacen={{ a.pk }}">{{ a.nombre }}</a>{% if a.por_defecto %} <span class="dm-chip" data-tono="activo">Por defecto</span>{% endif %}{% if not a.activo %} <span class="dm-chip" data-tono="neutro">Inactivo</span>{% endif %}</span></td>
+      <td data-etiqueta="Clave">{{ a.clave }}</td>
+      <td data-etiqueta="Con existencia" class="dm-cifra">{{ a.con_existencia }}</td>
+      <td data-etiqueta="Valor" class="dm-cifra">{{ a.valor|dinero }}</td>
+      {% if puede.administrar %}<td data-etiqueta="Acciones"><a class="dm-btn dm-btn-chico" href="{% url 'djangom_inventario:almacen_editar' a.pk %}">Editar <span class="dm-inv-oculto">{{ a.nombre }}</span></a></td>{% endif %}
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<div class="dm-vacio"><h2>Sin almacenes</h2><p>Da de alta el primero: ahí entran las existencias.</p></div>
+{% endif %}
+
+{% if puede.administrar %}
+<section class="dm-tarjeta" aria-labelledby="inv-nuevo-almacen">
+  <h2 id="inv-nuevo-almacen">Nuevo almacén</h2>
+  <form autocomplete="off" class="dm-form" method="post" novalidate data-dm-form>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<ul class="dm-errores">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+    {% for campo in form %}{% include "djangom/ui/_campo.html" with campo=campo %}{% endfor %}
+    <div class="dm-acciones"><button class="dm-btn dm-btn-primario" type="submit">Agregar almacén</button></div>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

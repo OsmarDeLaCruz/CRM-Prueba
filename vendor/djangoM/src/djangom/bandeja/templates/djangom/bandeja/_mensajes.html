@@ -1,0 +1,14 @@
+{% comment %}Los mensajes de una conversación. Las notas y lo de sistema nunca salen al canal.{% endcomment %}
+<ol class="dm-bandeja-mensajes">
+  {% for m in mensajes %}
+  <li class="dm-bandeja-mensaje" data-direccion="{{ m.direccion }}">
+    <p class="dm-bandeja-tenue">{% if m.direccion == "nota" %}Nota{% if m.enviado_por %} de {{ m.enviado_por.get_username }}{% endif %}{% elif m.por_bot %}Bot{% elif m.enviado_por %}{{ m.enviado_por.get_username }}{% elif m.direccion == "entrante" %}{{ c.identidad }}{% else %}{{ m.get_direccion_display }}{% endif %} · <time datetime="{{ m.momento|date:'c' }}">{{ m.momento|date:"d/m H:i" }}</time>{% if m.estado %} · {{ m.get_estado_display }}{% endif %}</p>
+    {% if m.cuerpo %}<div>{{ m.cuerpo|linebreaks }}</div>{% endif %}
+    {% for a in m.adjuntos.all %}<p>{% if a.estado == "listo" %}<a href="{% url 'djangom_bandeja:adjunto' a.pk %}">{{ a }}</a>{% else %}{{ a }}: {{ a.get_estado_display }}{% if a.error %} ({{ a.error }}){% endif %}{% endif %}</p>{% endfor %}
+    {% if m.error %}<p class="dm-bandeja-tenue" role="status">{{ m.error }}</p>{% endif %}
+    {% if m.estado == "fallido" %}<form method="post" action="{% url 'djangom_bandeja:reintentar' m.pk %}">{% csrf_token %}<button class="dm-btn dm-btn-chico" type="submit">Reintentar</button></form>{% endif %}
+  </li>
+  {% empty %}
+  <li>Sin mensajes.</li>
+  {% endfor %}
+</ol>

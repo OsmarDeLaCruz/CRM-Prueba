@@ -1,0 +1,46 @@
+{% extends plantilla_base %}{% load static %}
+{% comment %}Consumo del paso «ia» por regla, día y modelo (vistas_operacion.consumo), con periodo de calendario.{% endcomment %}
+{% block title %}Consumo de IA{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'djangom/automatizaciones/automatizaciones.css' %}">
+<link rel="stylesheet" href="{% static 'djangom/periodo/periodo.css' %}"><script src="{% static 'djangom/periodo/periodo.js' %}" defer></script>{% endblock %}
+{% block encabezado %}Consumo de IA{% endblock %}
+{% block contenido %}
+{% include "djangom/automatizaciones/_nav.html" %}
+<form class="dm-filtros" method="get" aria-label="Filtrar el consumo">
+  <div class="dm-campo">
+    <label for="dm-autom-c-regla">Regla</label>
+    <select id="dm-autom-c-regla" name="regla" data-autosubmit>
+      <option value="">Todas</option>
+      {% for r in reglas %}<option value="{{ r.pk }}"{% if r.pk == regla_elegida %} selected{% endif %}>{{ r.nombre }}</option>{% endfor %}
+    </select>
+  </div>
+  {% include "djangom/periodo/filtro.html" with etiqueta_periodo="Día" %}
+  <button class="dm-btn" type="submit">Filtrar</button>
+</form>
+{% if aviso_periodo %}<p class="dm-aviso" data-tono="aviso" role="status">{{ aviso_periodo }}</p>{% endif %}
+<p class="dm-ayuda">Costo estimado en dólares con los precios del proyecto; la factura real es la de Anthropic. Topes: {{ consumo.topes.por_regla_dia_usd }} USD por regla y día, {{ consumo.topes.global_dia_usd }} USD por día entre todas.</p>
+{% if consumo.consumo %}
+<div class="dm-autom-tabla">
+<table class="dm-tabla">
+  <caption>{{ periodo.etiqueta }}: {{ consumo.total_usd }} USD</caption>
+  <thead><tr><th scope="col">Día</th><th scope="col">Regla</th><th scope="col">Modelo</th><th scope="col" class="dm-cifra">Llamadas</th><th scope="col" class="dm-cifra">Tokens de entrada</th><th scope="col" class="dm-cifra">Tokens de salida</th><th scope="col" class="dm-cifra">Costo (USD)</th></tr></thead>
+  <tbody>
+  {% for f in consumo.consumo %}
+    <tr>
+      <td data-etiqueta="Día">{{ f.dia }}</td>
+      <td data-etiqueta="Regla">{% if f.regla %}<a href="{% url 'djangom_automatizaciones:regla' f.regla.id %}">{{ f.regla.nombre }}</a>{% else %}<span class="dm-autom-tenue">Regla borrada</span>{% endif %}</td>
+      <td data-etiqueta="Modelo">{% if f.modelo == "potente" %}Potente{% else %}Rápido{% endif %}</td>
+      <td data-etiqueta="Llamadas" class="dm-cifra">{{ f.llamadas }}</td>
+      <td data-etiqueta="Tokens de entrada" class="dm-cifra">{{ f.tokens_entrada }}</td>
+      <td data-etiqueta="Tokens de salida" class="dm-cifra">{{ f.tokens_salida }}</td>
+      <td data-etiqueta="Costo (USD)" class="dm-cifra">{{ f.costo_usd }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+  <tfoot><tr><th scope="row" colspan="6">Total</th><td class="dm-cifra" data-etiqueta="Total (USD)">{{ consumo.total_usd }}</td></tr></tfoot>
+</table>
+</div>
+{% else %}
+<div class="dm-vacio"><h2>Sin consumo</h2><p>Ningún paso de IA corrió en {{ periodo.etiqueta|lower }}.</p></div>
+{% endif %}
+{% endblock %}

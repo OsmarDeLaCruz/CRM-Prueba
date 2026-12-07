@@ -1,0 +1,54 @@
+# Pruebas del CRM en SQLite y en Postgres 17 (GitHub Actions), de djangom.despliegue.
+# Postgres va siempre: FOR UPDATE en un outer join, candados entre conexiones y longitudes solo fallan ahí y SQLite
+# sale verde (Creativo, coebsa, cimejal). Supone manage.py y config/settings.py con
+# DATABASES = base_de_datos(os.environ, BASE_DIR); ajusta lo marcado con «PROYECTO».
+name: pruebas
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: pruebas-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        base: [sqlite, postgres]
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      # Vacía en la pata de SQLite: base_de_datos cae a db.sqlite3 sin DATABASE_URL.
+      DATABASE_URL: ${{ matrix.base == 'postgres' && 'postgres://postgres:postgres@localhost:5432/crm' || '' }}
+      DEBUG: "1"
+      SECRET_KEY: solo-para-pruebas
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.13"
+          enable-cache: true
+      # PROYECTO: librerías del sistema que pidan los extras (WeasyPrint: Pango); sin ellas, sus pruebas se saltan.
+      - name: librerías del sistema
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0
+      # PROYECTO: los extras que use el CRM; psycopg tiene que quedar instalado para la pata de Postgres.
+      - run: uv sync --locked --all-extras
+      - name: ruff
+        if: matrix.base == 'sqlite'
+        run: uv run ruff check .
+      - name: migraciones al día
+        if: matrix.base == 'sqlite'
+        run: uv run python manage.py makemigrations --check --dry-run
+      - name: pruebas (${{ matrix.base }})
+        run: uv run --with "psycopg[binary,pool]" python manage.py test

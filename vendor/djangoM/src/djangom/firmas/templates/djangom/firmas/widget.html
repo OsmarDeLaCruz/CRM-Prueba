@@ -1,0 +1,15 @@
+{% comment %}Widget de firma (forms.WidgetFirma). Sin firma.js queda el campo oculto vacío y el servidor pide la firma.
+El lienzo no se dibuja con teclado: el nombre escrito es obligatorio y los botones son botones de verdad.{% endcomment %}
+<div class="dm-firma" data-dm-firma data-dm-firma-min="{{ widget.min_puntos }}" data-dm-firma-max="{{ widget.max_puntos }}" data-dm-firma-max-trazos="{{ widget.max_trazos }}"{% if widget.ubicacion %} data-dm-firma-ubicacion{% endif %}>
+  <div class="dm-firma-marco">
+    <canvas class="dm-firma-lienzo" data-dm-firma-lienzo tabindex="0" role="img" aria-roledescription="lienzo de firma"
+      aria-label="Recuadro de firma: dibuja con el dedo, una pluma o el mouse. Control más Z deshace el último trazo."></canvas>
+    <span class="dm-firma-guia" aria-hidden="true">Firma aquí</span>
+  </div>
+  <div class="dm-firma-barra">
+    <p class="dm-firma-estado" data-dm-firma-estado aria-live="polite">Sin firma.</p>
+    <button type="button" class="dm-btn" data-dm-firma-deshacer disabled>Deshacer trazo</button>
+    <button type="button" class="dm-btn" data-dm-firma-borrar disabled>Borrar firma</button>
+  </div>
+  <input type="hidden" name="{{ widget.name }}" value="{{ widget.value|default:'' }}" data-dm-firma-valor{% include "django/forms/widgets/attrs.html" %}>
+</div>

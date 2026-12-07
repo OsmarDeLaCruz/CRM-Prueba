@@ -1,0 +1,15 @@
+{% extends plantilla_base %}
+{% block title %}Solicitudes del portal{% endblock %}
+{% block encabezado %}Solicitudes del portal{% endblock %}
+{% block contenido %}
+{% include "djangom/portal/_periodo.html" %}
+{% if pagina.object_list %}<table class="dm-tabla">
+  <thead><tr><th scope="col">Asunto</th><th scope="col">Contacto</th><th scope="col">Estado</th><th scope="col">Fecha</th></tr></thead>
+  <tbody>{% for s in pagina %}<tr>
+    <td data-etiqueta="Asunto"><a href="{% url 'djangom_portal_crm:solicitud' s.pk %}">{{ s.asunto }}</a></td>
+    <td data-etiqueta="Contacto">{{ s.contacto.nombre }}</td>
+    <td data-etiqueta="Estado">{{ s.get_estado_display }}</td>
+    <td data-etiqueta="Fecha">{{ s.creada }}</td>
+  </tr>{% endfor %}</tbody>
+</table>{% include "djangom/portal/_paginacion.html" %}{% else %}<p class="dm-vacio">No hay solicitudes.</p>{% endif %}
+{% endblock %}

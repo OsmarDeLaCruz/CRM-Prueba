@@ -1,0 +1,20 @@
+{% extends plantilla_base %}
+{% block title %}Documentos{% endblock %}
+{% block encabezado %}Documentos{% endblock %}
+{% block contenido %}
+{% if error %}<p class="dm-aviso" data-tono="error" role="alert">{{ error }}</p>{% endif %}
+{% if filas %}<table class="dm-tabla">
+  <thead><tr><th scope="col">Documento</th><th scope="col">Archivo</th><th scope="col">Estado</th><th scope="col">Enviar</th></tr></thead>
+  <tbody>{% for fila in filas %}<tr>
+    <td data-etiqueta="Documento">{{ fila.tipo.nombre }}{% if fila.tipo.requerido %} (requerido){% endif %}</td>
+    <td data-etiqueta="Archivo">{{ fila.revision.adjunto.nombre|default:"Sin enviar" }}</td>
+    <td data-etiqueta="Estado">{% if fila.revision %}<span class="dm-chip" data-tono="{% if fila.revision.estatus == 'aprobado' %}bien{% elif fila.revision.estatus == 'rechazado' %}error{% else %}aviso{% endif %}">{{ fila.revision.get_estatus_display }}</span>{% if fila.revision.motivo %} {{ fila.revision.motivo }}{% endif %}{% else %}Pendiente{% endif %}</td>
+    <td data-etiqueta="Enviar"><form autocomplete="off" method="post" action="{% url 'djangom_portal:subir' %}" enctype="multipart/form-data">{% csrf_token %}
+      <input type="hidden" name="tipo" value="{{ fila.tipo.pk }}">
+      <input type="file" name="archivo" required aria-label="Archivo para {{ fila.tipo.nombre }}">
+      <button class="dm-btn dm-btn-chico" type="submit">Enviar</button>
+    </form></td>
+  </tr>{% endfor %}</tbody>
+</table>{% else %}<p class="dm-vacio">No te hemos pedido documentos.</p>{% endif %}
+{% if adjuntos %}{% include "djangom/portal/_archivos.html" %}{% endif %}
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends "componentes/_base.html" %}{% load djangom_paleta %}
+{% comment %}Catálogo: paleta ⌘K (tests/componentes/paleta.py, docs/componentes/paleta.md). Los comandos de la página
+(data-dm-comando) y los destinos del menú (data-dm-ir dentro de [data-dm-riel]) son lo que la paleta ofrece.{% endcomment %}
+
+{% block muestra %}
+<section class="cat-estado" data-estado="reposo">
+  <h2>Disparador</h2>
+  <p>⌘K o Ctrl+K desde cualquier lugar, «/» fuera de un campo, «?» para los atajos y «g» + letra para ir.</p>
+  <div class="cat-fila">{% paleta_disparador %}</div>
+</section>
+
+<section class="cat-estado" data-estado="activo" data-dm-paleta-contexto="En CTA-0001">
+  <h2>Comandos de la página</h2>
+  <p>Salen en «En esta página»; el deshabilitado no sale.</p>
+  <div class="cat-fila">
+    <button type="button" class="dm-btn" id="origen">Origen del foco</button>
+    <button type="button" class="dm-btn dm-btn-primario" id="nueva" data-dm-comando="Nueva cuenta" data-dm-atajo="n">Nueva</button>
+    <button type="button" class="dm-btn" data-dm-comando>Registrar prórroga</button>
+    <button type="button" class="dm-btn" data-dm-comando="Cancelar contrato" disabled>Cancelar</button>
+    <button type="button" class="dm-btn" data-dm-comando="{{ largo }}" data-caso="largo">Estado de cuenta</button>
+  </div>
+</section>
+
+<section class="cat-estado" data-estado="destinos" data-dm-riel>
+  <h2>Destinos del menú</h2>
+  <p>Salen en «Ir a» con su atajo.</p>
+  <div class="cat-fila">
+    <a class="dm-btn dm-btn-fantasma" href="#cuentas" data-dm-ir data-dm-atajo="c">Cuentas</a>
+    <a class="dm-btn dm-btn-fantasma" href="#avisos" data-dm-ir="Avisos por aprobar" data-dm-atajo="a">Avisos</a>
+  </div>
+</section>
+
+<section class="cat-estado" data-estado="vacio">
+  <h2>Vacío y sin servidor</h2>
+  <p>Sin coincidencias dice «Sin resultados para…». Sin sesión (como aquí) no pregunta al servidor: busca solo en la página.</p>
+</section>
+{% paleta %}
+{% endblock %}

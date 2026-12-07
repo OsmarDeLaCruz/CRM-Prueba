@@ -1,0 +1,11 @@
+{% comment %}Selector de la organización activa (etiqueta selector_organizacion). Referencia: un CRM pinta el suyo con organizacion.opciones_de.{% endcomment %}{% if opciones|length > 1 %}<form autocomplete="off" class="dm-filtros" method="post" action="{% url 'djangom_organizacion:elegir' %}">{% csrf_token %}
+  <input type="hidden" name="next" value="{{ siguiente }}">
+  <div class="dm-campo">
+    <label for="dm-organizacion-activa">Organización</label>
+    <select id="dm-organizacion-activa" name="organizacion" data-autosubmit>
+      <option value="">Todas</option>
+      {% for o in opciones %}<option value="{{ o.pk }}"{% if o.pk == activa %} selected{% endif %}>{{ o.nombre }}</option>{% endfor %}
+    </select>
+  </div>
+  <button class="dm-btn dm-btn-chico" type="submit">Cambiar</button>
+</form>{% endif %}

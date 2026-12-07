@@ -1,0 +1,6 @@
+{% comment %}Pestañas del módulo. `seccion` marca la actual. Usa dm-pestanas de djangom.ui.{% endcomment %}<nav class="dm-pestanas" aria-label="Vistas de servicio">
+  <a href="{% url 'djangom_servicio:lista' %}"{% if seccion == "lista" %} aria-current="page"{% endif %}>Lista</a>
+  <a href="{% url 'djangom_servicio:lista' %}?asignado=sin"{% if seccion == "cola" %} aria-current="page"{% endif %}>Por tomar</a>
+  <a href="{% url 'djangom_servicio:tablero' %}"{% if seccion == "tablero" %} aria-current="page"{% endif %}>Tablero</a>
+  <a href="{% url 'djangom_servicio:indicadores' %}"{% if seccion == "indicadores" %} aria-current="page"{% endif %}>Indicadores</a>
+</nav>

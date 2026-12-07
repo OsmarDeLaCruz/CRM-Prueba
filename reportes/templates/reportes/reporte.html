@@ -1,0 +1,27 @@
+{% extends plantilla_base %}{% load static %}
+{% block title %}{{ reporte.titulo }} · COEBSA{% endblock %}
+{% block cabeza %}{{ block.super }}{% include "finanzas/_cabeza.html" %}<link rel="stylesheet" href="{% static 'djangom/graficas/graficas.css' %}">{% endblock %}
+{% block encabezado %}{{ reporte.titulo }}{% endblock %}
+{% block acciones %}<a class="dm-btn" href="?{% if consulta %}{{ consulta }}&amp;{% endif %}formato=xlsx">Excel</a><a class="dm-btn" href="?{% if consulta %}{{ consulta }}&amp;{% endif %}formato=pdf">PDF</a>{% endblock %}
+{% block contenido %}
+<nav class="co-migas" aria-label="Ruta"><ol><li><a href="{% url 'inicio' %}">Inicio</a></li><li><a href="{% url 'reportes:inicio' %}">Reportes</a></li><li><span aria-current="page">{{ reporte.titulo }}</span></li></ol></nav>
+<p class="co-tenue co-subtitulo">{{ reporte.descripcion }}</p>
+<form class="dm-filtros" method="get">
+  {% if "periodo" in reporte.filtros %}{% include "djangom/periodo/filtro.html" %}{% endif %}
+  {% if "corte" in reporte.filtros %}<div class="dm-campo"><label for="campo-corte">Corte al</label><input id="campo-corte" type="date" name="corte" value="{{ filtros.corte|date:'Y-m-d' }}"></div>{% endif %}
+  {% if "clave" in reporte.filtros %}<div class="dm-campo"><label for="campo-clave">Clave</label><input id="campo-clave" type="search" name="clave" value="{{ filtros.clave }}" placeholder="Ej. SM-2100"></div>{% endif %}
+  {% if "razon" in reporte.filtros %}<div class="dm-campo"><label for="campo-razon">Razón social</label><select id="campo-razon" name="razon"><option value="">Todas</option>{% for r in razones %}<option value="{{ r.pk }}"{% if filtros.razon.pk == r.pk %} selected{% endif %}>{{ r.nombre_corto }}</option>{% endfor %}</select></div>{% endif %}
+  {% if "vendedor" in reporte.filtros and not propias %}<div class="dm-campo"><label for="campo-vendedor">Vendedor</label><select id="campo-vendedor" name="vendedor"><option value="">Todos</option>{% for v in vendedores %}<option value="{{ v.pk }}"{% if filtros.vendedor.pk == v.pk %} selected{% endif %}>{{ v.get_full_name|default:v.username }}</option>{% endfor %}</select></div>{% endif %}
+  {% if "tipo_ot" in reporte.filtros %}<div class="dm-campo"><label for="campo-tipo-ot">Tipo de OT</label><select id="campo-tipo-ot" name="tipo_ot"><option value="">Todos</option>{% for valor, texto in tipos_ot %}<option value="{{ valor }}"{% if filtros.tipo_ot == valor %} selected{% endif %}>{{ texto }}</option>{% endfor %}</select></div>{% endif %}
+  {% if "agrupar" in reporte.filtros %}<div class="dm-campo"><label for="campo-agrupar">Agrupar por</label><select id="campo-agrupar" name="agrupar">{% for valor, texto in agrupaciones %}<option value="{{ valor }}"{% if filtros.agrupar == valor %} selected{% endif %}>{{ texto }}</option>{% endfor %}</select></div>{% endif %}
+  <div class="dm-acciones"><button class="dm-btn dm-btn-primario" type="submit">Generar</button></div>
+</form>
+<p class="co-tenue">{{ subtitulo }}{% if propias %} · solo tus ventas{% endif %}</p>
+{% for aviso in resultado.avisos %}<p class="dm-aviso">{{ aviso }}</p>{% endfor %}
+{% if grafica %}<figure class="dm-tarjeta fi-grafica">{{ grafica }}</figure>{% endif %}
+{% if filas %}<table class="dm-tabla" data-compacta>
+  <thead><tr>{% for c in resultado.columnas %}<th scope="col"{% if c.numerica %} class="dm-cifra"{% endif %}>{{ c.titulo }}</th>{% endfor %}</tr></thead>
+  <tbody>{% for fila in filas %}<tr>{% for c, valor, enlace in fila %}<td data-etiqueta="{{ c.titulo }}"{% if c.numerica %} class="dm-cifra"{% endif %} data-movil="titulo">{% if enlace %}<a href="{{ enlace }}">{{ valor }}</a>{% else %}{{ valor|default:"—" }}{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody>
+  {% if totales %}<tfoot><tr class="fi-pie-tabla">{% for c, valor in totales %}<td data-etiqueta="{{ c.titulo }}"{% if c.numerica %} class="dm-cifra"{% endif %} data-movil="titulo">{{ valor }}</td>{% endfor %}</tr></tfoot>{% endif %}
+</table>{% else %}<p class="dm-vacio">Sin resultados. No hay información con estos filtros.</p>{% endif %}
+{% endblock %}

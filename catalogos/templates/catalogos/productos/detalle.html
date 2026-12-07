@@ -1,0 +1,67 @@
+{% extends plantilla_base %}{% load static djangom_formato djangom_registro %}
+{% block title %}{{ producto.codigo }} · COEBSA{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'catalogos/catalogos.css' %}">
+{% if pestana == "historial" %}<link rel="stylesheet" href="{% static 'djangom/auditoria/auditoria.css' %}">{% endif %}{% endblock %}
+{% block encabezado %}{% endblock %}
+{% block contenido %}
+<div data-dm-paleta-contexto="En {{ producto.codigo }}">
+{% cabecera_registro cab %}
+{% if puede_editar %}<a class="dm-btn dm-btn-primario" href="{% url 'catalogos:producto_editar' producto.pk %}" data-dm-comando="Editar datos de {{ producto.codigo }}">Editar</a>{% endif %}
+{% if url_kardex and producto.inventariable %}<a class="dm-btn{% if not puede_editar %} dm-btn-primario{% endif %}" href="{{ url_kardex }}" data-dm-comando="Ver kardex de {{ producto.codigo }}">Kardex</a>{% endif %}
+{% endcabecera_registro %}
+{% if faltan and producto.inventariable and minimo > 0 %}<div class="dm-aviso cat-alerta-minimo" data-tono="aviso" role="alert"><p><strong>Bajo el mínimo.</strong> Hay {{ producto.existencia|cantidad }}, el mínimo es {{ minimo|cantidad }} y faltan {{ faltan|cantidad }} para llegar a él.{% if puede_editar %} <a href="{% url 'catalogos:producto_editar' producto.pk %}">Cambiar el mínimo</a>{% endif %}</p></div>{% endif %}
+{% include "djangom/ui/_pestanas.html" with pestanas=pestanas etiqueta="Secciones del producto" %}
+{% if pestana == "datos" %}
+<div class="dm-ficha"><div class="dm-ficha-principal">
+<div class="cat-rejilla">
+  <section class="dm-tarjeta"><h2>Datos generales</h2><dl class="dm-dl">
+    <dt>Descripción</dt><dd>{{ producto.nombre }}</dd>
+    <dt>Unidad</dt><dd>{{ producto.unidad_texto|default:"—" }}</dd>
+    {% if ver_precios %}<dt>Precio de lista</dt><dd>{% if producto.precio %}{{ producto.precio|precio:producto.moneda }}{% else %}Sin precio de catálogo{% endif %}</dd>{% endif %}
+    {% if producto.descripcion %}<dt>Notas</dt><dd>{{ producto.descripcion|linebreaksbr }}</dd>{% endif %}
+  </dl></section>
+  <section class="dm-tarjeta"><h2>Ficha</h2><dl class="dm-dl">
+    <dt>Marca</dt><dd>{{ ficha.marca.nombre|default:"—" }}</dd>
+    <dt>Línea</dt><dd>{{ ficha.linea|default:"—" }}</dd>
+    <dt>Familia</dt><dd>{{ familia|default:"—" }}</dd>
+    <dt>Ubicación</dt><dd>{% for u in ficha.ubicaciones.all %}{{ u }}{% if not forloop.last %}<br>{% endif %}{% empty %}{% if not ficha.nota_ubicacion %}—{% endif %}{% endfor %}{% if ficha.nota_ubicacion %}{% if ficha.ubicaciones.all %}<br>{% endif %}<span class="co-tenue">{{ ficha.nota_ubicacion }}</span>{% endif %}</dd>
+    {% if ver_precios %}<dt>Margen sugerido</dt><dd>{% if ficha.margen_sugerido is not None %}{{ ficha.margen_sugerido|floatformat:"-2" }} %{% else %}—{% endif %}</dd>{% endif %}
+    {% if ver_costos %}<dt>Último costo</dt><dd>{% if ficha.costo_ultimo %}{{ ficha.costo_ultimo|precio:ficha.moneda_costo }}{% if ficha.costo_ultimo_fecha %} <span class="co-tenue">al {{ ficha.costo_ultimo_fecha|fecha_corta }}</span>{% endif %}{% else %}—{% endif %}</dd>{% endif %}
+    <dt>Es equipo</dt><dd>{% if ficha.es_equipo %}Sí{% else %}No{% endif %}</dd>
+  </dl></section>
+  {% if especificaciones %}<section class="dm-tarjeta"><h2>Especificaciones técnicas</h2><dl class="dm-dl">{% for dato, valor in especificaciones %}<dt>{{ dato }}</dt><dd>{{ valor }}</dd>{% endfor %}</dl></section>{% endif %}
+  {% if ficha.foto %}<section class="dm-tarjeta"><h2>Foto</h2><img class="cat-foto" src="{{ ficha.foto.url }}" alt="Foto de {{ producto.codigo }}"></section>{% endif %}
+</div>
+</div>
+{% if relacionados %}<aside class="dm-ficha-lado" aria-label="Cotizaciones del producto">{% for rel in relacionados %}{% relacionados rel %}{% endfor %}</aside>{% endif %}
+</div>
+{% elif pestana == "equivalencias" %}
+<section class="dm-tarjeta"><div class="cat-titulo"><h2>Equivalencias</h2>{% if form_equivalencia %}<button class="dm-btn dm-btn-chico" type="button" data-dm-abrir="cat-dialogo-equivalencia" data-dm-llenar="{{ llenar_equivalencia }}">Agregar equivalencia</button>{% endif %}</div>
+{% if equivalencias %}<table class="dm-tabla" data-compacta><thead><tr><th scope="col">Clave alterna</th><th scope="col">Fuente</th><th scope="col">Notas</th>{% if puede_editar %}<th scope="col"><span class="co-oculto">Acciones</span></th>{% endif %}</tr></thead><tbody>
+{% for e in equivalencias %}<tr><td data-etiqueta="Clave alterna" data-movil="meta"><strong>{{ e.clave_alterna }}</strong></td><td data-etiqueta="Fuente" data-movil="titulo">{{ e.fuente|capfirst|default:"—" }}</td><td data-etiqueta="Notas">{{ e.notas|default:"—" }}</td>
+{% if puede_editar %}<td data-etiqueta="Acciones" data-movil="accion"><form method="post" action="{% url 'catalogos:equivalencia_quitar' e.pk %}" data-confirmar="¿Quitar la equivalencia {{ e.clave_alterna }}?" data-confirmar-boton="Quitar" data-confirmar-peligro>{% csrf_token %}<button class="dm-btn dm-btn-chico dm-btn-peligro" type="submit">Quitar</button></form></td>{% endif %}</tr>{% endfor %}
+</tbody></table>{% else %}<p class="co-tenue">Sin claves alternas. Las que agregues también se encuentran en la búsqueda del listado.</p>{% endif %}</section>
+{% if form_equivalencia %}<dialog class="dm-dialogo" id="cat-dialogo-equivalencia"><h2 data-dm-hueco="titulo">Nueva equivalencia</h2>
+<form class="dm-form" method="post" action="{% url 'catalogos:equivalencia_nueva' producto.pk %}" data-dm-form>{% csrf_token %}
+{% for campo in form_equivalencia.visible_fields %}{% include "djangom/ui/_campo.html" with campo=campo %}{% endfor %}
+<div class="dm-acciones"><button class="dm-btn dm-btn-primario" type="submit">Guardar</button><button class="dm-btn" type="button" data-dm-cerrar>Cancelar</button></div></form></dialog>{% endif %}
+{% elif pestana == "existencias" %}
+<section class="dm-tarjeta"><div class="cat-titulo"><h2>Existencias por almacén</h2>{% if url_kardex and producto.inventariable %}<a class="dm-btn dm-btn-chico" href="{{ url_kardex }}">Ver kardex</a>{% endif %}</div>
+{% if not producto.inventariable %}<p class="co-tenue">Pieza especial: no lleva inventario; se compra al aceptar la cotización.{% if url_no_inventariado %} Su control de cantidad está en <a href="{{ url_no_inventariado }}">Material no inventariado</a>.{% endif %}</p>
+{% elif existencias_almacen %}<table class="dm-tabla" data-compacta><thead><tr><th scope="col">Almacén</th>{% if por_empresa %}<th scope="col">Empresa</th>{% endif %}<th scope="col" class="dm-cifra">Existencia</th><th scope="col" class="dm-cifra">Apartada</th><th scope="col" class="dm-cifra">Disponible</th></tr></thead><tbody>
+{% for e in existencias_almacen %}<tr><td data-etiqueta="Almacén" data-movil="titulo">{{ e.almacen.nombre }}</td>{% if por_empresa %}<td data-etiqueta="Empresa" data-movil="meta">{{ e.empresa|default:"—" }}</td>{% endif %}<td data-etiqueta="Existencia" class="dm-cifra" data-movil="cifra">{{ e.cantidad|cantidad }}</td><td data-etiqueta="Apartada" class="dm-cifra">{{ e.reservado|cantidad }}</td><td data-etiqueta="Disponible" class="dm-cifra">{{ e.disponible|cantidad }}</td></tr>{% endfor %}
+</tbody></table>{% else %}<p class="co-tenue">Sin movimientos de inventario todavía.</p>{% endif %}</section>
+{% elif pestana == "cotizaciones" %}
+<section class="dm-tarjeta"><h2>Cotizaciones donde aparece</h2>
+{% if cotizaciones %}<table class="dm-tabla" data-compacta><thead><tr><th scope="col">Folio</th><th scope="col">Fecha</th><th scope="col">Cliente</th><th scope="col">Estado</th></tr></thead><tbody>
+{% for c, url in cotizaciones %}<tr{% if url %} data-href="{{ url }}"{% endif %}><td data-etiqueta="Folio" data-movil="meta">{% if url %}<a href="{{ url }}">{{ c.folio }}</a>{% else %}{{ c.folio }}{% endif %}</td><td data-etiqueta="Fecha" data-movil="meta">{{ c.venta.fecha|fecha_corta }}</td><td data-etiqueta="Cliente" data-movil="titulo"><a class="co-fila-titulo" href="{{ url }}">{{ c.venta.cliente.nombre }}</a></td><td data-etiqueta="Estado" data-movil="estado"><span class="dm-chip" data-tono="neutro">{{ c.get_estado_display }}</span></td></tr>{% endfor %}
+</tbody></table>{% else %}<p class="co-tenue">No aparece en ninguna cotización.</p>{% endif %}</section>
+{% elif pestana == "compras" %}
+<section class="dm-tarjeta"><h2>Compras</h2>
+{% if compras %}<table class="dm-tabla" data-compacta><thead><tr><th scope="col">Fecha</th><th scope="col">Orden</th><th scope="col">Proveedor</th><th scope="col" class="dm-cifra">Cantidad</th><th scope="col" class="dm-cifra">Costo unitario</th><th scope="col" class="dm-cifra">Variación</th></tr></thead><tbody>
+{% for c in compras %}<tr><td data-etiqueta="Fecha" data-movil="meta">{{ c.fecha|fecha_corta }}</td><td data-etiqueta="Orden"><a href="{% url 'compras:orden_detalle' c.orden.pk %}">{{ c.orden.folio }}</a></td><td data-etiqueta="Proveedor" data-movil="titulo">{{ c.proveedor.nombre }}</td><td data-etiqueta="Cantidad" class="dm-cifra">{{ c.cantidad|cantidad }}</td><td data-etiqueta="Costo unitario" class="dm-cifra" data-movil="cifra">{{ c.costo|precio:c.moneda }}</td><td data-etiqueta="Variación" class="dm-cifra">{% if c.variacion is not None %}<span class="dm-estado" data-tono="{% if c.variacion > 0 %}aviso{% elif c.variacion < 0 %}bien{% else %}neutro{% endif %}">{% if c.variacion > 0 %}+{% endif %}{{ c.variacion }} %</span>{% else %}—{% endif %}</td></tr>{% endfor %}
+</tbody></table><p class="co-tenue">Costo después del descuento de la orden; la variación es contra la compra anterior en la misma moneda.</p>{% else %}<p class="co-tenue">No hay compras de este producto en órdenes enviadas o recibidas.</p>{% endif %}</section>
+{% elif pestana == "historial" %}<div class="dm-tarjeta">{% include "djangom/auditoria/historial.html" with registros=registros titulo_historial="Historial" %}</div>
+{% endif %}
+</div>
+{% endblock %}

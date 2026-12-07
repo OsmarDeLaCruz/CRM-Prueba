@@ -1,0 +1,125 @@
+{% extends plantilla_base %}
+{% comment %}Pantalla de referencia: un turno con su corte, sus ventas y sus movimientos; abierto, también el cierre.{% endcomment %}
+{% block title %}Turno {{ turno.folio }}{% endblock %}
+{% block encabezado %}Turno {{ turno.folio }} · {{ turno.caja.nombre }}{% endblock %}
+{% block acciones %}
+<a class="dm-btn" href="{% url 'djangom_pos:turnos' %}">Turnos</a>
+<a class="dm-btn" href="{% url 'djangom_pos:ventas' %}?turno={{ turno.pk }}&amp;periodo=anio&amp;anio={{ turno.abierto_el|date:'Y' }}">Ventas del turno</a>
+{% if turno.abierto and puede_editar %}<a class="dm-btn dm-btn-primario" href="{% url 'djangom_pos:cobrar' turno.pk %}">Cobrar</a>{% endif %}
+{% endblock %}
+{% block contenido %}
+<dl class="dm-dl">
+  <dt>Estado</dt><dd><span class="dm-chip" data-tono="{% if turno.abierto %}activo{% else %}neutro{% endif %}">{{ turno.get_estado_display }}</span></dd>
+  <dt>Fondo</dt><dd>${{ turno.fondo|floatformat:"2g" }}</dd>
+  <dt>Apertura</dt><dd>{{ turno.abierto_el|date:"d/m/Y H:i" }}{% if turno.abrio %} · {{ turno.abrio }}{% endif %}</dd>
+  {% if turno.cerrado_el %}<dt>Cierre</dt><dd>{{ turno.cerrado_el|date:"d/m/Y H:i" }}{% if turno.cerro %} · {{ turno.cerro }}{% endif %}</dd>{% endif %}
+  {% if turno.notas %}<dt>Notas</dt><dd>{{ turno.notas|linebreaksbr }}</dd>{% endif %}
+</dl>
+<h2>Corte</h2>
+<table class="dm-tabla">
+  <thead><tr><th>Forma de pago</th><th class="dm-cifra">Fondo</th><th class="dm-cifra">Cobros</th><th class="dm-cifra">Devoluciones</th><th class="dm-cifra">Entradas</th><th class="dm-cifra">Retiros</th><th class="dm-cifra">Esperado</th><th class="dm-cifra">Contado</th><th class="dm-cifra">Diferencia</th></tr></thead>
+  <tbody>
+  {% for fila in lineas %}{% with l=fila.linea %}
+    <tr>
+      <td data-etiqueta="Forma de pago">{{ fila.nombre }}</td>
+      <td class="dm-cifra" data-etiqueta="Fondo">{{ l.fondo|floatformat:"2g" }}</td>
+      <td class="dm-cifra" data-etiqueta="Cobros">{{ l.cobros|floatformat:"2g" }}</td>
+      <td class="dm-cifra" data-etiqueta="Devoluciones">{{ l.devoluciones|floatformat:"2g" }}</td>
+      <td class="dm-cifra" data-etiqueta="Entradas">{{ l.entradas|floatformat:"2g" }}</td>
+      <td class="dm-cifra" data-etiqueta="Retiros">{{ l.retiros|floatformat:"2g" }}</td>
+      <td class="dm-cifra" data-etiqueta="Esperado">{{ l.esperado|floatformat:"2g" }}</td>
+      <td class="dm-cifra" data-etiqueta="Contado">{% if l.contado is not None %}{{ l.contado|floatformat:"2g" }}{% endif %}</td>
+      <td class="dm-cifra" data-etiqueta="Diferencia">{% if l.diferencia is not None %}{{ l.diferencia|floatformat:"2g" }}{% endif %}</td>
+    </tr>
+  {% endwith %}{% endfor %}
+  </tbody>
+  <tfoot><tr>
+    <th colspan="6" data-etiqueta="">Total</th>
+    <td class="dm-cifra" data-etiqueta="Esperado">{{ corte.esperado|floatformat:"2g" }}</td>
+    <td class="dm-cifra" data-etiqueta="Contado">{% if corte.contado is not None %}{{ corte.contado|floatformat:"2g" }}{% endif %}</td>
+    <td class="dm-cifra" data-etiqueta="Diferencia">{% if corte.diferencia is not None %}{{ corte.diferencia|floatformat:"2g" }}{% endif %}</td>
+  </tr></tfoot>
+</table>
+{% if ajustes %}
+<h2>Ajustes fuera de turno</h2>
+<p>Se revirtieron desde cobranza ya cerrado el turno: no están en su corte ni en su arqueo.</p>
+<table class="dm-tabla" data-compacta>
+  <thead><tr><th>Folio</th><th>Revierte</th><th>Forma de pago</th><th>Motivo</th><th class="dm-cifra">Monto</th></tr></thead>
+  <tbody>
+  {% for a in ajustes %}
+    <tr>
+      <td data-movil="titulo">{{ a.folio }}</td>
+      <td data-etiqueta="Revierte">{{ a.revierte.folio }}</td>
+      <td data-etiqueta="Forma de pago">{{ a.get_forma_pago_display }}</td>
+      <td data-etiqueta="Motivo">{{ a.notas }}</td>
+      <td class="dm-cifra" data-etiqueta="Monto">{{ a.monto|floatformat:"2g" }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% if turno.abierto and puede_editar %}
+<h2>Cerrar el turno</h2>
+<form autocomplete="off" class="dm-form" method="post" action="{% url 'djangom_pos:cerrar' turno.pk %}">{% csrf_token %}
+  {% for f in por_contar %}
+  <div class="dm-campo"><label for="dm-pos-contado-{{ f.forma }}">{{ f.nombre }}: contado</label>
+    <input id="dm-pos-contado-{{ f.forma }}" name="contado_{{ f.forma }}" inputmode="decimal" autocomplete="off"></div>
+  {% endfor %}
+  <div class="dm-campo"><label for="dm-pos-notas">Notas</label><textarea id="dm-pos-notas" name="notas" rows="2"></textarea></div>
+  <button class="dm-btn dm-btn-peligro" type="submit">Cerrar el turno</button>
+</form>
+<h2>Entrada o retiro de efectivo</h2>
+<form autocomplete="off" class="dm-form" method="post" action="{% url 'djangom_pos:movimiento' turno.pk %}">{% csrf_token %}
+  <input type="hidden" name="clave" value="{{ clave }}">
+  <div class="dm-campo"><label for="dm-pos-tipo">Tipo</label>
+    <select id="dm-pos-tipo" name="tipo"><option value="retiro">Retiro</option><option value="entrada">Entrada</option></select></div>
+  <div class="dm-campo"><label for="dm-pos-monto">Monto</label><input id="dm-pos-monto" name="monto" inputmode="decimal" required></div>
+  <div class="dm-campo"><label for="dm-pos-motivo">Motivo</label><input id="dm-pos-motivo" name="motivo" maxlength="200" required></div>
+  <button class="dm-btn" type="submit">Registrar</button>
+</form>
+{% endif %}
+<h2>Ventas</h2>
+{% if filas_venta %}
+<table class="dm-tabla" data-compacta>
+  <thead><tr><th>Folio</th><th>Cliente</th><th>Formas</th><th>Estado</th><th class="dm-cifra">Total</th></tr></thead>
+  <tbody>
+  {% for f in filas_venta %}
+    <tr>
+      <td data-movil="titulo"><a href="{% url 'djangom_pos:venta' f.m.pk %}">{{ f.m.venta }}</a></td>
+      <td data-movil="meta">{{ f.m.venta.cliente.nombre }}</td>
+      <td data-movil="meta">{{ f.formas }}</td>
+      <td data-movil="estado"><span class="dm-chip" data-tono="{% if f.m.estado == 'vigente' %}bien{% else %}aviso{% endif %}">{{ f.m.get_estado_display }}</span></td>
+      <td class="dm-cifra" data-movil="cifra">${{ f.m.venta.total|floatformat:"2g" }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+  <tfoot>
+  {% for moneda, t in totales.items %}
+    <tr><th colspan="4" data-etiqueta="">Total sin canceladas{% if totales|length > 1 %} en {{ moneda }}{% endif %}</th><td class="dm-cifra" data-etiqueta="Total">${{ t.total|floatformat:"2g" }}{% if totales|length > 1 %} {{ moneda }}{% endif %}</td></tr>
+  {% empty %}
+    <tr><th colspan="4" data-etiqueta="">Total sin canceladas</th><td class="dm-cifra" data-etiqueta="Total">$0.00</td></tr>
+  {% endfor %}
+  </tfoot>
+</table>
+{% else %}<p class="dm-vacio">Sin ventas en este turno.</p>{% endif %}
+<h2>Movimientos de efectivo</h2>
+{% if movimientos %}
+<table class="dm-tabla" data-compacta>
+  <thead><tr><th>Tipo</th><th>Motivo</th><th>Hora</th><th class="dm-cifra">Monto</th><th></th></tr></thead>
+  <tbody>
+  {% for m in movimientos %}
+    <tr>
+      <td data-movil="titulo">{{ m.get_tipo_display }}</td>
+      <td data-movil="meta">{{ m.motivo }}</td>
+      <td data-movil="meta">{{ m.creado|date:"H:i" }}</td>
+      <td class="dm-cifra" data-movil="cifra">${{ m.monto|floatformat:"2g" }}</td>
+      <td data-movil="accion">{% if turno.abierto and puede_editar and not m.revierte_id %}
+        <form method="post" action="{% url 'djangom_pos:revertir_movimiento' m.pk %}">{% csrf_token %}
+          <button class="dm-btn dm-btn-chico" type="submit">Revertir</button></form>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}<p class="dm-vacio">Sin movimientos.</p>{% endif %}
+{% include "djangom/auditoria/historial.html" with registros=registros titulo_historial="Historial" %}
+{% endblock %}

@@ -1,0 +1,7 @@
+{% extends plantilla_base %}{% load djangom_sinconexion %}
+{% comment %}La lista la pinta sinconexion.js desde la base local del teléfono: el servidor no sabe qué hay en cola.
+La cabecera de la PWA va aquí también por si la plantilla base del CRM no la trae; cargada dos veces no corre dos veces.{% endcomment %}
+{% block title %}Pendientes{% endblock %}
+{% block cabeza %}{{ block.super }}{% sinconexion_cabecera %}{% endblock %}
+{% block encabezado %}Pendientes{% endblock %}
+{% block contenido %}{% include "djangom/sinconexion/_lista.html" %}{% endblock %}

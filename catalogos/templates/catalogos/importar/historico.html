@@ -1,0 +1,5 @@
+{% extends "catalogos/importar/previa.html" %}
+{% block contenido %}
+{% if paso == "subir" %}<p class="co-tenue">Los históricos se guardan aparte, solo para consulta: no generan folios, oportunidades, costos ni comisiones. Volver a subir el mismo archivo no duplica nada (se reconoce cada folio). <a class="dm-btn dm-btn-chico" href="{% url 'catalogos:importar_plantilla' plantilla_tipo %}" download>Descargar plantilla de Excel</a></p>{% endif %}
+{{ block.super }}
+{% endblock %}

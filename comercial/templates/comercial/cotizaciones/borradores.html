@@ -1,0 +1,32 @@
+{% extends plantilla_base %}{% load djangom_formato nucleo_estaticos %}
+{% comment %}Aviso al abrir «Nueva cotización» con borradores que quedaron sin «Guardar cotización» (los dejó el autoguardado
+al cerrar o cambiar de pantalla: vistas_cotizaciones_editor.nueva). Continuar abre su editor; Eliminar lo borra y, si no
+queda otro, abre la cotización en blanco; «Empezar una nueva» la abre sin tocarlos.{% endcomment %}
+{% block title %}Borrador guardado · COEBSA{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static_v 'comercial/cotizaciones.css' %}">{% endblock %}
+{% block encabezado %}Nueva cotización{% endblock %}
+{% block contenido %}
+<section class="dm-tarjeta" aria-labelledby="co-borradores-titulo">
+  <p class="dm-aviso" data-tono="aviso" role="alert" id="co-borradores-titulo"><strong>Cotización guardada como borrador.</strong>
+    {% if borradores|length > 1 %}Dejaste {{ borradores|length }} cotizaciones sin guardar.{% else %}Dejaste una cotización sin guardar.{% endif %}
+    ¿Quieres continuar con {% if borradores|length > 1 %}alguna{% else %}ella{% endif %} o eliminarla?</p>
+  <ul class="co-borradores">
+    {% for b in borradores %}
+    <li class="co-borrador">
+      <div class="co-borrador-datos">
+        <span><strong>{{ b.folio }}</strong> · {{ b.venta.cliente.nombre }}</span>
+        <span class="dm-documento-tenue">{{ b.razon_social.nombre_corto }} · {{ b.venta.fecha|fecha_corta }} · {{ b.venta.total|dinero:b.venta.moneda }}</span>
+      </div>
+      <div class="co-borrador-acciones">
+        <a class="dm-btn dm-btn-primario" href="{% url 'comercial:cotizacion_editar' b.pk %}">Continuar</a>
+        <form method="post" action="{% url 'comercial:cotizacion_borrador_eliminar' b.pk %}" data-confirmar="¿Eliminar el borrador {{ b.folio }}?" data-confirmar-boton="Eliminar" data-confirmar-detalle="Se borra con sus partidas y no se puede recuperar.">
+          {% csrf_token %}<input type="hidden" name="next" value="{{ siguiente }}">
+          <button class="dm-btn dm-btn-peligro" type="submit">Eliminar</button>
+        </form>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  <p class="co-borradores-pie"><a class="dm-btn" href="{{ url_sin_aviso }}">Empezar una nueva</a></p>
+</section>
+{% endblock %}

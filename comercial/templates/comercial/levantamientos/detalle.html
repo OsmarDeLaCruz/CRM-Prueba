@@ -1,0 +1,81 @@
+{% extends plantilla_base %}{% load static djangom_formato djangom_iconos djangom_registro %}
+{% comment %}Ficha de un levantamiento (vistas_levantamientos._contexto_detalle y _ficha): cabecera con etapas y el avance de
+estado como único primario (en «listo», crear la cotización); datos técnicos, archivos e historial con archivos. Al lado,
+el enlace para el cliente y las cotizaciones que salieron de él.{% endcomment %}
+{% block title %}Levantamiento {{ lev.folio }} · COEBSA{% endblock %}
+{% block cabeza %}{{ block.super }}
+<link rel="stylesheet" href="{% static 'comercial/levantamientos.css' %}">{% endblock %}
+{% block encabezado %}{% endblock %}
+{% block contenido %}
+<div class="dm-ficha" data-dm-paleta-contexto="En {{ lev.folio }}">
+<div class="dm-ficha-principal">
+{% cabecera_registro cab %}
+  {% if lev.estado == "listo_para_cotizar" and url_crear_cotizacion and not url_cotizacion %}<a class="dm-btn dm-btn-primario" href="{{ url_crear_cotizacion }}" data-dm-comando="Crear cotización de {{ lev.folio }}">Crear cotización</a>{% endif %}
+  {% if puede_editar and destinos %}<form class="co-en-linea" method="post" action="{% url 'comercial:levantamiento_estado' lev.pk %}">{% csrf_token %}
+    {% if avance %}<button class="dm-btn dm-btn-primario" type="submit" name="estado" value="{{ avance }}" data-dm-comando="Pasar {{ lev.folio }} a «{{ avance_texto }}»">Pasar a «{{ avance_texto }}»</button>{% endif %}
+    {% for v, e in otros_destinos %}<button class="dm-btn{% if v == 'no_viable' %} dm-btn-fantasma{% endif %}" type="submit" name="estado" value="{{ v }}" data-dm-comando="Pasar {{ lev.folio }} a «{{ e }}»"{% if v == 'no_viable' %} data-confirmar="¿Marcar el levantamiento como no viable?"{% endif %}>{% if v == 'no_viable' %}No viable{% else %}{{ e }}{% endif %}</button>{% endfor %}
+  </form>{% endif %}
+  {% if url_cotizacion %}<a class="dm-btn" href="{{ url_cotizacion }}" data-dm-comando="Abrir la cotización {{ cotizacion.folio }}">Abrir cotización {{ cotizacion.folio }}</a>
+  {% elif url_crear_cotizacion and lev.estado != "listo_para_cotizar" %}<a class="dm-btn" href="{{ url_crear_cotizacion }}" data-dm-comando="Crear cotización de {{ lev.folio }}">Crear cotización</a>{% endif %}
+  {% if url_equipo_existente %}<a class="dm-btn dm-btn-fantasma" href="{{ url_equipo_existente }}" data-dm-comando="Registrar equipo existente desde {{ lev.folio }}">Registrar equipo existente</a>{% endif %}
+{% endcabecera_registro %}
+{% if puede_editar and faltantes and lev.estado != "cotizado" %}<p class="dm-aviso" data-tono="neutro">Para «Listo para cotizar» faltan: {{ faltantes|join:", " }}.</p>{% endif %}
+{% if lev.seleccionado_por %}<p class="co-tenue">Listo para cotizar por {{ lev.seleccionado_por.get_full_name|default:lev.seleccionado_por.username }} el {{ lev.seleccionado_fecha|fecha_corta }}.</p>{% endif %}
+
+<form class="dm-form" method="post" id="datos">{% csrf_token %}
+  {% if form.non_field_errors %}<ul class="dm-errores">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  {% if form.errors and not form.non_field_errors %}<p class="dm-aviso" data-tono="error" role="alert">Revisa los campos marcados.</p>{% endif %}
+  <fieldset class="co-sin-borde"{% if not editable %} disabled{% endif %}>
+  {% include "comercial/levantamientos/_secciones.html" %}
+  </fieldset>
+  {% if editable %}<div class="dm-acciones co-separado co-barra-guardar"><button class="dm-btn" type="submit" data-dm-comando="Guardar {{ lev.folio }}">Guardar</button></div>{% endif %}
+</form>
+
+<section class="dm-tarjeta" id="archivos" aria-labelledby="titulo-archivos">
+  <h2 id="titulo-archivos">Fotos y croquis</h2>
+  {% if archivos %}
+  <table class="dm-tabla" data-compacta>
+    <thead><tr><th scope="col">Archivo</th><th scope="col">Tipo</th><th scope="col">Tamaño</th><th scope="col">Subido</th>{% if puede_editar %}<th scope="col"><span class="co-oculto">Acciones</span></th>{% endif %}</tr></thead>
+    <tbody>{% for a in archivos %}
+      <tr>
+        <td data-etiqueta="Archivo"><a href="{% url 'comercial:levantamiento_archivo' lev.pk a.pk %}" target="_blank" rel="noopener">{{ a.nombre }}</a></td>
+        <td data-etiqueta="Tipo" data-movil="titulo">{% if a.tipo %}{{ a.tipo.nombre }}{% else %}—{% endif %}</td>
+        <td data-etiqueta="Tamaño">{{ a.tamano|filesizeformat }}</td>
+        <td data-etiqueta="Subido">{{ a.subido_en|fecha_corta }} · {% if a.subido_por %}{{ a.subido_por.get_full_name|default:a.subido_por.username }}{% else %}el cliente{% endif %}</td>
+        {% if puede_editar %}<td data-etiqueta="Acciones" data-movil="accion"><form method="post" action="{% url 'comercial:levantamiento_archivo_quitar' lev.pk a.pk %}">{% csrf_token %}
+          <button class="dm-btn dm-btn-chico dm-btn-peligro" type="submit" data-confirmar="¿Quitar «{{ a.nombre }}» del levantamiento?">Quitar</button></form></td>{% endif %}
+      </tr>{% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="dm-vacio">Todavía no hay fotos ni croquis.</p>{% endif %}
+  {% if puede_editar %}
+  <form class="dm-form co-separado" method="post" action="{% url 'comercial:levantamiento_archivos' lev.pk %}" enctype="multipart/form-data">{% csrf_token %}
+    <div class="co-campos">{% include "djangom/ui/_campo.html" with campo=form_archivos.tipo %}{% include "djangom/ui/_campo.html" with campo=form_archivos.archivos %}</div>
+    <div class="dm-acciones"><button class="dm-btn" type="submit">{% icon "upload" tamano=16 %} Subir</button></div>
+  </form>
+  {% endif %}
+</section>
+
+<div id="historial">{% linea_tiempo eventos titulo="Historial" vacio="Sin movimientos todavía." %}</div>
+</div>
+
+<aside class="dm-ficha-lado" aria-label="Enlace para el cliente y cotizaciones">
+<section class="dm-tarjeta" id="enlace" aria-labelledby="titulo-enlace">
+  <h2 id="titulo-enlace">Enlace para el cliente</h2>
+  {% if enlace %}
+  <p class="co-tenue">El cliente puede llenar el levantamiento sin cuenta hasta el {{ lev.token_expira|fecha_corta }}. Al enviarlo, el enlace deja de servir.</p>
+  <div class="dm-campo"><label for="lv-enlace">Enlace</label><input id="lv-enlace" type="text" value="{{ enlace }}" readonly data-co-seleccionar></div>
+  <button class="dm-btn dm-btn-chico" type="button" data-co-copiar="lv-enlace" hidden>Copiar enlace</button>
+  {% elif lev.enviado_por_cliente_en %}<p class="co-tenue">El cliente ya envió su información. Genera un enlace nuevo si debe corregir algo.</p>
+  {% else %}<p class="co-tenue">Sin enlace vigente.</p>{% endif %}
+  {% if puede_editar and lev.estado != "cotizado" %}
+  <form class="co-en-linea" method="post" action="{% url 'comercial:levantamiento_enlace' lev.pk %}">{% csrf_token %}
+    <button class="dm-btn" type="submit" name="accion" value="generar"{% if enlace %} data-confirmar="¿Generar un enlace nuevo? El actual deja de servir."{% endif %}>Generar enlace de 30 días</button>
+    {% if enlace %}<button class="dm-btn dm-btn-peligro" type="submit" name="accion" value="revocar" data-confirmar="¿Revocar el enlace? El cliente ya no podrá abrirlo.">Revocar enlace</button>{% endif %}
+  </form>
+  {% endif %}
+</section>
+{% for rel in relacionados %}{% relacionados rel %}{% endfor %}
+</aside>
+</div>
+{% endblock %}

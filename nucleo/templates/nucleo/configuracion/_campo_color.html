@@ -1,0 +1,16 @@
+{% comment %}El color de la razón social: selector nativo más el hexadecimal editable (el que se envía), y una muestra
+con los tokens que tomaría el marco (nucleo.color). nucleo.js sincroniza los dos campos y la muestra; sin JS, el
+hexadecimal basta y la muestra es la del color guardado. Mismas clases que djangom/ui/_campo.html.{% endcomment %}<div class="dm-campo co-campo-color" data-co-color>
+  <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+  <div class="co-color-controles">
+    <input type="color" value="{% if muestra_color %}{{ campo.value|lower }}{% else %}#1d4ed8{% endif %}" aria-label="Elegir {{ campo.label }}" data-co-color-selector>
+    {{ campo }}
+  </div>
+{% if campo.help_text %}  <p class="dm-ayuda" id="{{ campo.auto_id }}_helptext">{{ campo.help_text }}</p>
+{% endif %}{% if campo.errors %}  <ul class="dm-errores" id="{{ campo.auto_id }}_error">{% for e in campo.errors %}<li>{{ e }}</li>{% endfor %}</ul>
+{% endif %}  <p class="co-color-muestra" data-co-color-muestra{% if muestra_color %} style="{{ muestra_color }}"{% endif %}>
+    <span class="co-tenue">Vista previa</span>
+    <span class="dm-btn dm-btn-primario dm-btn-chico">Guardar</span>
+    <span class="dm-chip" data-tono="activo">En curso</span>
+  </p>
+</div>

@@ -1,0 +1,11 @@
+{% extends plantilla_base %}
+{% block title %}Recuperar contraseña{% endblock %}
+{% block encabezado %}Recuperar contraseña{% endblock %}
+{% block contenido %}
+{% if enviado %}<p class="dm-aviso" data-tono="neutro" role="status">Si ese correo tiene cuenta, te llegará un enlace para poner una contraseña nueva.</p>
+{% else %}<form method="post" class="dm-form">{% csrf_token %}
+  <div class="dm-campo"><label for="correo">Correo</label><input id="correo" name="correo" type="email" autocomplete="username" required maxlength="254"></div>
+  <button class="dm-btn dm-btn-primario" type="submit">Mandar enlace</button>
+</form>{% endif %}
+<p><a href="{% url 'djangom_portal:entrar' %}">Volver a entrar</a></p>
+{% endblock %}

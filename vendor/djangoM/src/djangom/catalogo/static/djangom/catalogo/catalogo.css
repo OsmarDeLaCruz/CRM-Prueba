@@ -1,0 +1,47 @@
+/* Lo que los componentes de djangom.ui no cubren en las pantallas del catálogo: la tabla de precios editable, los grupos
+   del formulario de producto y el árbol de categorías. Sin marca: solo tokens --dm-* de ui.css. */
+
+.dm-cat-oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.dm-cat-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: -8px 0 0; color: var(--dm-tenue); }
+.dm-cat-codigo { color: var(--dm-tinta); font-weight: 600; font-variant-numeric: tabular-nums; }
+.dm-cat-nombre { color: var(--dm-tenue); }
+.dm-cat-enlinea { display: inline; }
+
+/* Dos tarjetas lado a lado mientras quepan (datos e impuestos; agregar y copiar). */
+.dm-cat-columnas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 16px; }
+
+.dm-cat-pie { justify-content: flex-start; }
+.dm-cat-guardar { margin-top: 12px; }
+.dm-cat-filtro-tabla { margin-bottom: 12px; padding: 0; border: 0; }
+
+/* Formulario de producto: cada grupo es una tarjeta con su leyenda como título. */
+.dm-cat-producto-form { display: grid; gap: 16px; }
+.dm-cat-grupo { display: grid; gap: 12px; }
+.dm-cat-grupo > legend { float: left; width: 100%; margin: 0 0 4px; padding: 0; font-size: 16px; font-weight: 600; }
+.dm-cat-grupo > legend + * { clear: both; }
+/* El nombre de un producto suele ser largo: en una columna de las cuatro se leía cortado. */
+@media screen and (min-width: 641px) {
+  .dm-cat-producto-form .dm-campo:has(> [name="nombre"]) { grid-column: span 2; }
+}
+
+/* Precio y estado: el cambio de precio y el archivar, separados por una línea. */
+.dm-cat-archivar { margin: 16px 0 0; padding-top: 16px; border-top: 1px solid var(--dm-linea); }
+
+/* Árbol de categorías: la sangría sale de la profundidad (style="--nivel: N"). */
+.dm-cat-nivel { display: inline-block; padding-left: calc(var(--nivel, 0) * 20px); }
+.dm-cat-nivel > [aria-hidden] { color: var(--dm-apagado); }
+
+/* Tabla de precios editable: controles angostos dentro de las celdas. */
+.dm-cat-precios td .dm-campo { gap: 4px; }
+/* 9rem: un precio de siete cifras con sus cuatro decimales («1699999.0000») se cortaba en 7.5rem. */
+.dm-cat-precios td input:not([type="checkbox"]) { min-width: 9rem; max-width: 11rem; text-align: right; font-variant-numeric: tabular-nums; }
+.dm-cat-precios td label:has(> input[type="checkbox"]) { min-height: var(--dm-control); }
+.dm-cat-precios tbody td:first-child { white-space: normal; min-width: 12rem; }
+
+@media screen and (max-width: 640px) {
+  .dm-cat-sub { margin-top: -6px; }
+  .dm-cat-precios td input:not([type="checkbox"]) { max-width: none; }
+  .dm-cat-precios tbody td:first-child { min-width: 0; }
+  .dm-cat-nivel { padding-left: calc(var(--nivel, 0) * 14px); }
+}

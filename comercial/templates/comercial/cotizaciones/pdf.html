@@ -1,0 +1,137 @@
+{% load djangom_formato nucleo_formato %}<!DOCTYPE html>
+{% comment %}PDF de la cotización (vistas_cotizaciones.html_pdf), con WeasyPrint y la hoja de djangom.documentos. Emisor y
+logo de la razón social del documento (nucleo.emisor). «Cotización» sale una sola vez y el folio ya trae su -V<n>.
+Primera hoja: facturar a, entregar a, número de cliente, solicitante, gerente y vendedor. Segunda hoja (una por equipo): los
+componentes con su descripción extendida, observaciones, foto y las tablas de fluido y operación (comercial/ficha_tecnica.py).
+No imprime costos, precios de las piezas ni notas internas.{% endcomment %}
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Cotización {{ cot.folio }}</title>
+<style>{{ css }}
+@page { size: letter; margin: 12mm; @bottom-left { content: "{{ razon.nombre_corto }}"; font-size: 8pt; color: #555; } @bottom-right { content: "Página " counter(page) " de " counter(pages); font-size: 8pt; color: #555; } }
+.co-foto { width: 22mm; height: 22mm; object-fit: contain; }
+.co-entrega { display: block; font-size: 8pt; color: #555; }
+.co-condiciones p { margin: 0 0 2pt; }
+.co-terminos { white-space: pre-line; font-size: 8pt; }
+.co-datos { width: 100%; border-collapse: collapse; }
+.co-datos th { width: 34%; padding: 0 6pt 1.5pt 0; font-weight: 700; text-align: left; vertical-align: top; }
+.co-datos td { padding: 0 0 1.5pt; overflow-wrap: anywhere; }
+.co-ficha { break-before: page; }
+.co-ficha h2 { margin: 0 0 6pt; font-size: 9pt; }
+.co-ficha table { width: 100%; margin-bottom: 8pt; }
+.co-ficha .co-etq { width: 24%; font-weight: 700; vertical-align: top; }
+.co-ficha-foto { text-align: center; margin: 6pt 0; }
+.co-ficha-foto img { max-width: 70mm; max-height: 45mm; object-fit: contain; }
+.co-ficha-datos th { text-align: center; }
+.co-ficha-datos td:nth-child(odd) { font-weight: 700; }
+.co-ficha-datos td:nth-child(even) { text-align: center; }
+</style>
+</head>
+<body class="dm-doc{% if borrador %} dm-doc-cancelada{% endif %}">
+{% if borrador %}<div class="dm-doc-sello" aria-hidden="true">Borrador</div>{% endif %}
+<header class="dm-doc-cabeza">
+  {% include "djangom/documentos/_emisor_pdf.html" %}
+  <div class="dm-doc-folio">
+    <p class="dm-doc-tipo">Cotización</p>
+    <p class="dm-doc-numero">{{ cot.folio }}</p>
+    <dl>
+      <dt>Fecha</dt><dd>{{ venta.fecha|fecha_corta }}</dd>
+      <dt>Vigencia</dt><dd>{{ cot.vigencia_dias }} día{{ cot.vigencia_dias|pluralize }}</dd>
+      <dt>Moneda</dt><dd>{{ venta.moneda }}{% if venta.moneda != "MXN" %} · T.C. {{ venta.tipo_cambio|cantidad }}{% endif %}</dd>
+    </dl>
+  </div>
+</header>
+
+<section class="dm-doc-partes">
+  <div class="dm-doc-caja">
+    <p class="dm-doc-titulo">Facturar a</p>
+    <p class="dm-doc-fuerte">{{ cliente.razon_social|default:cliente.nombre }}</p>
+    {% if cliente.rfc %}<p>RFC {{ cliente.rfc }}</p>{% endif %}
+    {% if direccion_fiscal %}<p>{{ direccion_fiscal }}</p>{% elif cliente.cp_fiscal %}<p>C.P. {{ cliente.cp_fiscal }}</p>{% endif %}
+    <p class="dm-doc-titulo dm-doc-separado">Entregar a</p>
+    <p class="dm-doc-fuerte">{{ cliente.nombre }}</p>
+    {% if direccion_entrega %}<p>{{ direccion_entrega }}</p>{% endif %}
+  </div>
+  <div class="dm-doc-caja">
+    <table class="co-datos">
+      {% if numero_cliente %}<tr><th>No. de cliente</th><td>{{ numero_cliente }}</td></tr>{% endif %}
+      {% if solicitante.nombre %}<tr><th>Solicitada por</th><td>{{ solicitante.nombre }}</td></tr>{% endif %}
+      {% if solicitante.correo %}<tr><th>E-mail</th><td>{{ solicitante.correo }}</td></tr>{% endif %}
+      {% if solicitante.telefono %}<tr><th>Teléfono</th><td>{{ solicitante.telefono|telefono_legible }}</td></tr>{% endif %}
+      {% if cot.oc_cliente %}<tr><th>OC</th><td>{{ cot.oc_cliente }}</td></tr>{% endif %}
+      {% if gerente.nombre %}<tr><th>Gerente</th><td>{{ gerente.nombre }}</td></tr>
+        {% if gerente.telefono %}<tr><th>Teléfono</th><td>{{ gerente.telefono|telefono_legible }}</td></tr>{% endif %}
+        {% if gerente.correo %}<tr><th>E-mail</th><td>{{ gerente.correo }}</td></tr>{% endif %}{% endif %}
+      {% if vendedor_datos.nombre %}<tr><th>Vendedor</th><td>{{ vendedor_datos.nombre }}</td></tr>
+        {% if vendedor_datos.telefono %}<tr><th>Teléfono</th><td>{{ vendedor_datos.telefono|telefono_legible }}</td></tr>{% endif %}
+        {% if vendedor_datos.correo %}<tr><th>E-mail</th><td>{{ vendedor_datos.correo }}</td></tr>{% endif %}
+      {% else %}<tr><th>Le atiende</th><td>{{ razon.nombre_corto }}</td></tr>{% if razon.telefono %}<tr><th>Teléfono</th><td>{{ razon.telefono|telefono_legible }}</td></tr>{% endif %}{% endif %}
+    </table>
+  </div>
+</section>
+
+<table class="dm-doc-tabla">
+  <thead><tr><th class="dm-doc-n">#</th>{% if fotos %}<th>Foto</th>{% endif %}<th>Código</th><th>Descripción</th><th class="dm-doc-num">Cant.</th><th class="dm-doc-num">P. unitario</th><th class="dm-doc-num">Importe</th></tr></thead>
+  <tbody>{% for p in partidas %}
+    <tr>
+      <td class="dm-doc-n">{{ forloop.counter }}</td>
+      {% if fotos %}<td>{% if p.foto %}<img class="co-foto" src="{{ p.foto }}" alt="">{% endif %}</td>{% endif %}
+      <td>{% if p.codigo %}{{ p.codigo }}{% elif p.ext.etiqueta_codigo %}{{ p.ext.etiqueta_codigo }}{% endif %}</td>
+      <td>{{ p.descripcion|linebreaksbr }}{% if p.ext.tiempo_entrega %}<span class="co-entrega">Entrega: {{ p.ext.tiempo_entrega }}</span>{% endif %}</td>
+      <td class="dm-doc-num">{{ p.cantidad|cantidad }}</td>
+      <td class="dm-doc-num">{{ p.precio_unitario|precio:venta.moneda }}</td>
+      <td class="dm-doc-num">{{ p.importe|dinero:venta.moneda }}</td>
+    </tr>{% endfor %}
+  </tbody>
+</table>
+
+<section class="dm-doc-cierre">
+  <div class="dm-doc-letra">
+    <p class="dm-doc-titulo">Importe con letra</p>
+    <p><em>{{ con_letra }}</em></p>
+  </div>
+  <table class="dm-doc-totales">
+    <tr><th>Subtotal</th><td>{{ venta.subtotal|dinero:venta.moneda }}</td></tr>
+    {% if venta.descuento %}<tr><th>Descuento</th><td>−{{ venta.descuento|dinero:venta.moneda }}</td></tr>{% endif %}
+    {% for texto, importe, retenido in desglose %}<tr><th>{{ texto }}</th><td>{% if retenido %}−{% endif %}{{ importe|dinero:venta.moneda }}</td></tr>{% endfor %}
+    {% if not cot.aplica_iva %}<tr><th>IVA</th><td>No incluido</td></tr>{% endif %}
+    <tr class="dm-doc-total"><th>Total</th><td>{{ venta.total|dinero:venta.moneda }}</td></tr>
+  </table>
+</section>
+
+<section class="co-condiciones">
+  {% if cot.tiempo_entrega %}<p><strong>Tiempo de entrega:</strong> {{ cot.tiempo_entrega }}</p>{% endif %}
+  {% if cot.condiciones_pago %}<p><strong>Condiciones de pago:</strong> {{ cot.condiciones_pago }}</p>{% endif %}
+  <p><strong>Lugar de entrega:</strong> {{ cot.lugar_entrega }}</p>
+  {% if venta.vigencia %}<p><strong>Vigencia hasta:</strong> {{ venta.vigencia|fecha_corta }}</p>{% endif %}
+  {% if venta.notas %}<p class="dm-doc-titulo dm-doc-separado">Notas y observaciones</p><p>{{ venta.notas|linebreaksbr }}</p>{% endif %}
+  {% if cot.terminos_impresos %}<p class="dm-doc-titulo dm-doc-separado">Términos y condiciones</p><p class="co-terminos">{{ cot.terminos_impresos }}</p>{% endif %}
+</section>
+{% for f in fichas %}
+<section class="co-ficha">
+  <h2 class="dm-doc-titulo">Item {{ f.n }}{% if f.titulo %} · {{ f.titulo }}{% endif %}</h2>
+  <table class="dm-doc-tabla">
+    <thead><tr><th>Componente</th><th>Descripción extendida</th></tr></thead>
+    <tbody>{% for etiqueta, texto in f.filas %}
+      <tr><td class="co-etq">{{ etiqueta }}</td><td>{{ texto|linebreaksbr }}</td></tr>{% endfor %}
+      <tr><td class="co-etq">Observaciones</td><td>{% if f.observaciones %}{{ f.observaciones|linebreaksbr }}{% else %}Sin observaciones especiales.{% endif %}</td></tr>
+    </tbody>
+  </table>
+  {% if f.especificaciones %}<table class="dm-doc-tabla co-ficha-espec">
+    <thead><tr><th>Componente</th><th>Especificaciones técnicas</th></tr></thead>
+    <tbody>{% for nombre, filas in f.especificaciones %}
+      <tr><td class="co-etq">{{ nombre }}</td><td>{% for dato, valor in filas %}{{ dato }}: {{ valor }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</td></tr>{% endfor %}
+    </tbody>
+  </table>{% endif %}
+  {% if f.foto %}<p class="co-ficha-foto"><img src="{{ f.foto }}" alt=""></p>{% endif %}
+  {% if f.datos %}<table class="dm-doc-tabla co-ficha-datos">
+    <thead><tr><th colspan="2">Datos del fluido</th><th colspan="2">Datos de operación</th></tr></thead>
+    <tbody>{% for izq_e, izq_v, der_e, der_v in f.datos %}
+      <tr><td>{{ izq_e }}</td><td>{{ izq_v }}</td><td>{{ der_e }}</td><td>{{ der_v }}</td></tr>{% endfor %}
+    </tbody>
+  </table>{% endif %}
+</section>{% endfor %}
+<p class="dm-doc-pie">Este documento no es un comprobante fiscal.</p>
+</body>
+</html>

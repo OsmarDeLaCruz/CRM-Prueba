@@ -1,0 +1,51 @@
+{% extends plantilla_base %}{% load static djangom_formato %}
+{% block title %}Portal de {{ cliente.nombre }} · COEBSA{% endblock %}
+{% block encabezado %}Portal de {{ cliente.nombre_comercial|default:cliente.nombre }}{% endblock %}
+{% block contenido %}
+<nav class="co-migas" aria-label="Ruta"><ol><li><a href="{% url 'inicio' %}">Inicio</a></li><li>{% if url_cliente %}<a href="{{ url_cliente }}">{{ cliente.nombre }}</a>{% else %}<span>{{ cliente.nombre }}</span>{% endif %}</li><li><span aria-current="page">Portal</span></li></ol></nav>
+<section class="dm-tarjeta">
+  <p>{% if activo %}<span class="dm-chip" data-tono="bien">Portal habilitado</span>{% else %}<span class="dm-chip" data-tono="neutro">Portal deshabilitado</span>{% endif %}</p>
+  {% if puede_editar %}<form method="post">{% csrf_token %}<input type="hidden" name="accion" value="portal"><input type="hidden" name="activo" value="{% if activo %}0{% else %}1{% endif %}">
+    <button class="dm-btn{% if activo %} dm-btn-peligro{% endif %}" type="submit"{% if activo %} data-confirmar="¿Deshabilitar el portal? Sus cuentas ya no verán nada."{% endif %}>{% if activo %}Deshabilitar portal{% else %}Habilitar portal{% endif %}</button></form>{% endif %}
+</section>
+
+<section class="dm-tarjeta co-separado" aria-labelledby="t-cuentas">
+  <h2 id="t-cuentas">Cuentas</h2>
+  {% if cuentas %}<table class="dm-tabla" data-compacta>
+    <thead><tr><th scope="col">Nombre</th><th scope="col">Correo</th><th scope="col">Estado</th>{% if puede_editar %}<th scope="col"><span class="co-oculto">Acciones</span></th>{% endif %}</tr></thead>
+    <tbody>{% for c in cuentas %}<tr>
+      <td data-etiqueta="Nombre" data-movil="titulo">{{ c.usuario.get_full_name|default:"—" }}</td><td data-etiqueta="Correo" data-movil="meta">{{ c.usuario.username }}</td>
+      <td data-etiqueta="Estado" data-movil="estado">{% if c.activo %}<span class="dm-chip" data-tono="bien">Activa</span>{% else %}<span class="dm-chip" data-tono="neutro">Desactivada</span>{% endif %}</td>
+      {% if puede_editar %}<td data-etiqueta="Acciones" data-movil="accion"><form method="post">{% csrf_token %}<input type="hidden" name="accion" value="cuenta_activo"><input type="hidden" name="cuenta" value="{{ c.pk }}"><input type="hidden" name="activo" value="{% if c.activo %}0{% else %}1{% endif %}">
+        <button class="dm-btn dm-btn-chico{% if c.activo %} dm-btn-peligro{% endif %}" type="submit"{% if c.activo %} data-confirmar="¿Desactivar la cuenta {{ c.usuario.username }}?"{% endif %}>{% if c.activo %}Desactivar{% else %}Activar{% endif %}</button></form></td>{% endif %}
+    </tr>{% endfor %}</tbody></table>
+  {% else %}<p class="dm-vacio">Sin cuentas.</p>{% endif %}
+  {% if puede_editar and por_ligar %}<div class="dm-aviso co-separado" data-tono="aviso" role="status">
+    <p>Ya existe la cuenta externa {{ por_ligar.username }}{% if por_ligar.get_full_name %} ({{ por_ligar.get_full_name }}){% endif %}, sin cliente. Si la ligas a {{ cliente.nombre }} conserva su contraseña y verá lo de este cliente.</p>
+    <form method="post">{% csrf_token %}<input type="hidden" name="accion" value="cuenta_ligar"><input type="hidden" name="correo" value="{{ por_ligar.username }}"><button class="dm-btn dm-btn-primario" type="submit">Ligar cuenta a este cliente</button></form>
+  </div>{% endif %}
+  {% if puede_editar %}<form class="dm-form co-separado" method="post">{% csrf_token %}<input type="hidden" name="accion" value="cuenta">
+    {% if form_cuenta.non_field_errors %}<ul class="dm-errores">{% for e in form_cuenta.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+    <div class="co-campos">{% for campo in form_cuenta %}{% include "djangom/ui/_campo.html" with campo=campo %}{% endfor %}</div>
+    <div class="dm-acciones"><button class="dm-btn dm-btn-primario" type="submit">Dar de alta cuenta</button></div>
+  </form>{% endif %}
+</section>
+
+<section class="dm-tarjeta co-separado" aria-labelledby="t-piezas">
+  <h2 id="t-piezas">Piezas del portal</h2>
+  {% if piezas %}<table class="dm-tabla" data-compacta>
+    <thead><tr><th scope="col">Clave</th><th scope="col">Alias del cliente</th><th scope="col">Equipo</th><th scope="col">Consumo mensual</th>{% if puede_editar %}<th scope="col"><span class="co-oculto">Acciones</span></th>{% endif %}</tr></thead>
+    <tbody>{% for p in piezas %}<tr>
+      <td data-etiqueta="Clave" data-movil="meta"><span class="co-folio">{{ p.producto.codigo }}</span> {{ p.producto.nombre }}</td>
+      <td data-etiqueta="Alias del cliente">{{ p.alias_cliente|default:"—" }}</td><td data-etiqueta="Equipo" data-movil="titulo">{{ p.equipo_relacionado|default:"—" }}</td>
+      <td data-etiqueta="Consumo mensual" class="dm-cifra">{% if p.consumo_estimado_mensual is not None %}{{ p.consumo_estimado_mensual|cantidad }}{% else %}—{% endif %}</td>
+      {% if puede_editar %}<td data-etiqueta="Acciones" data-movil="accion"><form method="post">{% csrf_token %}<input type="hidden" name="accion" value="pieza_quitar"><input type="hidden" name="pieza" value="{{ p.pk }}">
+        <button class="dm-btn dm-btn-chico dm-btn-peligro" type="submit" data-confirmar="¿Quitar {{ p.producto.codigo }} del portal?">Quitar</button></form></td>{% endif %}
+    </tr>{% endfor %}</tbody></table>
+  {% else %}<p class="dm-vacio">Sin piezas.</p>{% endif %}
+  {% if puede_editar %}<form class="dm-form co-separado" method="post">{% csrf_token %}<input type="hidden" name="accion" value="pieza">
+    <div class="co-campos">{% for campo in form_pieza %}{% include "djangom/ui/_campo.html" with campo=campo %}{% endfor %}</div>
+    <div class="dm-acciones"><button class="dm-btn dm-btn-primario" type="submit">Agregar pieza</button></div>
+  </form>{% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,62 @@
+{% extends plantilla_base %}{% load static djangom_automatizaciones %}
+{% comment %}Una ejecución con sus pasos (vistas_operacion.ejecucion). Entradas, salidas y variables solo con `administrar`, como
+la acción automatizaciones.ejecucion; con `ver`, el estado, los tipos de paso y los errores.{% endcomment %}
+{% block title %}Ejecución #{{ ejecucion.pk }}{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'djangom/automatizaciones/automatizaciones.css' %}">{% endblock %}
+{% block encabezado %}Ejecución #{{ ejecucion.pk }}{% endblock %}
+{% block acciones %}
+{% if reintentable %}<form method="post" action="{% url 'djangom_automatizaciones:reintentar' ejecucion.pk %}">{% csrf_token %}<button class="dm-btn dm-btn-primario" type="submit">Reintentar</button></form>{% endif %}
+{% if cancelable %}<form method="post" action="{% url 'djangom_automatizaciones:cancelar' ejecucion.pk %}">{% csrf_token %}<button class="dm-btn dm-btn-peligro" type="submit">Cancelar la ejecución</button></form>{% endif %}
+{% endblock %}
+{% block contenido %}
+{% include "djangom/automatizaciones/_nav.html" %}
+<section class="dm-tarjeta" aria-labelledby="dm-autom-t-resumen">
+  <h2 id="dm-autom-t-resumen">Resumen</h2>
+  <dl class="dm-dl">
+    <div><dt>Regla</dt><dd><a href="{% url 'djangom_automatizaciones:regla' ejecucion.regla_id %}">{{ ejecucion.regla.nombre }}</a></dd></div>
+    <div><dt>Estado</dt><dd><span class="dm-chip" data-tono="{{ ejecucion.estado|tono }}">{{ ejecucion.get_estado_display }}</span>{% if ejecucion.contaminada %} <span class="dm-chip" data-tono="aviso">Texto de terceros</span>{% endif %}</dd></div>
+    <div><dt>Disparo</dt><dd>{{ ejecucion.creada|date:"j M Y, H:i:s" }}</dd></div>
+    <div><dt>Terminó</dt><dd>{% if ejecucion.terminada %}{{ ejecucion.terminada|date:"j M Y, H:i:s" }}{% else %}—{% endif %}</dd></div>
+    <div><dt>Intentos</dt><dd>{{ ejecucion.intentos }}</dd></div>
+    <div><dt>Versión de la regla</dt><dd>{{ ejecucion.version_regla }}</dd></div>
+    {% if ejecucion.reanudar_en %}<div><dt>Sigue</dt><dd>{{ ejecucion.reanudar_en|date:"j M Y, H:i" }}</dd></div>{% endif %}
+  </dl>
+  {% if ejecucion.error %}<p class="dm-aviso" data-tono="{% if ejecucion.estado == 'fallida' %}error{% else %}neutro{% endif %}">{{ ejecucion.error }}</p>{% endif %}
+  {% if completo and ejecucion.variables %}<details class="dm-autom-detalles"><summary>Variables</summary><pre class="dm-autom-json">{{ ejecucion.variables|json_bonito }}</pre></details>{% endif %}
+</section>
+
+{% if aprobaciones %}
+<section class="dm-tarjeta" aria-labelledby="dm-autom-t-aprob">
+  <h2 id="dm-autom-t-aprob">Aprobaciones</h2>
+  <ul class="dm-autom-renglones">{% for a in aprobaciones %}<li><strong>{{ a.titulo }}</strong> <span class="dm-chip" data-tono="{{ a.estado|tono }}">{{ a.get_estado_display }}</span>{% if a.decidida_por %} por {{ a.decidida_por.get_full_name|default:a.decidida_por.get_username }}{% endif %}{% if a.motivo %}: «{{ a.motivo }}»{% endif %}</li>{% endfor %}</ul>
+</section>
+{% endif %}
+
+<section class="dm-autom-historial" aria-labelledby="dm-autom-t-pasos">
+  <h2 id="dm-autom-t-pasos">Pasos</h2>
+  {% if pasos %}
+  <div class="dm-autom-tabla">
+  <table class="dm-tabla dm-autom-pasos-tabla">
+    <thead><tr><th scope="col">Paso</th><th scope="col">Tipo</th><th scope="col">Cuándo</th><th scope="col">Resultado</th>{% if completo %}<th scope="col">Entrada y salida</th>{% endif %}</tr></thead>
+    <tbody>
+    {% for p in pasos %}
+      <tr>
+        <td data-etiqueta="Paso">{{ p.orden|add:1 }}</td>
+        <td data-etiqueta="Tipo">{{ p.etiqueta }}{% if p.accion_ejecucion %} <code class="dm-autom-prop">{{ p.accion_ejecucion.accion }}</code>{% endif %}</td>
+        <td data-etiqueta="Cuándo">{{ p.fecha|date:"j M, H:i:s" }}</td>
+        <td data-etiqueta="Resultado">{% if p.error %}<span class="dm-autom-error">{{ p.error }}</span>{% else %}<span class="dm-chip" data-tono="bien">Bien</span>{% endif %}</td>
+        {% if completo %}<td data-etiqueta="Entrada y salida">
+          <details class="dm-autom-detalles"><summary>Entrada</summary><pre class="dm-autom-json">{{ p.entrada|json_bonito }}</pre></details>
+          {% if p.salida is not None %}<details class="dm-autom-detalles"><summary>Salida</summary><pre class="dm-autom-json">{{ p.salida|json_bonito }}</pre></details>{% endif %}
+        </td>{% endif %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% if not completo %}<p class="dm-ayuda">Las entradas y salidas de cada paso solo las ve quien administra automatizaciones.</p>{% endif %}
+  {% else %}
+  <div class="dm-vacio"><h2>Sin pasos todavía</h2><p>La ejecución no ha corrido ningún paso.</p></div>
+  {% endif %}
+</section>
+{% endblock %}

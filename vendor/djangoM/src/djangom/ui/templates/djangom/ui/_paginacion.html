@@ -1,0 +1,9 @@
+{% comment %}Paginación de djangom.ui: `pagina` (Page de djangom.web.vistas.paginar) y `consulta` (los filtros sin `pagina`).{% endcomment %}
+{% if pagina.paginator.num_pages > 1 %}<nav class="dm-paginacion" aria-label="Páginas">
+  <span>{{ pagina.start_index }}-{{ pagina.end_index }} de {{ pagina.paginator.count }}</span>
+  <ul>
+    {% if pagina.has_previous %}<li><a href="?{% if consulta %}{{ consulta }}&amp;{% endif %}pagina={{ pagina.previous_page_number }}" rel="prev">Anterior</a></li>{% else %}<li><span aria-disabled="true">Anterior</span></li>{% endif %}
+    <li><span aria-current="page">Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span></li>
+    {% if pagina.has_next %}<li><a href="?{% if consulta %}{{ consulta }}&amp;{% endif %}pagina={{ pagina.next_page_number }}" rel="next">Siguiente</a></li>{% else %}<li><span aria-disabled="true">Siguiente</span></li>{% endif %}
+  </ul>
+</nav>{% endif %}

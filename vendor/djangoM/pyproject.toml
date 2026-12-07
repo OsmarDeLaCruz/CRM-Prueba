@@ -1,0 +1,59 @@
+[project]
+name = "djangom"
+version = "0.15.2"
+description = "Módulos de Django reciclables para los CRM y ERP de Hatch"
+readme = "README.md"
+requires-python = ">=3.13,<3.14"
+# Código privado de Hatch: PyPI rechaza cualquier paquete con este clasificador.
+classifiers = ["Private :: Do Not Upload"]
+dependencies = [
+    "django>=6.1,<6.2",
+    "pydantic>=2.11,<3",
+    # djangom.compras lee XML de terceros (CFDI) siempre con defusedxml (PSF).
+    "defusedxml>=0.7",
+]
+
+[project.optional-dependencies]
+# Cada módulo con dependencias pesadas las declara aquí; el CRM pide solo los extras que usa.
+excel = ["openpyxl>=3.1"]
+pdf = ["weasyprint>=66"]
+# Cola de djangom.automatizaciones en Postgres; en SQLite y en las pruebas corre en línea sin ella.
+automatizaciones = ["procrastinate>=3.10", "croniter>=6"]
+# Paso «ia» de djangom.automatizaciones: SDK oficial de Anthropic (Apache-2.0); la llave la pone el cliente.
+ia = ["anthropic>=2.3"]
+# djangom.mcp: conector remoto para Claude y ChatGPT; OAuth 2.1 con django-oauth-toolkit (BSD).
+mcp = ["django-oauth-toolkit>=3.4.1"]
+# Web Push de djangom.bandeja: pywebpush (MPL-2.0).
+push = ["pywebpush>=2.0"]
+# djangom.canal_sms: cliente de Twilio propio con httpx (BSD-3), sin el SDK.
+sms = ["httpx>=0.28,<1"]
+# djangom.canal_telegram: cliente propio de la Bot API con httpx (BSD-3-Clause).
+telegram = ["httpx>=0.28,<1"]
+# djangom.canal_correo: django-anymail con Resend (BSD-3-Clause; su extra trae svix, MIT) y nh3 (MIT).
+correo = ["django-anymail[resend]>=15.2", "nh3>=0.3"]
+# djangom.meta: cliente de Graph con httpx (BSD-3) y tokens cifrados con cryptography (Apache-2.0 o BSD-3).
+meta = ["cryptography>=46", "httpx>=0.28,<1"]
+# djangom.pruebas.navegador: pruebas en navegador real con Playwright (Apache-2.0); el CRM lo pide solo en desarrollo.
+navegador = ["playwright>=1.55"]
+# djangom.firmas: el QR de verificación en el PDF con segno (BSD-3, puro Python); sin él, el PDF sale sin QR.
+firmas = ["segno>=1.6"]
+
+[dependency-groups]
+dev = ["ruff>=0.15", "openpyxl>=3.1", "procrastinate>=3.10", "croniter>=6", "anthropic>=2.3", "django-oauth-toolkit>=3.4.1", "httpx>=0.28,<1", "django-anymail[resend]>=15.2", "nh3>=0.3", "cryptography>=46", "segno>=1.6"]
+
+[build-system]
+requires = ["uv_build>=0.11,<0.12"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 120
+target-version = "py313"
+extend-exclude = [".claude"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "DJ"]
+ignore = ["E501"]
+
+[tool.pyright]
+venvPath = "."
+venv = ".venv"

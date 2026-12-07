@@ -1,0 +1,10 @@
+{% extends "djangom/ui/muestra.html" %}{% load djangom_menu %}
+{% comment %}La muestra de componentes con el menú de todo CRM: riel (_riel.html) y barra superior (_barra_superior.html
+con el tag barra_superior). La vista da `menu` (lista de djangom.ui.menu.Entrada y Seccion con la activa marcada), `pie`, `marca` (con logo),
+`migas` y `rol`; en las pruebas la sirve tests/ui_muestra_urls.py en /muestra/riel/.{% endcomment %}
+{% block navegacion %}
+{% include "djangom/ui/_riel.html" with menu=menu pie=pie marca=marca rol=rol %}
+{% barra_superior migas %}
+<a class="dm-btn dm-btn-chico" href="#formulario">Buscar <kbd>⌘K</kbd></a>
+{% endbarra_superior %}
+{% endblock %}

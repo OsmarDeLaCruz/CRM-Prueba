@@ -1,0 +1,24 @@
+{% load djangom_formato %}
+{% if materiales %}
+<table class="dm-tabla" data-compacta>
+  <caption>Material que las órdenes de trabajo piden al almacén</caption>
+  <thead><tr><th scope="col">Orden de trabajo</th><th scope="col">{% if ve_cliente %}Cliente{% else %}Referencia{% endif %}</th><th scope="col">Producto</th><th scope="col" class="dm-cifra">Cantidad</th>
+    <th scope="col">Solicitante</th><th scope="col">Fecha</th><th scope="col">Estado</th><th scope="col" class="dm-cifra">Disponible</th>{% if puede.editar %}<th scope="col"><span class="co-oculto">Acciones</span></th>{% endif %}</tr></thead>
+  <tbody>{% for m in materiales %}
+    <tr>
+      <td data-etiqueta="Orden de trabajo">{% url 'operacion:ot_detalle' m.orden_trabajo_id as ot_url %}{% if ot_url %}<a href="{{ ot_url }}">{{ m.orden_trabajo.folio }}</a>{% else %}{{ m.orden_trabajo.folio }}{% endif %}</td>
+      <td data-etiqueta="{% if ve_cliente %}Cliente{% else %}Referencia{% endif %}" data-movil="titulo"><a class="co-fila-titulo" href="{{ ot_url }}">{% if ve_cliente %}{{ m.orden_trabajo.cliente|default:"—" }}{% else %}{{ m.orden_trabajo.referencia|default:m.orden_trabajo.folio }}{% endif %}</a></td>
+      <td data-etiqueta="Producto"><a class="al-clave" href="{% url 'almacen:producto_kardex' m.producto_id %}">{{ m.producto.codigo }}</a> {{ m.descripcion }}<br><small class="co-tenue">{{ m.ubicacion|default:"Sin ubicación" }}</small></td>
+      <td data-etiqueta="Cantidad" class="dm-cifra" data-movil="meta">{{ m.cantidad|cantidad }}</td>
+      <td data-etiqueta="Solicitante">{{ m.solicitado_almacen_por.get_full_name|default:m.solicitado_almacen_por|default:"—" }}</td>
+      <td data-etiqueta="Fecha" data-movil="meta">{{ m.solicitado_almacen_en|fecha_corta }}</td>
+      <td data-etiqueta="Estado" data-movil="estado"><span class="dm-chip" data-tono="{% if m.con_apartado %}activo{% elif m.compra_solicitada %}aviso{% else %}neutro{% endif %}">{{ m.estado_texto }}</span></td>
+      <td data-etiqueta="Disponible" class="dm-cifra{% if not m.alcanza %} al-error{% endif %}" data-movil="cifra">{{ m.disponible|cantidad }}</td>
+      {% if puede.editar %}<td data-etiqueta="Acciones" data-movil="accion"><div class="co-en-linea">
+        <form method="post" action="{% url 'almacen:material_surtir' m.pk %}">{% csrf_token %}<button class="dm-btn dm-btn-chico dm-btn-primario" type="submit"{% if not m.alcanza %} disabled title="No alcanza lo disponible"{% endif %} data-confirmar="¿Surtir {{ m.cantidad|cantidad }} de {{ m.producto.codigo }} a {{ m.orden_trabajo.folio }}?" data-confirmar-boton="Surtir">Surtir</button></form>
+        {% if not m.alcanza and not m.compra_solicitada %}<form method="post" action="{% url 'almacen:material_compra' m.pk %}">{% csrf_token %}<button class="dm-btn dm-btn-chico" type="submit">Solicitar compra</button></form>{% endif %}
+      </div></td>{% endif %}
+    </tr>{% endfor %}
+  </tbody>
+</table>
+{% else %}<div class="dm-vacio"><h2>Sin material pendiente</h2><p>Cuando una orden de trabajo pida material al almacén, aparece aquí.</p></div>{% endif %}

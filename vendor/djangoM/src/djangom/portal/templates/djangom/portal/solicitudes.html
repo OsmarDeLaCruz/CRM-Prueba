@@ -1,0 +1,13 @@
+{% extends plantilla_base %}
+{% block title %}Solicitudes{% endblock %}
+{% block encabezado %}Solicitudes{% endblock %}
+{% block contenido %}
+{% if error %}<p class="dm-aviso" data-tono="error" role="alert">{{ error }}</p>{% endif %}
+<form autocomplete="off" method="post" class="dm-form">{% csrf_token %}
+  <div class="dm-campo"><label for="asunto">Qué necesitas</label><input id="asunto" name="asunto" required maxlength="200"></div>
+  <div class="dm-campo"><label for="detalle">Detalle</label><textarea id="detalle" name="detalle" rows="3" maxlength="5000"></textarea></div>
+  <button class="dm-btn dm-btn-primario" type="submit">Enviar solicitud</button>
+</form>
+{% include "djangom/portal/_periodo.html" %}
+{% include "djangom/portal/_tabla.html" %}
+{% endblock %}

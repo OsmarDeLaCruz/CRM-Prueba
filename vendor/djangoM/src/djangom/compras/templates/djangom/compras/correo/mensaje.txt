@@ -1,0 +1,9 @@
+{% load djangom_formato %}{% autoescape off %}Buen día{% if proveedor.nombre %}, {{ proveedor.nombre }}{% endif %}:
+
+Le enviamos la orden de compra {{ orden.folio }} por un total de {{ orden.total|dinero:orden.moneda }}{% if orden.fecha_esperada %}, para entregar el {{ orden.fecha_esperada|fecha_corta }}{% endif %}. Va adjunta en PDF; al facturar, por favor cite el folio.
+
+Quedamos atentos a su confirmación.
+{% if orden.comprador %}
+{{ orden.comprador.get_full_name|default:orden.comprador.get_username }}{% endif %}{% if emisor.nombre %}
+{{ emisor.nombre }}{% endif %}
+{% endautoescape %}

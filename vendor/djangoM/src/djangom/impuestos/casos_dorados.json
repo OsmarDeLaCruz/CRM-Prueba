@@ -1,0 +1,452 @@
+{
+  "descripcion": "Casos dorados de djangom.impuestos. Cada resultado esperado se calculó a mano (ver «origen») y se comprobó con aritmética independiente del módulo; nunca se generó corriendo el código que prueban. Cualquier implementación del cálculo (Python, JS de vista previa, SQL) debe recorrer este archivo y dar exactamente lo mismo.",
+  "formato": {
+    "numeros": "Texto decimal, nunca número flotante. Se comparan como decimales exactos.",
+    "partida": "cantidad, precio_unitario, descuento (monto, opcional), descuento_porcentaje (10 = 10 %, opcional), precio_incluye_impuestos (opcional, false), fiscal (dict del producto en djangom.catalogo).",
+    "fiscal": "iva como etiqueta: 16, 8, 0 o exento. ieps_tasa, retiene_iva y retiene_isr como fracción, igual que TasaOCuota del CFDI (0.08, 0.106667, 0.10, 0.0125).",
+    "redondeo": "partida: cada impuesto de cada partida a 2 decimales y el documento suma. documento: cada impuesto de partida a 6 decimales y el grupo del comprobante se redondea a 2 una vez.",
+    "esperado.traslados": "Agrupados como el comprobante CFDI 4.0: por impuesto, tipo de factor y tasa; ordenados por impuesto, tipo de factor y tasa (exento primero). Exento sin tasa ni importe (null).",
+    "esperado.retenciones": "Agrupadas solo por impuesto, como el comprobante CFDI 4.0.",
+    "esperado.partidas": "Opcional. Solo se comparan las llaves presentes."
+  },
+  "casos": [
+    {
+      "id": "iva16_basico",
+      "origen": "1 × 100.00 = 100.00. IVA 100.00 × 0.16 = 16.00. Total 100.00 + 16.00 = 116.00.",
+      "redondeo": "partida",
+      "partidas": [{"cantidad": "1", "precio_unitario": "100.00", "fiscal": {"objeto_impuesto": "02", "iva": "16"}}],
+      "esperado": {
+        "subtotal": "100.00", "descuento": "0.00", "total_traslados": "16.00", "total_retenciones": "0.00", "total": "116.00",
+        "traslados": [{"impuesto": "002", "tipo_factor": "Tasa", "tasa": "0.160000", "base": "100.00", "importe": "16.00"}],
+        "retenciones": [],
+        "partidas": [{"valor_unitario": "100.00", "importe": "100.00", "descuento": "0.00", "base": "100.00", "total": "116.00"}]
+      }
+    },
+    {
+      "id": "iva16_redondeo_hacia_arriba",
+      "origen": "3 × 33.33 = 99.99. IVA 99.99 × 0.16 = 15.9984 → 16.00 (half up). Total 99.99 + 16.00 = 115.99.",
+      "redondeo": "partida",
+      "partidas": [{"cantidad": "3", "precio_unitario": "33.33", "fiscal": {"objeto_impuesto": "02", "iva": "16"}}],
+      "esperado": {
+        "subtotal": "99.99", "descuento": "0.00", "total_traslados": "16.00", "total_retenciones": "0.00", "total": "115.99",
+        "traslados": [{"impuesto": "002", "tipo_factor": "Tasa", "tasa": "0.160000", "base": "99.99", "importe": "16.00"}],
+        "retenciones": []
+      }
+    },
+    {
+      "id": "iva8_frontera",
+      "origen": "Región fronteriza. 2 × 250.00 = 500.00. IVA 500.00 × 0.08 = 40.00. Total 540.00.",
+      "redondeo": "partida",
+      "partidas": [{"cantidad": "2", "precio_unitario": "250.00", "fiscal": {"objeto_impuesto": "02", "iva": "8"}}],
+      "esperado": {
+        "subtotal": "500.00", "descuento": "0.00", "total_traslados": "40.00", "total_retenciones": "0.00", "total": "540.00",
+        "traslados": [{"impuesto": "002", "tipo_factor": "Tasa", "tasa": "0.080000", "base": "500.00", "importe": "40.00"}],
+        "retenciones": []
+      }
+    },
+    {
+      "id": "iva8_frontera_redondeo",
+      "origen": "1 × 12.34 = 12.34. IVA 12.34 × 0.08 = 0.9872 → 0.99. Total 12.34 + 0.99 = 13.33.",
+      "redondeo": "partida",
+      "partidas": [{"cantidad": "1", "precio_unitario": "12.34", "fiscal": {"objeto_impuesto": "02", "iva": "8"}}],
+      "esperado": {
+        "subtotal": "12.34", "descuento": "0.00", "total_traslados": "0.99", "total_retenciones": "0.00", "total": "13.33",
+        "traslados": [{"impuesto": "002", "tipo_factor": "Tasa", "tasa": "0.080000", "base": "12.34", "importe": "0.99"}],
+        "retenciones": []
+      }
+    },
+    {
+      "id": "iva_tasa_cero",
+      "origen": "Tasa 0 sí lleva traslado con importe 0.00. 5 × 20.00 = 100.00. IVA 100.00 × 0 = 0.00. Total 100.00.",
+      "redondeo": "partida",
+      "partidas": [{"cantidad": "5", "precio_unitario": "20.00", "fiscal": {"objeto_impuesto": "02", "iva": "0"}}],
+      "esperado": {
+        "subtotal": "100.00", "descuento": "0.00", "total_traslados": "0.00", "total_retenciones": "0.00", "total": "100.00",
+        "traslados": [{"impuesto": "002", "tipo_factor": "Tasa", "tasa": "0.000000", "base": "100.00", "importe": "0.00"}],
+        "retenciones": []
+      }
+    },
+    {
+      "id": "iva_exento",
+      "origen": "Exento: traslado con base y sin tasa ni importe. 1 × 350.00 = 350.00. Total 350.00.",
+      "redondeo": "partida",
+      "partidas": [{"cantidad": "1", "precio_unitario": "350.00", "fiscal": {"objeto_impuesto": "02", "iva": "exento"}}],
+      "esperado": {
+        "subtotal": "350.00", "descuento": "0.00", "total_traslados": "0.00", "total_retenciones": "0.00", "total": "350.00",
+        "traslados": [{"impuesto": "002", "tipo_factor": "Exento", "tasa": null, "base": "350.00", "importe": null}],
+        "retenciones": []
+      }
+    },
+    {
+      "id": "objeto_01_sin_impuestos",
+      "origen": "Objeto 01: no lleva impuestos aunque el producto diga IVA 16. 2 × 50.00 = 100.00. Total 100.00.",
+      "redondeo": "partida",
+      "partidas": [{"cantidad": "2", "precio_unitario": "50.00", "fiscal": {"objeto_impuesto": "01", "iva": "16"}}],
+      "esperado": {
+        "subtotal": "100.00", "descuento": "0.00", "total_traslados": "0.00", "total_retenciones": "0.00", "total": "100.00",
+        "traslados": [], "retenciones": []
+      }
+    },
+    {
+      "id": "ieps8_con_iva16",
+      "origen": "IEPS antes de IVA. 10 × 25.00 = 250.00. IEPS 250.00 × 0.08 = 20.00. Base IVA 250.00 + 20.00 = 270.00; IVA 270.00 × 0.16 = 43.20. Total 250.00 + 20.00 + 43.20 = 313.20.",
+      "redondeo": "partida",
+      "partidas": [{"cantidad": "10", "precio_unitario": "25.00", "fiscal": {"objeto_impuesto": "02", "iva": "16", "ieps_tasa": "0.08"}}],
+      "esperado": {
+        "subtotal": "250.00", "descuento": "0.00", "total_traslados": "63.20", "total_retenciones": "0.00", "total": "313.20",
+        "traslados": [
+          {"impuesto": "002", "tipo_factor": "Tasa", "tasa": "0.160000", "base": "270.00", "importe": "43.20"},
+          {"impuesto": "003", "tipo_factor": "Tasa", "tasa": "0.080000", "base": "250.00", "importe": "20.00"}
+        ],
+        "retenciones": []
+      }
+    },
+    {
+      "id": "ieps8_con_iva16_redondeo",
+      "origen": "3 × 17.99 = 53.97. IEPS 53.97 × 0.08 = 4.3176 → 4.32. Base IVA 53.97 + 4.32 = 58.29; IVA 58.29 × 0.16 = 9.3264 → 9.33. Traslados 4.32 + 9.33 = 13.65. Total 53.97 + 13.65 = 67.62.",
+      "redondeo": "partida",
+      "partidas": [{"cantidad": "3", "precio_unitario": "17.99", "fiscal": {"objeto_impuesto": "02", "iva": "16", "ieps_tasa": "0.08"}}],
+      "esperado": {
+        "subtotal": "53.97", "descuento": "0.00", "total_traslados": "13.65", "total_retenciones": "0.00", "total": "67.62",
+        "traslados": [
+          {"impuesto": "002", "tipo_factor": "Tasa", "tasa": "0.160000", "base": "58.29", "importe": "9.33"},
+          {"impuesto": "003", "tipo_factor": "Tasa", "tasa": "0.080000", "base": "53.97", "importe": "4.32"}
+        ],
+        "retenciones": []
+      }
+    },
+    {
+      "id": "honorarios_persona_fisica",
+      "origen": "Honorarios a persona moral. 1 × 10000.00. IVA 1600.00. Retención IVA 2/3: 10000.00 × 0.106667 = 1066.67. Retención ISR 10000.00 × 0.10 = 1000.00. Retenciones 2066.67. Total 10000.00 + 1600.00 − 2066.67 = 9533.33.",
+      "redondeo": "partida",
+      "partidas": [{"cantidad": "1", "precio_unitario": "10000.00", "fiscal": {"objeto_impuesto": "02", "iva": "16", "retiene_iva": "0.106667", "retiene_isr": "0.10"}}],
+      "esperado": {
+        "subtotal": "10000.00", "descuento": "0.00", "total_traslados": "1600.00", "total_retenciones": "2066.67", "total": "9533.33",
+        "traslados": [{"impuesto": "002", "tipo_factor": "Tasa", "tasa": "0.160000", "base": "10000.00", "importe": "1600.00"}],
+        "retenciones": [{"impuesto": "001", "importe": "1000.00"}, {"impuesto": "002", "importe": "1066.67"}]
+      }
+    },
+    {
+      "id": "honorarios_redondeo",
+      "origen": "1 × 1234.56. IVA 1234.56 × 0.16 = 197.5296 → 197.53. Ret. IVA 1234.56 × 0.106667 = 131.68681152 → 131.69. Ret. ISR 1234.56 × 0.10 = 123.456 → 123.46. Total 1234.56 + 197.53 − 131.69 − 123.46 = 1176.94.",
+      "redondeo": "partida",
+      "partidas": [{"cantidad": "1", "precio_unitario": "1234.56", "fiscal": {"objeto_impuesto": "02", "iva": "16", "retiene_iva": "0.106667", "retiene_isr": "0.10"}}],
+      "esperado": {
+        "subtotal": "1234.56", "descuento": "0.00", "total_traslados": "197.53", "total_retenciones": "255.15", "total": "1176.94",
+        "traslados": [{"impuesto": "002", "tipo_factor": "Tasa", "tasa": "0.160000", "base": "1234.56", "importe": "197.53"}],
+        "retenciones": [{"impuesto": "001", "importe": "123.46"}, {"impuesto": "002", "importe": "131.69"}]
+      }
+    },
+    {
+      "id": "honorarios_tres_partidas_por_partida",
+      "origen": "3 partidas de 1 × 333.33. Por partida: IVA 53.3328 → 53.33; ret. IVA 333.33 × 0.106667 = 35.55531111 → 35.56; ret. ISR 33.333 → 33.33; total 333.33 + 53.33 − 35.56 − 33.33 = 317.77. Documento: subtotal 999.99, IVA 3 × 53.33 = 159.99, ret. IVA 106.68, ret. ISR 99.99, total 3 × 317.77 = 953.31.",
+      "redondeo": "partida",
+      "partidas": [
+        {"cantidad": "1", "precio_unitario": "333.33", "fiscal": {"objeto_impuesto": "02", "iva": "16", "retiene_iva": "0.106667", "retiene_isr": "0.10"}},
+        {"cantidad": "1", "precio_unitario": "333.33", "fiscal": {"objeto_impuesto": "02", "iva": "16", "retiene_iva": "0.106667", "retiene_isr": "0.10"}},
+        {"cantidad": "1", "precio_unitario": "333.33", "fiscal": {"objeto_impuesto": "02", "iva": "16", "retiene_iva": "0.106667", "retiene_isr": "0.10"}}
+      ],
+      "esperado": {
+        "subtotal": "999.99", "descuento": "0.00", "total_traslados": "159.99", "total_retenciones": "206.67", "total": "953.31",
+        "traslados": [{"impuesto": "002", "tipo_factor": "Tasa", "tasa": "0.160000", "base": "999.99", "importe": "159.99"}],
+        "retenciones": [{"impuesto": "001", "importe": "99.99"}, {"impuesto": "002", "importe": "106.68"}],
+        "partidas": [{"total": "317.77"}, {"total": "317.77"}, {"total": "317.77"}]
+      }
+    },
+    {
+      "id": "honorarios_tres_partidas_por_documento",
+      "origen": "Mismas 3 partidas, redondeo por documento. IVA 3 × 53.332800 = 159.998400 → 160.00. Ret. IVA 3 × 35.555311 = 106.665933 → 106.67. Ret. ISR 3 × 33.333000 = 99.999000 → 100.00. Total 999.99 + 160.00 − 106.67 − 100.00 = 953.32 (un centavo más que por partida).",
+      "redondeo": "documento",
+      "partidas": [
+        {"cantidad": "1", "precio_unitario": "333.33", "fiscal": {"objeto_impuesto": "02", "iva": "16", "retiene_iva": "0.106667", "retiene_isr": "0.10"}},
+        {"cantidad": "1", "precio_unitario": "333.33", "fiscal": {"objeto_impuesto": "02", "iva": "16", "retiene_iva": "0.106667", "retiene_isr": "0.10"}},
+        {"cantidad": "1", "precio_unitario": "333.33", "fiscal": {"objeto_impuesto": "02", "iva": "16", "retiene_iva": "0.106667", "retiene_isr": "0.10"}}
+      ],
+      "esperado": {
+        "subtotal": "999.99", "descuento": "0.00", "total_traslados": "160.00", "total_retenciones": "206.67", "total": "953.32",
+        "traslados": [{"impuesto": "002", "tipo_factor": "Tasa", "tasa": "0.160000", "base": "999.99", "importe": "160.00"}],
+        "retenciones": [{"impuesto": "001", "importe": "100.00"}, {"impuesto": "002", "importe": "106.67"}]
+      }
+    },
+    {
+      "id": "resico_persona_moral",
+      "origen": "Persona moral retiene 1.25 % de ISR a un RESICO persona física. 1 × 5000.00. IVA 800.00. Ret. ISR 5000.00 × 0.0125 = 62.50. Total 5000.00 + 800.00 − 62.50 = 5737.50.",
+      "redondeo": "partida",
+      "partidas": [{"cantidad": "1", "precio_unitario": "5000.00", "fiscal": {"objeto_impuesto": "02", "iva": "16", "retiene_isr": "0.0125"}}],
+      "esperado": {
+        "subtotal": "5000.00", "descuento": "0.00", "total_traslados": "800.00", "total_retenciones": "62.50", "total": "5737.50",
+        "traslados": [{"impuesto": "002", "tipo_factor": "Tasa", "tasa": "0.160000", "base": "5000.00", "importe": "800.00"}],
+        "retenciones": [{"impuesto": "001", "importe": "62.50"}]
+      }
+    },
+    {
+      "id": "resico_persona_moral_redondeo",
+      "origen": "1 × 777.77. IVA 777.77 × 0.16 = 124.4432 → 124.44. Ret. ISR 777.77 × 0.0125 = 9.722125 → 9.72. Total 777.77 + 124.44 − 9.72 = 892.49.",
+      "redondeo": "partida",
+      "partidas": [{"cantidad": "1", "precio_unitario": "777.77", "fiscal": {"objeto_impuesto": "02", "iva": "16", "retiene_isr": "0.0125"}}],
+      "esperado": {
+        "subtotal": "777.77", "descuento": "0.00", "total_traslados": "124.44", "total_retenciones": "9.72", "total": "892.49",
+        "traslados": [{"impuesto": "002", "tipo_factor": "Tasa", "tasa": "0.160000", "base": "777.77", "importe": "124.44"}],
+        "retenciones": [{"impuesto": "001", "importe": "9.72"}]
+      }
+    },
+    {
+      "id": "flete_retencion_iva_4",
+      "origen": "Autotransporte de carga: retiene 4 % de IVA. 1 × 1500.00. IVA 240.00. Ret. IVA 1500.00 × 0.04 = 60.00. Total 1500.00 + 240.00 − 60.00 = 1680.00.",
+      "redondeo": "partida",
+      "partidas": [{"cantidad": "1", "precio_unitario": "1500.00", "fiscal": {"objeto_impuesto": "02", "iva": "16", "retiene_iva": "0.04"}}],
+      "esperado": {
+        "subtotal": "1500.00", "descuento": "0.00", "total_traslados": "240.00", "total_retenciones": "60.00", "total": "1680.00",
+        "traslados": [{"impuesto": "002", "tipo_factor": "Tasa", "tasa": "0.160000", "base": "1500.00", "importe": "240.00"}],
+        "retenciones": [{"impuesto": "002", "importe": "60.00"}]
+      }
+    },
+    {
+      "id": "flete_con_descuento",
+      "origen": "1 × 2000.00 con descuento de 250.00: base 1750.00. IVA 280.00. Ret. IVA 1750.00 × 0.04 = 70.00. Total 2000.00 − 250.00 + 280.00 − 70.00 = 1960.00.",
+      "redondeo": "partida",
+      "partidas": [{"cantidad": "1", "precio_unitario": "2000.00", "descuento": "250.00", "fiscal": {"objeto_impuesto": "02", "iva": "16", "retiene_iva": "0.04"}}],
+      "esperado": {
+        "subtotal": "2000.00", "descuento": "250.00", "total_traslados": "280.00", "total_retenciones": "70.00", "total": "1960.00",
+        "traslados": [{"impuesto": "002", "tipo_factor": "Tasa", "tasa": "0.160000", "base": "1750.00", "importe": "280.00"}],
+        "retenciones": [{"impuesto": "002", "importe": "70.00"}]
+      }
+    },
+    {
+      "id": "descuento_por_monto",
+      "origen": "2 × 500.00 = 1000.00, descuento 100.00: base 900.00. IVA 144.00. Total 1000.00 − 100.00 + 144.00 = 1044.00.",
+      "redondeo": "partida",
+      "partidas": [{"cantidad": "2", "precio_unitario": "500.00", "descuento": "100.00", "fiscal": {"objeto_impuesto": "02", "iva": "16"}}],
+      "esperado": {
+        "subtotal": "1000.00", "descuento": "100.00", "total_traslados": "144.00", "total_retenciones": "0.00", "total": "1044.00",
+        "traslados": [{"impuesto": "002", "tipo_factor": "Tasa", "tasa": "0.160000", "base": "900.00", "importe": "144.00"}],
+        "retenciones": [],
+        "partidas": [{"importe": "1000.00", "descuento": "100.00", "base": "900.00", "total": "1044.00"}]
+      }
+    },
+    {
+      "id": "descuento_por_porcentaje",
+      "origen": "3 × 199.99 = 599.97, 15 %: 599.97 × 0.15 = 89.9955 → 90.00. Base 509.97. IVA 509.97 × 0.16 = 81.5952 → 81.60. Total 599.97 − 90.00 + 81.60 = 591.57.",
+      "redondeo": "partida",
+      "partidas": [{"cantidad": "3", "precio_unitario": "199.99", "descuento_porcentaje": "15", "fiscal": {"objeto_impuesto": "02", "iva": "16"}}],
+      "esperado": {
+        "subtotal": "599.97", "descuento": "90.00", "total_traslados": "81.60", "total_retenciones": "0.00", "total": "591.57",
+        "traslados": [{"impuesto": "002", "tipo_factor": "Tasa", "tasa": "0.160000", "base": "509.97", "importe": "81.60"}],
+        "retenciones": []
+      }
+    },
+    {
+      "id": "cantidad_cuatro_decimales",
+      "origen": "1.3333 × 7.77 = 10.359741 → 10.36. IVA 10.36 × 0.16 = 1.6576 → 1.66. Total 12.02.",
+      "redondeo": "partida",
+      "partidas": [{"cantidad": "1.3333", "precio_unitario": "7.77", "fiscal": {"objeto_impuesto": "02", "iva": "16"}}],
+      "esperado": {
+        "subtotal": "10.36", "descuento": "0.00", "total_traslados": "1.66", "total_retenciones": "0.00", "total": "12.02",
+        "traslados": [{"impuesto": "002", "tipo_factor": "Tasa", "tasa": "0.160000", "base": "10.36", "importe": "1.66"}],
+        "retenciones": []
+      }
+    },
+    {
+      "id": "cantidad_cuatro_decimales_kilos",
+      "origen": "12.3456 kg × 89.90 = 1111.104 − 1.23456 = 1109.86944 → 1109.87. IVA 1109.87 × 0.16 = 177.5792 → 177.58. Total 1287.45.",
+      "redondeo": "partida",
+      "partidas": [{"cantidad": "12.3456", "precio_unitario": "89.90", "fiscal": {"objeto_impuesto": "02", "iva": "16"}}],
+      "esperado": {
+        "subtotal": "1109.87", "descuento": "0.00", "total_traslados": "177.58", "total_retenciones": "0.00", "total": "1287.45",
+        "traslados": [{"impuesto": "002", "tipo_factor": "Tasa", "tasa": "0.160000", "base": "1109.87", "importe": "177.58"}],
+        "retenciones": []
+      }
+    },
+    {
+      "id": "montos_grandes",
+      "origen": "1250 × 98765.43 = 98765430 + 24691357.5 = 123456787.50. IVA × 0.16 = 19753086.00. Total 143209873.50.",
+      "redondeo": "partida",
+      "partidas": [{"cantidad": "1250", "precio_unitario": "98765.43", "fiscal": {"objeto_impuesto": "02", "iva": "16"}}],
+      "esperado": {
+        "subtotal": "123456787.50", "descuento": "0.00", "total_traslados": "19753086.00", "total_retenciones": "0.00", "total": "143209873.50",
+        "traslados": [{"impuesto": "002", "tipo_factor": "Tasa", "tasa": "0.160000", "base": "123456787.50", "importe": "19753086.00"}],
+        "retenciones": []
+      }
+    },
+    {
+      "id": "montos_grandes_honorarios",
+      "origen": "1 × 9876543.21. IVA × 0.16 = 1580246.9136 → 1580246.91. Ret. IVA × 0.106667 = 987654.321 + 59259.25926 + 6587.65432107 = 1053501.23458107 → 1053501.23. Ret. ISR × 0.10 = 987654.321 → 987654.32. Total 9876543.21 + 1580246.91 − 1053501.23 − 987654.32 = 9415634.57.",
+      "redondeo": "partida",
+      "partidas": [{"cantidad": "1", "precio_unitario": "9876543.21", "fiscal": {"objeto_impuesto": "02", "iva": "16", "retiene_iva": "0.106667", "retiene_isr": "0.10"}}],
+      "esperado": {
+        "subtotal": "9876543.21", "descuento": "0.00", "total_traslados": "1580246.91", "total_retenciones": "2041155.55", "total": "9415634.57",
+        "traslados": [{"impuesto": "002", "tipo_factor": "Tasa", "tasa": "0.160000", "base": "9876543.21", "importe": "1580246.91"}],
+        "retenciones": [{"impuesto": "001", "importe": "987654.32"}, {"impuesto": "002", "importe": "1053501.23"}]
+      }
+    },
+    {
+      "id": "centavos_acumulados_por_partida",
+      "origen": "7 partidas de 1 × 10.03. IVA por partida 10.03 × 0.16 = 1.6048 → 1.60; 7 × 1.60 = 11.20. Subtotal 7 × 10.03 = 70.21. Total 81.41 = 7 × 11.63.",
+      "redondeo": "partida",
+      "partidas": [
+        {"cantidad": "1", "precio_unitario": "10.03", "fiscal": {"objeto_impuesto": "02", "iva": "16"}},
+        {"cantidad": "1", "precio_unitario": "10.03", "fiscal": {"objeto_impuesto": "02", "iva": "16"}},
+        {"cantidad": "1", "precio_unitario": "10.03", "fiscal": {"objeto_impuesto": "02", "iva": "16"}},
+        {"cantidad": "1", "precio_unitario": "10.03", "fiscal": {"objeto_impuesto": "02", "iva": "16"}},
+        {"cantidad": "1", "precio_unitario": "10.03", "fiscal": {"objeto_impuesto": "02", "iva": "16"}},
+        {"cantidad": "1", "precio_unitario": "10.03", "fiscal": {"objeto_impuesto": "02", "iva": "16"}},
+        {"cantidad": "1", "precio_unitario": "10.03", "fiscal": {"objeto_impuesto": "02", "iva": "16"}}
+      ],
+      "esperado": {
+        "subtotal": "70.21", "descuento": "0.00", "total_traslados": "11.20", "total_retenciones": "0.00", "total": "81.41",
+        "traslados": [{"impuesto": "002", "tipo_factor": "Tasa", "tasa": "0.160000", "base": "70.21", "importe": "11.20"}],
+        "retenciones": []
+      }
+    },
+    {
+      "id": "centavos_acumulados_por_documento",
+      "origen": "Mismas 7 partidas, redondeo por documento. IVA 7 × 1.604800 = 11.233600 → 11.23 (70.21 × 0.16 = 11.2336). Total 70.21 + 11.23 = 81.44: tres centavos más que por partida.",
+      "redondeo": "documento",
+      "partidas": [
+        {"cantidad": "1", "precio_unitario": "10.03", "fiscal": {"objeto_impuesto": "02", "iva": "16"}},
+        {"cantidad": "1", "precio_unitario": "10.03", "fiscal": {"objeto_impuesto": "02", "iva": "16"}},
+        {"cantidad": "1", "precio_unitario": "10.03", "fiscal": {"objeto_impuesto": "02", "iva": "16"}},
+        {"cantidad": "1", "precio_unitario": "10.03", "fiscal": {"objeto_impuesto": "02", "iva": "16"}},
+        {"cantidad": "1", "precio_unitario": "10.03", "fiscal": {"objeto_impuesto": "02", "iva": "16"}},
+        {"cantidad": "1", "precio_unitario": "10.03", "fiscal": {"objeto_impuesto": "02", "iva": "16"}},
+        {"cantidad": "1", "precio_unitario": "10.03", "fiscal": {"objeto_impuesto": "02", "iva": "16"}}
+      ],
+      "esperado": {
+        "subtotal": "70.21", "descuento": "0.00", "total_traslados": "11.23", "total_retenciones": "0.00", "total": "81.44",
+        "traslados": [{"impuesto": "002", "tipo_factor": "Tasa", "tasa": "0.160000", "base": "70.21", "importe": "11.23"}],
+        "retenciones": []
+      }
+    },
+    {
+      "id": "mixto_16_cero_exento",
+      "origen": "Tres partidas: 100.00 a 16 % (IVA 16.00), 50.00 a tasa 0 (IVA 0.00) y 30.00 exenta. Tres grupos: exento base 30.00; tasa 0 base 50.00; 16 % base 100.00. Subtotal 180.00, total 196.00.",
+      "redondeo": "partida",
+      "partidas": [
+        {"cantidad": "1", "precio_unitario": "100.00", "fiscal": {"objeto_impuesto": "02", "iva": "16"}},
+        {"cantidad": "1", "precio_unitario": "50.00", "fiscal": {"objeto_impuesto": "02", "iva": "0"}},
+        {"cantidad": "1", "precio_unitario": "30.00", "fiscal": {"objeto_impuesto": "02", "iva": "exento"}}
+      ],
+      "esperado": {
+        "subtotal": "180.00", "descuento": "0.00", "total_traslados": "16.00", "total_retenciones": "0.00", "total": "196.00",
+        "traslados": [
+          {"impuesto": "002", "tipo_factor": "Exento", "tasa": null, "base": "30.00", "importe": null},
+          {"impuesto": "002", "tipo_factor": "Tasa", "tasa": "0.000000", "base": "50.00", "importe": "0.00"},
+          {"impuesto": "002", "tipo_factor": "Tasa", "tasa": "0.160000", "base": "100.00", "importe": "16.00"}
+        ],
+        "retenciones": []
+      }
+    },
+    {
+      "id": "desglose_iva16_exacto",
+      "origen": "Precio con IVA 116.00. Base 116.00 / 1.16 = 100.00; 100.00 + 16.00 = 116.00, sin ajuste.",
+      "redondeo": "partida",
+      "partidas": [{"cantidad": "1", "precio_unitario": "116.00", "precio_incluye_impuestos": true, "fiscal": {"objeto_impuesto": "02", "iva": "16"}}],
+      "esperado": {
+        "subtotal": "100.00", "descuento": "0.00", "total_traslados": "16.00", "total_retenciones": "0.00", "total": "116.00",
+        "traslados": [{"impuesto": "002", "tipo_factor": "Tasa", "tasa": "0.160000", "base": "100.00", "importe": "16.00"}],
+        "retenciones": [],
+        "partidas": [{"valor_unitario": "100.000000", "importe": "100.00", "base": "100.00", "total": "116.00", "ajuste_desglose": "0.00"}]
+      }
+    },
+    {
+      "id": "desglose_iva16_centavo_al_iva",
+      "origen": "Precio con IVA 11.64, que ninguna base alcanza: base 10.03 da 10.03 + 1.60 (1.6048) = 11.63 y base 10.04 da 10.04 + 1.61 (1.6064) = 11.65. Empate: base menor 10.03 y el centavo va al IVA: 1.60 + 0.01 = 1.61. Límite superior del Anexo 20: (10.03 + 0.005) × 0.16 = 1.6056 → 1.61, se respeta. Total 10.03 + 1.61 = 11.64.",
+      "redondeo": "partida",
+      "partidas": [{"cantidad": "1", "precio_unitario": "11.64", "precio_incluye_impuestos": true, "fiscal": {"objeto_impuesto": "02", "iva": "16"}}],
+      "esperado": {
+        "subtotal": "10.03", "descuento": "0.00", "total_traslados": "1.61", "total_retenciones": "0.00", "total": "11.64",
+        "traslados": [{"impuesto": "002", "tipo_factor": "Tasa", "tasa": "0.160000", "base": "10.03", "importe": "1.61"}],
+        "retenciones": [],
+        "partidas": [{"valor_unitario": "10.030000", "base": "10.03", "total": "11.64", "ajuste_desglose": "0.01"}]
+      }
+    },
+    {
+      "id": "desglose_iva16_1660",
+      "origen": "Creativo 4622625 y 0ff924f: 1 × 1,660.00 con IVA debe dar 1,660.00, no 1,659.99. 1660.00 / 1.16 = 1431.0344…; base 1431.03 da 1431.03 + 228.96 (228.9648) = 1659.99 y base 1431.04 da 1431.04 + 228.97 (228.9664) = 1660.01. Empate: base menor 1431.03 y el centavo va al IVA: 228.97. Límite superior del Anexo 20: (1431.03 + 0.005) × 0.16 = 228.9656 → 228.97, se respeta. Total 1431.03 + 228.97 = 1660.00.",
+      "redondeo": "partida",
+      "partidas": [{"cantidad": "1", "precio_unitario": "1660.00", "precio_incluye_impuestos": true, "fiscal": {"objeto_impuesto": "02", "iva": "16"}}],
+      "esperado": {
+        "subtotal": "1431.03", "descuento": "0.00", "total_traslados": "228.97", "total_retenciones": "0.00", "total": "1660.00",
+        "traslados": [{"impuesto": "002", "tipo_factor": "Tasa", "tasa": "0.160000", "base": "1431.03", "importe": "228.97"}],
+        "retenciones": [],
+        "partidas": [{"valor_unitario": "1431.030000", "base": "1431.03", "total": "1660.00", "ajuste_desglose": "0.01"}]
+      }
+    },
+    {
+      "id": "desglose_iva16_cantidad_centavo_al_iva",
+      "origen": "2 × 5.82 con IVA = 11.64: igual que el caso anterior, base 10.03 e IVA 1.61. Valor unitario sin IVA 10.03 / 2 = 5.015000; 2 × 5.015000 = 10.03.",
+      "redondeo": "partida",
+      "partidas": [{"cantidad": "2", "precio_unitario": "5.82", "precio_incluye_impuestos": true, "fiscal": {"objeto_impuesto": "02", "iva": "16"}}],
+      "esperado": {
+        "subtotal": "10.03", "descuento": "0.00", "total_traslados": "1.61", "total_retenciones": "0.00", "total": "11.64",
+        "traslados": [{"impuesto": "002", "tipo_factor": "Tasa", "tasa": "0.160000", "base": "10.03", "importe": "1.61"}],
+        "retenciones": [],
+        "partidas": [{"valor_unitario": "5.015000", "importe": "10.03", "ajuste_desglose": "0.01"}]
+      }
+    },
+    {
+      "id": "desglose_iva8_frontera",
+      "origen": "Precio con IVA 8 % de 54.99. 54.99 / 1.08 = 50.9166…; base 50.91 da 50.91 + 4.07 (4.0728) = 54.98; base 50.92 da 50.92 + 4.07 (4.0736) = 54.99, exacto.",
+      "redondeo": "partida",
+      "partidas": [{"cantidad": "1", "precio_unitario": "54.99", "precio_incluye_impuestos": true, "fiscal": {"objeto_impuesto": "02", "iva": "8"}}],
+      "esperado": {
+        "subtotal": "50.92", "descuento": "0.00", "total_traslados": "4.07", "total_retenciones": "0.00", "total": "54.99",
+        "traslados": [{"impuesto": "002", "tipo_factor": "Tasa", "tasa": "0.080000", "base": "50.92", "importe": "4.07"}],
+        "retenciones": [],
+        "partidas": [{"valor_unitario": "50.920000", "ajuste_desglose": "0.00"}]
+      }
+    },
+    {
+      "id": "desglose_ieps8_iva16",
+      "origen": "Precio con IEPS e IVA de 125.28. Factor 1.08 × 1.16 = 1.2528; base 100.00. IEPS 8.00, base IVA 108.00, IVA 17.28. Total 100.00 + 8.00 + 17.28 = 125.28.",
+      "redondeo": "partida",
+      "partidas": [{"cantidad": "1", "precio_unitario": "125.28", "precio_incluye_impuestos": true, "fiscal": {"objeto_impuesto": "02", "iva": "16", "ieps_tasa": "0.08"}}],
+      "esperado": {
+        "subtotal": "100.00", "descuento": "0.00", "total_traslados": "25.28", "total_retenciones": "0.00", "total": "125.28",
+        "traslados": [
+          {"impuesto": "002", "tipo_factor": "Tasa", "tasa": "0.160000", "base": "108.00", "importe": "17.28"},
+          {"impuesto": "003", "tipo_factor": "Tasa", "tasa": "0.080000", "base": "100.00", "importe": "8.00"}
+        ],
+        "retenciones": []
+      }
+    },
+    {
+      "id": "desglose_ieps8_iva16_centavo_negativo",
+      "origen": "Precio con IEPS e IVA de 13.24. Base 10.56: IEPS 0.8448 → 0.84, IVA (11.40 × 0.16 = 1.824) 1.82, total 13.22 (faltan 2). Base 10.57: IEPS 0.8456 → 0.85, IVA (11.42 × 0.16 = 1.8272) 1.83, total 13.25 (sobra 1). Gana 10.57 y se resta el centavo al IVA: 1.82. Límite inferior (11.42 − 0.005) × 0.16 = 1.8264 → 1.82, se respeta. Total 10.57 + 0.85 + 1.82 = 13.24.",
+      "redondeo": "partida",
+      "partidas": [{"cantidad": "1", "precio_unitario": "13.24", "precio_incluye_impuestos": true, "fiscal": {"objeto_impuesto": "02", "iva": "16", "ieps_tasa": "0.08"}}],
+      "esperado": {
+        "subtotal": "10.57", "descuento": "0.00", "total_traslados": "2.67", "total_retenciones": "0.00", "total": "13.24",
+        "traslados": [
+          {"impuesto": "002", "tipo_factor": "Tasa", "tasa": "0.160000", "base": "11.42", "importe": "1.82"},
+          {"impuesto": "003", "tipo_factor": "Tasa", "tasa": "0.080000", "base": "10.57", "importe": "0.85"}
+        ],
+        "retenciones": [],
+        "partidas": [{"valor_unitario": "10.570000", "total": "13.24", "ajuste_desglose": "-0.01"}]
+      }
+    },
+    {
+      "id": "desglose_con_descuento_porcentaje",
+      "origen": "2 × 116.00 con IVA = 232.00, 10 % = 23.20, neto con IVA 208.80. Base 208.80 / 1.16 = 180.00 (180.00 + 28.80 = 208.80). Importe: 232.00 / 1.16 = 200.00. Descuento sin IVA 200.00 − 180.00 = 20.00. Valor unitario 100.000000.",
+      "redondeo": "partida",
+      "partidas": [{"cantidad": "2", "precio_unitario": "116.00", "descuento_porcentaje": "10", "precio_incluye_impuestos": true, "fiscal": {"objeto_impuesto": "02", "iva": "16"}}],
+      "esperado": {
+        "subtotal": "200.00", "descuento": "20.00", "total_traslados": "28.80", "total_retenciones": "0.00", "total": "208.80",
+        "traslados": [{"impuesto": "002", "tipo_factor": "Tasa", "tasa": "0.160000", "base": "180.00", "importe": "28.80"}],
+        "retenciones": [],
+        "partidas": [{"valor_unitario": "100.000000", "importe": "200.00", "descuento": "20.00", "base": "180.00", "total": "208.80"}]
+      }
+    },
+    {
+      "id": "desglose_honorarios",
+      "origen": "Honorarios pactados en 1160.00 con IVA. Base 1000.00, IVA 160.00. Las retenciones no entran al desglose: ret. IVA 1000.00 × 0.106667 = 106.67, ret. ISR 100.00. Total 1160.00 − 206.67 = 953.33.",
+      "redondeo": "partida",
+      "partidas": [{"cantidad": "1", "precio_unitario": "1160.00", "precio_incluye_impuestos": true, "fiscal": {"objeto_impuesto": "02", "iva": "16", "retiene_iva": "0.106667", "retiene_isr": "0.10"}}],
+      "esperado": {
+        "subtotal": "1000.00", "descuento": "0.00", "total_traslados": "160.00", "total_retenciones": "206.67", "total": "953.33",
+        "traslados": [{"impuesto": "002", "tipo_factor": "Tasa", "tasa": "0.160000", "base": "1000.00", "importe": "160.00"}],
+        "retenciones": [{"impuesto": "001", "importe": "100.00"}, {"impuesto": "002", "importe": "106.67"}]
+      }
+    }
+  ]
+}

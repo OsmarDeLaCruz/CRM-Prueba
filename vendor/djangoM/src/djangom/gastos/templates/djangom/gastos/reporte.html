@@ -1,0 +1,36 @@
+{% extends plantilla_base %}{% load static %}
+{% comment %}Reporte de referencia (vistas.reporte): suma en pesos por categoría, persona o mes; mes específico o rango, sin ventanas móviles.{% endcomment %}
+{% block title %}Reporte de gastos{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'djangom/periodo/periodo.css' %}">
+<script src="{% static 'djangom/periodo/periodo.js' %}" defer></script>{% endblock %}
+{% block encabezado %}Reporte de gastos{% endblock %}
+{% block acciones %}
+<a class="dm-btn" href="{% url 'djangom_gastos:lista' %}">Gastos</a>
+<a class="dm-btn" href="{% url 'djangom_gastos:reporte_exportar' %}{% if consulta %}?{{ consulta }}{% endif %}" data-descarga="Generando Excel…">Exportar a Excel</a>
+{% endblock %}
+{% block contenido %}
+<form class="dm-filtros" method="get" aria-label="Filtrar el reporte">
+  {% include "djangom/periodo/filtro.html" with etiqueta_periodo="Fecha" %}
+  {% include "djangom/gastos/_filtros.html" with texto_todos="Aprobados y reembolsados" %}
+  <div class="dm-campo">
+    <label for="dm-gastos-agrupar">Sumar por</label>
+    <select id="dm-gastos-agrupar" name="agrupar"><option value="categoria"{% if agrupar == "categoria" %} selected{% endif %}>Categoría</option><option value="persona"{% if agrupar == "persona" %} selected{% endif %}>Persona</option><option value="mes"{% if agrupar == "mes" %} selected{% endif %}>Mes</option></select>
+  </div>
+  <button class="dm-btn" type="submit">Filtrar</button>
+</form>
+{% if filtros.aviso %}<p class="dm-aviso" data-tono="aviso" role="status">{{ filtros.aviso }}</p>{% endif %}
+{% if filas %}
+<table class="dm-tabla">
+  <caption>{{ periodo.etiqueta }}, en pesos</caption>
+  <thead><tr><th scope="col">{{ titulo_grupo }}</th><th scope="col" class="dm-cifra">Gastos</th><th scope="col" class="dm-cifra">Total</th></tr></thead>
+  <tbody>
+  {% for f in filas %}
+    <tr><td data-etiqueta="{{ titulo_grupo }}">{{ f.texto }}</td><td class="dm-cifra" data-etiqueta="Gastos">{{ f.cuantos }}</td><td class="dm-cifra" data-etiqueta="Total">${{ f.total }}</td></tr>
+  {% endfor %}
+  </tbody>
+  <tfoot><tr><td data-etiqueta="">Total</td><td class="dm-cifra" data-etiqueta="Gastos">{{ cuantos }}</td><td class="dm-cifra" data-etiqueta="Total">${{ suma }}</td></tr></tfoot>
+</table>
+{% else %}
+<div class="dm-vacio"><h2>Sin gastos</h2><p>Nada que sumar con estos filtros.</p></div>
+{% endif %}
+{% endblock %}

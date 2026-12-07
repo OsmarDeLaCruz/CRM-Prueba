@@ -1,0 +1,1918 @@
+{
+ "acciones.aprobar_confirmacion": {
+  "huella": "9dae52a04274949d",
+  "version": 1
+ },
+ "acciones.confirmaciones": {
+  "huella": "78266bc1a155b167",
+  "version": 1
+ },
+ "acciones.crear_token": {
+  "huella": "ddad81ba1d6f5e46",
+  "version": 1
+ },
+ "acciones.rechazar_confirmacion": {
+  "huella": "c4971fd4099360eb",
+  "version": 1
+ },
+ "acciones.revocar_token": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "acciones.tokens": {
+  "huella": "171dddc568341880",
+  "version": 1
+ },
+ "actividades.agenda": {
+  "huella": "c14615e0cecc7957",
+  "version": 1
+ },
+ "actividades.cancelar": {
+  "huella": "a0b90b7594e9a791",
+  "version": 1
+ },
+ "actividades.completar": {
+  "huella": "6a8114f3a7bc35c2",
+  "version": 1
+ },
+ "actividades.crear": {
+  "huella": "81b2b4ae6464e82b",
+  "version": 1
+ },
+ "actividades.del_objeto": {
+  "huella": "a11609474185352d",
+  "version": 2
+ },
+ "actividades.detalle": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "actividades.editar": {
+  "huella": "1e7414bbfdd691f0",
+  "version": 1
+ },
+ "actividades.reprogramar": {
+  "huella": "3ab9384affc3b3ad",
+  "version": 1
+ },
+ "actividades.responsables": {
+  "huella": "6d19522d3aa5104d",
+  "version": 2
+ },
+ "actividades.tipos": {
+  "huella": "99334726611ccf58",
+  "version": 1
+ },
+ "adjuntos.archivar": {
+  "huella": "18bc19c082c051e2",
+  "version": 1
+ },
+ "adjuntos.descargar": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "adjuntos.descargar_zip": {
+  "huella": "7d35d668115b3a65",
+  "version": 1
+ },
+ "adjuntos.detalle": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "adjuntos.expediente": {
+  "huella": "7d35d668115b3a65",
+  "version": 1
+ },
+ "adjuntos.listar": {
+  "huella": "99f86df50337d911",
+  "version": 2
+ },
+ "adjuntos.reemplazar": {
+  "huella": "36ca2652f7ebfc35",
+  "version": 1
+ },
+ "adjuntos.subir": {
+  "huella": "7f59882f40e7ca74",
+  "version": 1
+ },
+ "adjuntos.subir_varios": {
+  "huella": "a47defa0d0dbe3ff",
+  "version": 1
+ },
+ "adjuntos.versiones": {
+  "huella": "56b961b13b750b93",
+  "version": 2
+ },
+ "asistente.borrar": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "asistente.conversacion": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "asistente.conversaciones": {
+  "huella": "edbf2a7d93296a9b",
+  "version": 1
+ },
+ "asistente.enviar": {
+  "huella": "2a485daaa3c2154a",
+  "version": 1
+ },
+ "asistente.reanudar": {
+  "huella": "efb398cd2661e5da",
+  "version": 1
+ },
+ "auditoria.historial": {
+  "huella": "f77775b050c16c7b",
+  "version": 1
+ },
+ "automatizaciones.activar": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "automatizaciones.aprobaciones": {
+  "huella": "267bd74b8b5de73d",
+  "version": 2
+ },
+ "automatizaciones.aprobar": {
+  "huella": "9dae52a04274949d",
+  "version": 1
+ },
+ "automatizaciones.avisos": {
+  "huella": "5ebdb72edb2adf0b",
+  "version": 2
+ },
+ "automatizaciones.borrar_conocimiento": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "automatizaciones.bot": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "automatizaciones.bots": {
+  "huella": "a6ecc364e670b396",
+  "version": 1
+ },
+ "automatizaciones.cancelar": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "automatizaciones.catalogo": {
+  "huella": "8b9bec42f19a0b73",
+  "version": 1
+ },
+ "automatizaciones.cerrar_conversacion": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "automatizaciones.conocimiento": {
+  "huella": "07fde242084dde0f",
+  "version": 1
+ },
+ "automatizaciones.consumo_ia": {
+  "huella": "26f6e285e3c23171",
+  "version": 2
+ },
+ "automatizaciones.conversacion": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "automatizaciones.conversaciones": {
+  "huella": "da8a6a53c0a88aaf",
+  "version": 1
+ },
+ "automatizaciones.crear": {
+  "huella": "c549eb51f00ba2c6",
+  "version": 3
+ },
+ "automatizaciones.crear_bot": {
+  "huella": "fd9845a3cf9bea10",
+  "version": 1
+ },
+ "automatizaciones.crear_conocimiento": {
+  "huella": "5d64b0e3bb9606bc",
+  "version": 1
+ },
+ "automatizaciones.cuentas": {
+  "huella": "99334726611ccf58",
+  "version": 1
+ },
+ "automatizaciones.detalle": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "automatizaciones.devolver_al_bot": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "automatizaciones.editar": {
+  "huella": "a959cec5056ea08d",
+  "version": 3
+ },
+ "automatizaciones.editar_bot": {
+  "huella": "7f8238788e0d2765",
+  "version": 1
+ },
+ "automatizaciones.editar_conocimiento": {
+  "huella": "c07d7d481b4aae1a",
+  "version": 1
+ },
+ "automatizaciones.ejecucion": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "automatizaciones.ejecuciones": {
+  "huella": "46cfd09a5ec2cf6a",
+  "version": 3
+ },
+ "automatizaciones.enviar_a_bot": {
+  "huella": "f428128db5f409ca",
+  "version": 1
+ },
+ "automatizaciones.listar": {
+  "huella": "3287bad719d2ecf8",
+  "version": 2
+ },
+ "automatizaciones.marcar_leido": {
+  "huella": "b07923a2add7a659",
+  "version": 1
+ },
+ "automatizaciones.pausar": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "automatizaciones.rechazar": {
+  "huella": "c4971fd4099360eb",
+  "version": 1
+ },
+ "automatizaciones.reintentar": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "automatizaciones.responder_como_humano": {
+  "huella": "2411dfc96417b0ef",
+  "version": 1
+ },
+ "automatizaciones.rotar_webhook": {
+  "huella": "5c22fd3dd93c9e23",
+  "version": 1
+ },
+ "automatizaciones.tomar_conversacion": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "bandeja.adjunto": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "bandeja.agentes": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "bandeja.anotar": {
+  "huella": "261bcc543c0f5a3a",
+  "version": 1
+ },
+ "bandeja.asignar": {
+  "huella": "7d014a2c6d4f64de",
+  "version": 1
+ },
+ "bandeja.bandeja": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "bandeja.bandejas": {
+  "huella": "267bd74b8b5de73d",
+  "version": 1
+ },
+ "bandeja.barrer": {
+  "huella": "99334726611ccf58",
+  "version": 1
+ },
+ "bandeja.buscar": {
+  "huella": "12bbd6ae80d0159d",
+  "version": 1
+ },
+ "bandeja.cambiar_estado": {
+  "huella": "d8440dc30e9115fb",
+  "version": 1
+ },
+ "bandeja.cambios": {
+  "huella": "b5256d0bac13d0d8",
+  "version": 1
+ },
+ "bandeja.canales": {
+  "huella": "99334726611ccf58",
+  "version": 1
+ },
+ "bandeja.clave_push": {
+  "huella": "99334726611ccf58",
+  "version": 1
+ },
+ "bandeja.conversacion": {
+  "huella": "df5aeaefc0852b39",
+  "version": 1
+ },
+ "bandeja.conversaciones": {
+  "huella": "cc82e82ee32eab34",
+  "version": 1
+ },
+ "bandeja.crear_bandeja": {
+  "huella": "9856a0c25950dbec",
+  "version": 1
+ },
+ "bandeja.devolver_al_bot": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "bandeja.editar_bandeja": {
+  "huella": "6de9be66e50d1471",
+  "version": 1
+ },
+ "bandeja.esperando_respuesta": {
+  "huella": "d16b080e8d4d3435",
+  "version": 1
+ },
+ "bandeja.evento": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "bandeja.eventos": {
+  "huella": "7a671b9af2bf3fdc",
+  "version": 1
+ },
+ "bandeja.identidades": {
+  "huella": "1e7ad9c7fb9f3343",
+  "version": 1
+ },
+ "bandeja.iniciar": {
+  "huella": "f06be0045c6aa756",
+  "version": 1
+ },
+ "bandeja.ligar_contacto": {
+  "huella": "2aaa2302ebdee360",
+  "version": 1
+ },
+ "bandeja.marcar_leida": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "bandeja.opciones_de_envio": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "bandeja.ping": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "bandeja.quitar_push": {
+  "huella": "f7393433cb3c1bec",
+  "version": 1
+ },
+ "bandeja.reintentar": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "bandeja.reprocesar_evento": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "bandeja.responder": {
+  "huella": "b61950e68f3406fb",
+  "version": 1
+ },
+ "bandeja.sin_actividad": {
+  "huella": "cea7ee5e35ecd4af",
+  "version": 1
+ },
+ "bandeja.suscribir_push": {
+  "huella": "92a5c854c8c1d8cf",
+  "version": 1
+ },
+ "bandeja.tomar": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "campos.activar": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "campos.definir": {
+  "huella": "8282da041ca077d1",
+  "version": 1
+ },
+ "campos.desactivar": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "campos.detalle": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "campos.editar": {
+  "huella": "ed3de8553b824098",
+  "version": 1
+ },
+ "campos.listar": {
+  "huella": "8b862db506a85102",
+  "version": 1
+ },
+ "campos.modelos": {
+  "huella": "99334726611ccf58",
+  "version": 1
+ },
+ "canal_correo.correo": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "canal_correo.ignorados": {
+  "huella": "f4dff2374585ea76",
+  "version": 1
+ },
+ "canal_correo.iniciar": {
+  "huella": "5aca4e94858a26d5",
+  "version": 1
+ },
+ "canal_correo.ligar_conversacion": {
+  "huella": "e3ae14cd5a7c752f",
+  "version": 1
+ },
+ "canal_correo.por_revisar": {
+  "huella": "f4dff2374585ea76",
+  "version": 1
+ },
+ "canal_correo.quitar_supresion": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "canal_correo.supresiones": {
+  "huella": "f4dff2374585ea76",
+  "version": 1
+ },
+ "canal_correo.suprimir": {
+  "huella": "7969ea5db7c4a164",
+  "version": 1
+ },
+ "canal_instagram.actualizar_perfil": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "canal_instagram.comentarios": {
+  "huella": "f4f2d117995e4b15",
+  "version": 1
+ },
+ "canal_instagram.completar_login": {
+  "huella": "506309c8c799853e",
+  "version": 1
+ },
+ "canal_instagram.conectar": {
+  "huella": "d70d5e7b64481a97",
+  "version": 1
+ },
+ "canal_instagram.redescargar_adjunto": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "canal_instagram.responder_en_privado": {
+  "huella": "ae294f29c7d5333c",
+  "version": 1
+ },
+ "canal_instagram.url_autorizacion": {
+  "huella": "8389989525c6194a",
+  "version": 1
+ },
+ "canal_messenger.conectar": {
+  "huella": "93782589a950d3a2",
+  "version": 1
+ },
+ "canal_messenger.enviar_plantilla": {
+  "huella": "1e0f8d2b39d8394d",
+  "version": 1
+ },
+ "canal_messenger.estado": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "canal_messenger.plantillas": {
+  "huella": "e8af4580b8c57c62",
+  "version": 1
+ },
+ "canal_messenger.redescargar_adjunto": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "canal_messenger.responder_como_persona": {
+  "huella": "50dac1e764e3b78a",
+  "version": 1
+ },
+ "canal_messenger.revisar_hilo": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "canal_messenger.sincronizar_plantillas": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "canal_messenger.suscribir": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "canal_sms.bajas": {
+  "huella": "061a69d7d16d61d9",
+  "version": 1
+ },
+ "canal_sms.dar_de_baja": {
+  "huella": "937a3d08cf5104e1",
+  "version": 1
+ },
+ "canal_sms.estimar": {
+  "huella": "5c9f87bdb87ee9a8",
+  "version": 1
+ },
+ "canal_sms.iniciar": {
+  "huella": "1b2428b7aacaadf8",
+  "version": 1
+ },
+ "canal_sms.reactivar": {
+  "huella": "937a3d08cf5104e1",
+  "version": 1
+ },
+ "canal_sms.uso": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "canal_telegram.chats": {
+  "huella": "07c0908be398443e",
+  "version": 1
+ },
+ "canal_telegram.configurar_webhook": {
+  "huella": "98bc5c058b0aff75",
+  "version": 1
+ },
+ "canal_telegram.ping": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "canal_web.configuracion": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "canal_web.configurar": {
+  "huella": "c71a41f06b90b14f",
+  "version": 1
+ },
+ "canal_web.revocar": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "canal_web.visitante": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "canal_web.visitantes": {
+  "huella": "4134fdbd14cd1b3c",
+  "version": 1
+ },
+ "canal_whatsapp.conectar": {
+  "huella": "3faf9f41de76be80",
+  "version": 1
+ },
+ "canal_whatsapp.enviar_plantilla": {
+  "huella": "1e0f8d2b39d8394d",
+  "version": 1
+ },
+ "canal_whatsapp.iniciar_con_plantilla": {
+  "huella": "d482329f852513d1",
+  "version": 1
+ },
+ "canal_whatsapp.plantillas": {
+  "huella": "e8af4580b8c57c62",
+  "version": 1
+ },
+ "canal_whatsapp.redescargar_adjunto": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "canal_whatsapp.sincronizar_plantillas": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "catalogo.aplicar_ajuste": {
+  "huella": "0a65c136731a2d24",
+  "version": 1
+ },
+ "catalogo.archivar_producto": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "catalogo.buscar": {
+  "huella": "1df394ca5b8c446f",
+  "version": 1
+ },
+ "catalogo.cambiar_precio": {
+  "huella": "426ed0d64b45d0b3",
+  "version": 1
+ },
+ "catalogo.categorias": {
+  "huella": "6d19522d3aa5104d",
+  "version": 2
+ },
+ "catalogo.copiar_lista": {
+  "huella": "fdbfb071ee9d6f2a",
+  "version": 1
+ },
+ "catalogo.crear_categoria": {
+  "huella": "8692fe7b311d345a",
+  "version": 1
+ },
+ "catalogo.crear_lista": {
+  "huella": "e2b899547e69758e",
+  "version": 1
+ },
+ "catalogo.crear_producto": {
+  "huella": "f26b3048966034e6",
+  "version": 1
+ },
+ "catalogo.editar_categoria": {
+  "huella": "55a124d3e5e4c1f3",
+  "version": 1
+ },
+ "catalogo.editar_lista": {
+  "huella": "c5be07bc5f33f67e",
+  "version": 1
+ },
+ "catalogo.editar_producto": {
+  "huella": "c7530754378e0083",
+  "version": 1
+ },
+ "catalogo.guardar_tabla": {
+  "huella": "209ecd4edc0305d5",
+  "version": 1
+ },
+ "catalogo.historial_lista": {
+  "huella": "f4dff2374585ea76",
+  "version": 2
+ },
+ "catalogo.historial_producto": {
+  "huella": "f4dff2374585ea76",
+  "version": 2
+ },
+ "catalogo.lista": {
+  "huella": "49b5550c41631b30",
+  "version": 2
+ },
+ "catalogo.listas": {
+  "huella": "6d19522d3aa5104d",
+  "version": 2
+ },
+ "catalogo.poner_precio": {
+  "huella": "78586c76647c0010",
+  "version": 1
+ },
+ "catalogo.previa_ajuste": {
+  "huella": "73f3f9c80e9be7e5",
+  "version": 1
+ },
+ "catalogo.producto": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "catalogo.productos": {
+  "huella": "cef4dd7b7cb2720d",
+  "version": 2
+ },
+ "catalogo.quitar_precio": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "catalogo.reactivar_producto": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "comisiones.ajustar": {
+  "huella": "92a86e429b5ce3c9",
+  "version": 1
+ },
+ "comisiones.calcular": {
+  "huella": "b230d8c358994f47",
+  "version": 1
+ },
+ "comisiones.cerrar_periodo": {
+  "huella": "2e983a4338156fb1",
+  "version": 1
+ },
+ "comisiones.desmarcar_pagadas": {
+  "huella": "c75ab270842d68a9",
+  "version": 1
+ },
+ "comisiones.detalle": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "comisiones.exportar": {
+  "huella": "2bb28323030fabde",
+  "version": 1
+ },
+ "comisiones.fuentes": {
+  "huella": "99334726611ccf58",
+  "version": 1
+ },
+ "comisiones.listado": {
+  "huella": "3136f1a746f78038",
+  "version": 1
+ },
+ "comisiones.marcar_pagadas": {
+  "huella": "de8df78d5d7e9474",
+  "version": 2
+ },
+ "comisiones.periodos": {
+  "huella": "267bd74b8b5de73d",
+  "version": 1
+ },
+ "comisiones.personas": {
+  "huella": "99334726611ccf58",
+  "version": 1
+ },
+ "comisiones.reabrir_periodo": {
+  "huella": "0ec564f2dc10943b",
+  "version": 1
+ },
+ "comisiones.regla_crear": {
+  "huella": "61d47048259f4537",
+  "version": 1
+ },
+ "comisiones.regla_detalle": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "comisiones.regla_editar": {
+  "huella": "6e20e22c3dc72b0e",
+  "version": 1
+ },
+ "comisiones.regla_eliminar": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "comisiones.reglas": {
+  "huella": "267bd74b8b5de73d",
+  "version": 1
+ },
+ "comisiones.reporte": {
+  "huella": "be860732318e9df0",
+  "version": 1
+ },
+ "comisiones.revertir_ajuste": {
+  "huella": "a48d7fc7471034db",
+  "version": 1
+ },
+ "comisiones.revertir_pago": {
+  "huella": "a48d7fc7471034db",
+  "version": 1
+ },
+ "compras.buscar_producto": {
+  "huella": "7fa90a7466a63174",
+  "version": 1
+ },
+ "compras.calcular": {
+  "huella": "7798c8a3d3e8e994",
+  "version": 1
+ },
+ "compras.cancelar": {
+  "huella": "8d8f72be3974f34b",
+  "version": 1
+ },
+ "compras.cancelar_factura": {
+  "huella": "8d8f72be3974f34b",
+  "version": 1
+ },
+ "compras.crear": {
+  "huella": "458ed7078d83d8a3",
+  "version": 1
+ },
+ "compras.editar": {
+  "huella": "482c2f81d2a5f374",
+  "version": 1
+ },
+ "compras.enviar": {
+  "huella": "c2710ef7deba584a",
+  "version": 1
+ },
+ "compras.enviar_correo": {
+  "huella": "74a6fc192855ffda",
+  "version": 1
+ },
+ "compras.factura": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "compras.facturas": {
+  "huella": "990e10b003583eff",
+  "version": 2
+ },
+ "compras.orden": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "compras.ordenes": {
+  "huella": "4bea4bbf13d6cadf",
+  "version": 2
+ },
+ "compras.pagar_factura": {
+  "huella": "308a59d71c309489",
+  "version": 1
+ },
+ "compras.reabrir": {
+  "huella": "c2710ef7deba584a",
+  "version": 1
+ },
+ "compras.recibir": {
+  "huella": "6f1aa94bf6a06d7f",
+  "version": 2
+ },
+ "compras.registrar_factura": {
+  "huella": "541edd01f5ab2132",
+  "version": 1
+ },
+ "compras.revertir_recepcion": {
+  "huella": "8d8f72be3974f34b",
+  "version": 1
+ },
+ "contactos.actualizar": {
+  "huella": "75a4d85f0ca7e6b5",
+  "version": 1
+ },
+ "contactos.actualizar_direccion": {
+  "huella": "301f14fa244e1de8",
+  "version": 1
+ },
+ "contactos.actualizar_persona": {
+  "huella": "762204dfcdfea1a4",
+  "version": 1
+ },
+ "contactos.actualizar_telefono": {
+  "huella": "7a2717c25978a36d",
+  "version": 1
+ },
+ "contactos.agregar_direccion": {
+  "huella": "433d6228f4c0e164",
+  "version": 1
+ },
+ "contactos.agregar_persona": {
+  "huella": "2c47a746052b98df",
+  "version": 1
+ },
+ "contactos.agregar_telefono": {
+  "huella": "3cd03f1c746f3a21",
+  "version": 1
+ },
+ "contactos.archivar": {
+  "huella": "18bc19c082c051e2",
+  "version": 1
+ },
+ "contactos.buscar": {
+  "huella": "8917f5d10825b5fe",
+  "version": 1
+ },
+ "contactos.crear": {
+  "huella": "57a971ec9a56e753",
+  "version": 1
+ },
+ "contactos.detalle": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "contactos.duplicados": {
+  "huella": "b415babe1c59f51f",
+  "version": 1
+ },
+ "contactos.etiquetas": {
+  "huella": "6d19522d3aa5104d",
+  "version": 2
+ },
+ "contactos.fusionar": {
+  "huella": "4927ca68be9f3cbe",
+  "version": 1
+ },
+ "contactos.lista": {
+  "huella": "4b62e967cc7ed93a",
+  "version": 2
+ },
+ "contactos.quitar_direccion": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "contactos.quitar_persona": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "contactos.quitar_telefono": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "contactos.reactivar": {
+  "huella": "18bc19c082c051e2",
+  "version": 1
+ },
+ "contactos.responsables": {
+  "huella": "6d19522d3aa5104d",
+  "version": 2
+ },
+ "embudo.creador_de_documento": {
+  "huella": "99334726611ccf58",
+  "version": 1
+ },
+ "embudo.crear": {
+  "huella": "3d1fb97eff84af8f",
+  "version": 1
+ },
+ "embudo.crear_documento": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "embudo.detalle": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "embudo.editar": {
+  "huella": "2448b915966537fb",
+  "version": 1
+ },
+ "embudo.enlazar_documento": {
+  "huella": "7fa869b4206fce5b",
+  "version": 1
+ },
+ "embudo.etapa_inicial": {
+  "huella": "99334726611ccf58",
+  "version": 1
+ },
+ "embudo.etapas": {
+  "huella": "99334726611ccf58",
+  "version": 1
+ },
+ "embudo.ganar": {
+  "huella": "c2710ef7deba584a",
+  "version": 1
+ },
+ "embudo.indicadores": {
+  "huella": "9018ba4805562833",
+  "version": 1
+ },
+ "embudo.lista": {
+  "huella": "a9b60e39957ff17d",
+  "version": 2
+ },
+ "embudo.motivos": {
+  "huella": "99334726611ccf58",
+  "version": 1
+ },
+ "embudo.mover": {
+  "huella": "593b7156396b926d",
+  "version": 1
+ },
+ "embudo.perder": {
+  "huella": "10aaa41566a7103a",
+  "version": 1
+ },
+ "embudo.reabrir": {
+  "huella": "e30e3e40abde746f",
+  "version": 1
+ },
+ "embudo.tablero": {
+  "huella": "91ad1845a50d3e32",
+  "version": 1
+ },
+ "embudo.ultima_abierta": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "firmas.firmar": {
+  "huella": "e1ef48e0099ab641",
+  "version": 1
+ },
+ "firmas.listar": {
+  "huella": "4b17f1c18111db07",
+  "version": 1
+ },
+ "firmas.verificar": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "folios.fijar_ultimo": {
+  "huella": "754ed7d376fa12df",
+  "version": 1
+ },
+ "folios.series": {
+  "huella": "dd4994b55b3a2534",
+  "version": 2
+ },
+ "gastos.aprobar": {
+  "huella": "18bc19c082c051e2",
+  "version": 1
+ },
+ "gastos.cancelar": {
+  "huella": "a48d7fc7471034db",
+  "version": 1
+ },
+ "gastos.categoria_crear": {
+  "huella": "34cc563a06842dc9",
+  "version": 1
+ },
+ "gastos.categoria_editar": {
+  "huella": "2a4b22d49a08c24c",
+  "version": 1
+ },
+ "gastos.categorias": {
+  "huella": "5446c7fb4c560f97",
+  "version": 1
+ },
+ "gastos.comprobante_adjuntar": {
+  "huella": "d1add0359d316f0d",
+  "version": 1
+ },
+ "gastos.comprobante_quitar": {
+  "huella": "a08c383015dd8767",
+  "version": 1
+ },
+ "gastos.corregir": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "gastos.crear": {
+  "huella": "bd7b903e4931982d",
+  "version": 1
+ },
+ "gastos.detalle": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "gastos.editar": {
+  "huella": "ace0b81cfdadfef2",
+  "version": 1
+ },
+ "gastos.enviar": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "gastos.exportar": {
+  "huella": "5ee17cb8113cc4fc",
+  "version": 1
+ },
+ "gastos.exportar_reporte": {
+  "huella": "f99a4461f6e28af2",
+  "version": 1
+ },
+ "gastos.listado": {
+  "huella": "a83368ddb95fd048",
+  "version": 1
+ },
+ "gastos.personas": {
+  "huella": "99334726611ccf58",
+  "version": 1
+ },
+ "gastos.rechazar": {
+  "huella": "a48d7fc7471034db",
+  "version": 1
+ },
+ "gastos.reembolsar": {
+  "huella": "2acef43e436b1fec",
+  "version": 1
+ },
+ "gastos.reporte": {
+  "huella": "f99a4461f6e28af2",
+  "version": 1
+ },
+ "gastos.revertir_reembolso": {
+  "huella": "a48d7fc7471034db",
+  "version": 1
+ },
+ "importar.contactos.aplicar": {
+  "huella": "7a5a4b704e809fa2",
+  "version": 1
+ },
+ "importar.contactos.previa": {
+  "huella": "c0c98d3be4917258",
+  "version": 1
+ },
+ "importar.existencias.aplicar": {
+  "huella": "7a5a4b704e809fa2",
+  "version": 1
+ },
+ "importar.existencias.previa": {
+  "huella": "c0c98d3be4917258",
+  "version": 1
+ },
+ "importar.oportunidades.aplicar": {
+  "huella": "7a5a4b704e809fa2",
+  "version": 1
+ },
+ "importar.oportunidades.previa": {
+  "huella": "c0c98d3be4917258",
+  "version": 1
+ },
+ "importar.productos.aplicar": {
+  "huella": "7a5a4b704e809fa2",
+  "version": 1
+ },
+ "importar.productos.previa": {
+  "huella": "c0c98d3be4917258",
+  "version": 1
+ },
+ "inventario.ajuste": {
+  "huella": "07b5d7465ab3d996",
+  "version": 1
+ },
+ "inventario.almacenes": {
+  "huella": "6d19522d3aa5104d",
+  "version": 2
+ },
+ "inventario.aplicar_conteo": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "inventario.cancelar_conteo": {
+  "huella": "5682d39ab5776288",
+  "version": 1
+ },
+ "inventario.capturar_conteo": {
+  "huella": "09ae07a17f197cda",
+  "version": 1
+ },
+ "inventario.conteo": {
+  "huella": "36e36682784fb1d4",
+  "version": 2
+ },
+ "inventario.conteos": {
+  "huella": "6d19522d3aa5104d",
+  "version": 2
+ },
+ "inventario.crear_conteo": {
+  "huella": "5b41bbf2efbb0070",
+  "version": 1
+ },
+ "inventario.entrada": {
+  "huella": "76ac3133380da292",
+  "version": 1
+ },
+ "inventario.existencia": {
+  "huella": "057d24497f94e007",
+  "version": 1
+ },
+ "inventario.existencias": {
+  "huella": "11f1e5beddee1e22",
+  "version": 2
+ },
+ "inventario.guardar_almacen": {
+  "huella": "b592743b9ea27621",
+  "version": 1
+ },
+ "inventario.kardex": {
+  "huella": "c1be1e0f324b26cc",
+  "version": 2
+ },
+ "inventario.movimiento": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "inventario.recalcular_existencias": {
+  "huella": "2b9194f09255043d",
+  "version": 1
+ },
+ "inventario.revertir": {
+  "huella": "13398f38aa4602a9",
+  "version": 1
+ },
+ "inventario.salida": {
+  "huella": "4c9d41e6cd01b6de",
+  "version": 1
+ },
+ "inventario.traspaso": {
+  "huella": "4559f633bd09280d",
+  "version": 1
+ },
+ "mcp.conexiones": {
+  "huella": "f5b1bfadc5af8eef",
+  "version": 1
+ },
+ "mcp.revocar_conexion": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "meta.altas": {
+  "huella": "267bd74b8b5de73d",
+  "version": 1
+ },
+ "meta.barrer": {
+  "huella": "99334726611ccf58",
+  "version": 1
+ },
+ "meta.crear_cuenta": {
+  "huella": "f7f0d82b84490798",
+  "version": 1
+ },
+ "meta.cuentas": {
+  "huella": "267bd74b8b5de73d",
+  "version": 1
+ },
+ "meta.descartar_alta": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "meta.eliminar_cuenta": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "meta.evento": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "meta.eventos": {
+  "huella": "a52f4dad95aa504a",
+  "version": 1
+ },
+ "meta.reanudar_alta": {
+  "huella": "9d4c141e912fe7a7",
+  "version": 1
+ },
+ "meta.recibir_alta": {
+  "huella": "4ea7952d74366a4c",
+  "version": 1
+ },
+ "meta.reemplazar_token": {
+  "huella": "aada926db3609a22",
+  "version": 1
+ },
+ "meta.reenrutar_evento": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "meta.renovar_token": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "meta.verificar_token": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "organizacion.agregar_miembro": {
+  "huella": "d48bad5279f8c3e5",
+  "version": 1
+ },
+ "organizacion.asignar_huerfanos": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "organizacion.crear": {
+  "huella": "e99a6fa377a99d19",
+  "version": 1
+ },
+ "organizacion.desactivar": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "organizacion.detalle": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "organizacion.editar": {
+  "huella": "2e46072860ab5265",
+  "version": 1
+ },
+ "organizacion.elegir": {
+  "huella": "4a114560bb3cac3f",
+  "version": 1
+ },
+ "organizacion.listado": {
+  "huella": "3327f020504d3ea1",
+  "version": 1
+ },
+ "organizacion.quitar_miembro": {
+  "huella": "d48bad5279f8c3e5",
+  "version": 1
+ },
+ "organizacion.reactivar": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "pagos.antiguedad": {
+  "huella": "e3c85c1516c2ed82",
+  "version": 2
+ },
+ "pagos.aplicar_anticipo": {
+  "huella": "af800c2703c75157",
+  "version": 1
+ },
+ "pagos.bandeja": {
+  "huella": "ef5c5c9f8dfaa692",
+  "version": 2
+ },
+ "pagos.caja": {
+  "huella": "760b8f933584cc68",
+  "version": 1
+ },
+ "pagos.clientes_con_saldo": {
+  "huella": "267bd74b8b5de73d",
+  "version": 2
+ },
+ "pagos.cuenta": {
+  "huella": "85bf91ad95cfa076",
+  "version": 1
+ },
+ "pagos.del_documento": {
+  "huella": "1be9842db088b16a",
+  "version": 2
+ },
+ "pagos.estado_de_cuenta": {
+  "huella": "052d88e4699da67b",
+  "version": 2
+ },
+ "pagos.proveedores": {
+  "huella": "eebf34a096925ecb",
+  "version": 2
+ },
+ "pagos.recibo": {
+  "huella": "119afcc53b37285f",
+  "version": 1
+ },
+ "pagos.registrar_cobro": {
+  "huella": "d59d7c9c1b02952d",
+  "version": 1
+ },
+ "pagos.registrar_devolucion": {
+  "huella": "72acc5fb24fe41f0",
+  "version": 2
+ },
+ "pagos.registrar_pago_a_persona": {
+  "huella": "b85ab32c9ed73462",
+  "version": 1
+ },
+ "pagos.registrar_pago_a_proveedor": {
+  "huella": "7f6eaed251bc2913",
+  "version": 1
+ },
+ "pagos.repartir": {
+  "huella": "f61a02074c46b0bc",
+  "version": 1
+ },
+ "pagos.revertir": {
+  "huella": "2fa9ff7baf9eeff2",
+  "version": 1
+ },
+ "pagos.revertir_recibo": {
+  "huella": "9d9c9ee7804d4b7b",
+  "version": 1
+ },
+ "permisos.activar": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "permisos.ajustes": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "permisos.asignar_rol": {
+  "huella": "d0d3a0d78a2d32e9",
+  "version": 1
+ },
+ "permisos.crear_usuario": {
+  "huella": "7bc470aaad134176",
+  "version": 2
+ },
+ "permisos.desactivar": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "permisos.guardar_ajustes": {
+  "huella": "f63e7a4b50135e28",
+  "version": 1
+ },
+ "permisos.roles": {
+  "huella": "99334726611ccf58",
+  "version": 1
+ },
+ "permisos.usuarios": {
+  "huella": "49c41bd0203b4999",
+  "version": 1
+ },
+ "portal.accesos": {
+  "huella": "f4dff2374585ea76",
+  "version": 1
+ },
+ "portal.adjuntos_visibles": {
+  "huella": "50113eb9d4641555",
+  "version": 1
+ },
+ "portal.atender_solicitud": {
+  "huella": "f3fd5c19f1598ee2",
+  "version": 1
+ },
+ "portal.cuenta": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "portal.cuentas": {
+  "huella": "58095d8461be1e3b",
+  "version": 1
+ },
+ "portal.documentos": {
+  "huella": "ece404d21a99fda7",
+  "version": 1
+ },
+ "portal.invitar": {
+  "huella": "a3ded64e55257903",
+  "version": 1
+ },
+ "portal.marcar_visible": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "portal.quitar_visible": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "portal.reactivar": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "portal.recursos": {
+  "huella": "99334726611ccf58",
+  "version": 1
+ },
+ "portal.reenviar_invitacion": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "portal.revisar_documento": {
+  "huella": "a19d30f13cc4481c",
+  "version": 1
+ },
+ "portal.revocar": {
+  "huella": "a0b90b7594e9a791",
+  "version": 1
+ },
+ "portal.solicitud": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "portal.solicitudes": {
+  "huella": "a06cbf313540dd54",
+  "version": 1
+ },
+ "pos.abrir_turno": {
+  "huella": "61a3afab6866114b",
+  "version": 1
+ },
+ "pos.buscar_producto": {
+  "huella": "4dcb4ff73906e2e6",
+  "version": 1
+ },
+ "pos.cajas": {
+  "huella": "53b7cc4ce4cb06da",
+  "version": 1
+ },
+ "pos.calcular": {
+  "huella": "a2c86aed6091a05c",
+  "version": 1
+ },
+ "pos.calcular_devolucion": {
+  "huella": "c54dccf5eceb48a6",
+  "version": 1
+ },
+ "pos.cancelar_venta": {
+  "huella": "a48d7fc7471034db",
+  "version": 1
+ },
+ "pos.cerrar_turno": {
+  "huella": "1f895865eb690a4a",
+  "version": 1
+ },
+ "pos.crear_caja": {
+  "huella": "de79bfb02c28cfe2",
+  "version": 1
+ },
+ "pos.devolver_parcial": {
+  "huella": "68dce1c5c0eb2dd1",
+  "version": 1
+ },
+ "pos.devolver_venta": {
+  "huella": "85ebe4df05815ba5",
+  "version": 1
+ },
+ "pos.editar_caja": {
+  "huella": "5b703e44f43f6d4a",
+  "version": 1
+ },
+ "pos.marcar_facturadas": {
+  "huella": "8b46c215523faee4",
+  "version": 1
+ },
+ "pos.registrar_movimiento": {
+  "huella": "edb2c23709027e87",
+  "version": 1
+ },
+ "pos.revertir_movimiento": {
+  "huella": "13398f38aa4602a9",
+  "version": 1
+ },
+ "pos.turno": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "pos.turnos": {
+  "huella": "07456a17b0d9a309",
+  "version": 1
+ },
+ "pos.vender": {
+  "huella": "0f0d3ee58f10c865",
+  "version": 1
+ },
+ "pos.venta": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "pos.ventas": {
+  "huella": "004e9ad30cbca76f",
+  "version": 1
+ },
+ "produccion.cancelar": {
+  "huella": "c4971fd4099360eb",
+  "version": 1
+ },
+ "produccion.consumir": {
+  "huella": "cdbdfb6a04ad7d05",
+  "version": 1
+ },
+ "produccion.crear": {
+  "huella": "f7604bba9d26ad1c",
+  "version": 1
+ },
+ "produccion.crear_lista": {
+  "huella": "821faedbb5f618be",
+  "version": 1
+ },
+ "produccion.detalle": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "produccion.editar": {
+  "huella": "50acc63a730e0609",
+  "version": 1
+ },
+ "produccion.editar_lista": {
+  "huella": "22593cc70a75c770",
+  "version": 1
+ },
+ "produccion.etapas": {
+  "huella": "99334726611ccf58",
+  "version": 1
+ },
+ "produccion.faltantes": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "produccion.guardar_etapa": {
+  "huella": "a50951741f216498",
+  "version": 1
+ },
+ "produccion.liberar": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "produccion.lista_detalle": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "produccion.listado": {
+  "huella": "6e4e3db25b310edd",
+  "version": 1
+ },
+ "produccion.listas": {
+  "huella": "4b89001422fb8706",
+  "version": 1
+ },
+ "produccion.mover_etapa": {
+  "huella": "20dfe09b9d112ced",
+  "version": 1
+ },
+ "produccion.nueva_version": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "produccion.publicar_lista": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "produccion.registrar_avance": {
+  "huella": "9cd7f464e1257932",
+  "version": 1
+ },
+ "produccion.reservar": {
+  "huella": "0e808dc85032af05",
+  "version": 1
+ },
+ "produccion.retirar_lista": {
+  "huella": "a0b90b7594e9a791",
+  "version": 1
+ },
+ "produccion.retrasos": {
+  "huella": "91c6bddb3ee7f66a",
+  "version": 1
+ },
+ "produccion.revertir_avance": {
+  "huella": "fc6bf84f002314f6",
+  "version": 1
+ },
+ "produccion.revertir_consumo": {
+  "huella": "b4e4f7943a59f59a",
+  "version": 1
+ },
+ "produccion.soltar_reservas": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "produccion.terminar": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "produccion.variacion": {
+  "huella": "91c6bddb3ee7f66a",
+  "version": 1
+ },
+ "proyectos.cambiar_estado": {
+  "huella": "847a3cd6007a21c8",
+  "version": 1
+ },
+ "proyectos.crear": {
+  "huella": "9b517dc78d57dd05",
+  "version": 1
+ },
+ "proyectos.detalle": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "proyectos.editar": {
+  "huella": "f951fc64a5878b8a",
+  "version": 1
+ },
+ "proyectos.estados": {
+  "huella": "99334726611ccf58",
+  "version": 1
+ },
+ "proyectos.exportar_horas": {
+  "huella": "9a0e2eb1f123e62d",
+  "version": 1
+ },
+ "proyectos.horas": {
+  "huella": "cddce305f7e4ab5c",
+  "version": 1
+ },
+ "proyectos.horas_anular": {
+  "huella": "a48d7fc7471034db",
+  "version": 1
+ },
+ "proyectos.horas_corregir": {
+  "huella": "06678ef470684697",
+  "version": 1
+ },
+ "proyectos.horas_detalle": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "proyectos.horas_por": {
+  "huella": "344174db675413e9",
+  "version": 1
+ },
+ "proyectos.horas_registrar": {
+  "huella": "b0a8e3b0667f8afc",
+  "version": 1
+ },
+ "proyectos.listado": {
+  "huella": "eab57dea3c9229c4",
+  "version": 1
+ },
+ "proyectos.paquete_cancelar": {
+  "huella": "a48d7fc7471034db",
+  "version": 1
+ },
+ "proyectos.paquete_crear": {
+  "huella": "bf8a8c00e3aa7b86",
+  "version": 1
+ },
+ "proyectos.paquete_editar": {
+  "huella": "d8b1718389318ea6",
+  "version": 1
+ },
+ "proyectos.personas": {
+  "huella": "99334726611ccf58",
+  "version": 1
+ },
+ "proyectos.por_agotarse": {
+  "huella": "5511925e320bfead",
+  "version": 1
+ },
+ "proyectos.revisar_avisos": {
+  "huella": "99334726611ccf58",
+  "version": 1
+ },
+ "proyectos.saldo": {
+  "huella": "c91d238a97e90302",
+  "version": 1
+ },
+ "reportes.catalogo": {
+  "huella": "267bd74b8b5de73d",
+  "version": 1
+ },
+ "reportes.correr": {
+  "huella": "850cf67ba2dda27f",
+  "version": 1
+ },
+ "reportes.exportar": {
+  "huella": "96ce32edeb320a54",
+  "version": 1
+ },
+ "servicio.asignables": {
+  "huella": "267bd74b8b5de73d",
+  "version": 1
+ },
+ "servicio.asignar": {
+  "huella": "5509c3f817641c73",
+  "version": 1
+ },
+ "servicio.cambiar_estado": {
+  "huella": "971d6501e4ddf61d",
+  "version": 1
+ },
+ "servicio.cambiar_prioridad": {
+  "huella": "73c553d27dfe09c8",
+  "version": 1
+ },
+ "servicio.categorias": {
+  "huella": "99334726611ccf58",
+  "version": 1
+ },
+ "servicio.cola": {
+  "huella": "267bd74b8b5de73d",
+  "version": 1
+ },
+ "servicio.comentar": {
+  "huella": "f609c7f10419884f",
+  "version": 1
+ },
+ "servicio.conversacion": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "servicio.crear": {
+  "huella": "cfd8a1552fc40932",
+  "version": 1
+ },
+ "servicio.detalle": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "servicio.editar": {
+  "huella": "f9b679730ff1af6d",
+  "version": 1
+ },
+ "servicio.estados": {
+  "huella": "99334726611ccf58",
+  "version": 1
+ },
+ "servicio.fijar_politica": {
+  "huella": "e408b44aff992b75",
+  "version": 1
+ },
+ "servicio.guardar_categoria": {
+  "huella": "966c840caa0e9040",
+  "version": 1
+ },
+ "servicio.guardar_estado": {
+  "huella": "cf71b84bab18cd53",
+  "version": 1
+ },
+ "servicio.indicadores": {
+  "huella": "d0035f706184e526",
+  "version": 1
+ },
+ "servicio.listado": {
+  "huella": "113d6260154adabd",
+  "version": 1
+ },
+ "servicio.politicas": {
+  "huella": "99334726611ccf58",
+  "version": 1
+ },
+ "servicio.publicar_vencidos": {
+  "huella": "99334726611ccf58",
+  "version": 1
+ },
+ "servicio.reabrir": {
+  "huella": "388b269425a39572",
+  "version": 1
+ },
+ "servicio.tomar": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "ventas.aceptar": {
+  "huella": "c2710ef7deba584a",
+  "version": 1
+ },
+ "ventas.agregar_partida": {
+  "huella": "ac10a9079686e96f",
+  "version": 1
+ },
+ "ventas.calcular_nota": {
+  "huella": "46096ddfda6d4fdb",
+  "version": 1
+ },
+ "ventas.cancelar": {
+  "huella": "9dae52a04274949d",
+  "version": 1
+ },
+ "ventas.cancelar_nota": {
+  "huella": "c4971fd4099360eb",
+  "version": 1
+ },
+ "ventas.crear": {
+  "huella": "06fa9942f2ebc1bb",
+  "version": 2
+ },
+ "ventas.detalle": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "ventas.duplicar": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "ventas.editar": {
+  "huella": "b67b45ad143eb2fb",
+  "version": 2
+ },
+ "ventas.emitir_nota": {
+  "huella": "3c6c24ca25214f16",
+  "version": 1
+ },
+ "ventas.enviar": {
+  "huella": "c2710ef7deba584a",
+  "version": 1
+ },
+ "ventas.enviar_correo": {
+  "huella": "fd23f6f988903ffb",
+  "version": 1
+ },
+ "ventas.listado": {
+  "huella": "51770c86075a7cc2",
+  "version": 2
+ },
+ "ventas.marcar_nota_timbrada": {
+  "huella": "200986263911d41a",
+  "version": 1
+ },
+ "ventas.mover_partida": {
+  "huella": "06cebab1348a59c5",
+  "version": 1
+ },
+ "ventas.nota": {
+  "huella": "4e517600e2925e3c",
+  "version": 1
+ },
+ "ventas.notas": {
+  "huella": "7898f58b31f3a37c",
+  "version": 1
+ },
+ "ventas.nueva_version": {
+  "huella": "18bc19c082c051e2",
+  "version": 1
+ },
+ "ventas.quitar_partida": {
+  "huella": "beeb78400fd84b22",
+  "version": 1
+ },
+ "ventas.reabrir": {
+  "huella": "c2710ef7deba584a",
+  "version": 1
+ },
+ "ventas.registrar_entrega": {
+  "huella": "c193d2fad90ccacf",
+  "version": 1
+ },
+ "ventas.revertir_entrega": {
+  "huella": "9dae52a04274949d",
+  "version": 1
+ },
+ "ventas.vista_previa": {
+  "huella": "4ab1bab7e6778710",
+  "version": 2
+ },
+ "web.cambiar_contrasena": {
+  "huella": "dfdeb5ca51ba3b1e",
+  "version": 1
+ },
+ "web.guardar_mis_datos": {
+  "huella": "b1b5c299f574b34a",
+  "version": 1
+ }
+}

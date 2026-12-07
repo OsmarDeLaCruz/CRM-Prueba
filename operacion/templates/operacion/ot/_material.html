@@ -1,0 +1,40 @@
+{% load djangom_formato %}{% comment %}Material de la OT: requerido, disponible y estado; apartar, surtir (almacén), pedir compra
+y quitar (con confirmación; libera su apartado). Alta con producto del catálogo o descripción libre.{% endcomment %}
+<section class="dm-tarjeta" id="material" aria-labelledby="ot-material-titulo">
+  <div class="ot-seccion-cabeza">
+    <h2 id="ot-material-titulo">Material</h2>
+    {% if acciones.comprar and faltante %}<form method="post" action="{% url 'operacion:ot_compra' ot.pk %}" data-confirmar="¿Pedir a compras todo lo faltante?" data-confirmar-detalle="Se crea una solicitud con lo que no alcanza del almacén." data-confirmar-boton="Pedir compra">{% csrf_token %}<button class="dm-btn dm-btn-chico" type="submit">Solicitar todo lo faltante</button></form>{% endif %}
+  </div>
+  {% if materiales %}
+  <table class="dm-tabla" data-compacta>
+    <thead><tr><th scope="col">Descripción</th><th scope="col">Equipo</th><th scope="col" class="dm-cifra">Requerido</th><th scope="col" class="dm-cifra">Disponible</th><th scope="col">Estado</th><th scope="col"><span class="co-oculto">Acciones</span></th></tr></thead>
+    <tbody>{% for m in materiales %}
+      <tr>
+        <td data-etiqueta="Descripción" data-movil="titulo">{% if m.producto %}{% url 'almacen:producto_kardex' m.producto_id as url_kardex %}<span class="ot-codigo">{% if url_kardex %}<a href="{{ url_kardex }}">{{ m.producto.codigo }}</a>{% else %}{{ m.producto.codigo }}{% endif %}</span> {% endif %}{{ m.descripcion }}{% if m.solicitado_almacen_en %}<br><span class="co-tenue">Pedido al almacén el {{ m.solicitado_almacen_en|fecha_corta }}</span>{% endif %}</td>
+        <td data-etiqueta="Equipo">{% if m.equipo %}Equipo {{ m.equipo.orden }}{% else %}<span class="co-tenue">De la OT</span>{% endif %}</td>
+        <td data-etiqueta="Requerido" class="dm-cifra">{{ m.cantidad|cantidad }}</td>
+        <td data-etiqueta="Disponible" class="dm-cifra" data-movil="cifra">{% if m.disponible is None %}<span class="co-tenue">—</span>{% else %}<span{% if not m.alcanza and m.estado == "pendiente" %} class="ot-atrasada"{% endif %}>{{ m.disponible|cantidad }}</span>{% endif %}</td>
+        <td data-etiqueta="Estado" data-movil="estado"><span class="dm-chip" data-tono="{{ m.tono }}">{% if m.estado == "pendiente" and m.con_solicitud %}Compra solicitada{% else %}{{ m.get_estado_display }}{% endif %}</span></td>
+        <td data-etiqueta="Acciones" data-movil="accion"><div class="dm-acciones">
+          {% if m.estado == "pendiente" or m.estado == "requiere_compra" %}
+            {% if acciones.material and m.producto and m.alcanza %}<form method="post" action="{% url 'operacion:ot_material_apartar' ot.pk m.pk %}">{% csrf_token %}<button class="dm-btn dm-btn-chico" type="submit">Apartar</button></form>{% endif %}
+            {% if acciones.comprar and m.estado == "pendiente" and not m.con_solicitud and not m.alcanza %}<form method="post" action="{% url 'operacion:ot_compra' ot.pk %}">{% csrf_token %}<input type="hidden" name="material" value="{{ m.pk }}"><button class="dm-btn dm-btn-chico" type="submit">Pedir</button></form>{% endif %}
+          {% endif %}
+          {% if acciones.surtir and m.producto and m.estado != "surtido" and m.estado != "cancelado" %}{% if m.estado == "apartado" or m.alcanza %}<form method="post" action="{% url 'operacion:ot_material_surtir' ot.pk m.pk %}" data-confirmar="¿Confirmas la salida de {{ m.cantidad|cantidad }} de {{ m.descripcion }}?" data-confirmar-detalle="Sale del almacén para {{ ot.folio }}." data-confirmar-boton="Surtir">{% csrf_token %}<button class="dm-btn dm-btn-chico" type="submit">Surtir</button></form>{% endif %}{% endif %}
+          {% if acciones.material and m.estado != "surtido" and m.estado != "cancelado" %}<form method="post" action="{% url 'operacion:ot_material_cancelar' ot.pk m.pk %}" data-confirmar="¿Quitar este material?" data-confirmar-detalle="{% if m.estado == 'apartado' %}Se libera su apartado. {% endif %}Queda en la bitácora." data-confirmar-boton="Quitar" data-confirmar-peligro>{% csrf_token %}<button class="dm-btn dm-btn-chico dm-btn-peligro" type="submit" aria-label="Quitar {{ m.descripcion }}">Quitar</button></form>{% endif %}
+        </div></td>
+      </tr>{% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="dm-vacio">Sin material registrado.</p>{% endif %}
+  {% if acciones.material %}
+  <details class="ot-editar">
+    <summary class="dm-btn dm-btn-chico">Agregar material</summary>
+    <form class="dm-form ot-material-form" method="post" action="{% url 'operacion:ot_material' ot.pk %}" data-dm-form>
+      {% csrf_token %}
+      {% for campo in form_material %}{% include "djangom/ui/_campo.html" with campo=campo %}{% endfor %}
+      <div class="dm-acciones"><button class="dm-btn" type="submit">Agregar</button></div>
+    </form>
+  </details>
+  {% endif %}
+</section>

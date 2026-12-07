@@ -1,0 +1,41 @@
+{% extends plantilla_base %}{% load static djangom_formato djangom_iconos %}
+{% block title %}Kardex {{ producto.codigo }} · COEBSA{% endblock %}
+{% block cabeza %}{{ block.super }}{% include "almacen/_cabeza.html" %}<link rel="stylesheet" href="{% static 'djangom/periodo/periodo.css' %}"><script src="{% static 'djangom/periodo/periodo.js' %}" defer></script>{% endblock %}
+{% block encabezado %}{{ producto.codigo }}{% endblock %}
+{% block acciones %}{% url 'catalogos:producto_detalle' producto.pk as ficha_url %}{% if ficha_url %}<a class="dm-btn" href="{{ ficha_url }}">Ficha del producto</a>{% endif %}
+{% if puede.editar %}<a class="dm-btn" href="{% url 'almacen:ajuste' %}?producto={{ producto.pk }}">Ajuste manual</a>{% endif %}{% endblock %}
+{% block contenido %}
+{% include "almacen/_migas.html" with actual=producto.codigo %}
+<p class="co-subtitulo">{{ ficha.descripcion_corta|default:producto.nombre }}{% if ficha.marca %} · {{ ficha.marca }}{% endif %}{% if ubicacion %} · {{ ubicacion }}{% endif %}</p>
+<div class="al-cifras">
+  <div class="dm-tarjeta"><span>Físico</span><strong class="dm-cifra">{{ total|cantidad }} {{ producto.unidad_legible }}</strong></div>
+  <div class="dm-tarjeta"><span>Disponible</span><strong class="dm-cifra">{{ disponible|cantidad }}</strong></div>
+  <div class="dm-tarjeta"><span>Mínimo</span><strong class="dm-cifra">{{ producto.extra.inventario_minimo|default:"—" }}</strong></div>
+  <div class="dm-tarjeta"><span>Apartados activos</span><strong class="dm-cifra">{{ apartados|length }}</strong></div>
+</div>
+{% if consolidado and existencias %}<p class="co-tenue">Físico por empresa: {% for e in existencias %}{{ e.almacen.razon_social|default:e.almacen }} {{ e.cantidad|cantidad }}{% if not forloop.last %} · {% endif %}{% endfor %}</p>{% endif %}
+{% if apartados %}<section class="dm-tarjeta al-bloque"><h2>Apartado</h2>
+<table class="dm-tabla" data-compacta><thead><tr><th scope="col">Origen</th><th scope="col">Cliente</th><th scope="col" class="dm-cifra">Pendiente</th><th scope="col">Etapa</th></tr></thead><tbody>
+{% for a in apartados %}<tr><td data-etiqueta="Origen" data-movil="meta">{{ a.get_origen_display }} {{ a.origen_folio }}</td><td data-etiqueta="Cliente" data-movil="titulo">{{ a.cliente|default:"—" }}</td><td data-etiqueta="Pendiente" class="dm-cifra" data-movil="cifra">{{ a.pendiente|cantidad }}</td><td data-etiqueta="Etapa" data-movil="meta">{{ a.get_etapa_display }}</td></tr>{% endfor %}
+</tbody></table></section>{% endif %}
+<section class="dm-tarjeta al-bloque" aria-labelledby="al-kardex"><h2 id="al-kardex">Kardex</h2>
+<form class="dm-filtros" method="get" aria-label="Periodo del kardex">{% include "djangom/periodo/filtro.html" with etiqueta_periodo="Fecha" %}<noscript><button class="dm-btn" type="submit">Filtrar</button></noscript>
+<a class="dm-btn" href="?{% if query %}{{ query }}&amp;{% endif %}exportar=xlsx">{% icon "download" %} Exportar a Excel</a></form>
+<table class="dm-tabla" data-compacta>
+  <caption>{{ periodo.etiqueta }}</caption>
+  <thead><tr><th scope="col">Fecha</th><th scope="col">Tipo</th><th scope="col">Documento</th><th scope="col">Motivo</th><th scope="col" class="dm-cifra">Entra</th><th scope="col" class="dm-cifra">Sale</th><th scope="col" class="dm-cifra">Saldo</th><th scope="col">Usuario</th></tr></thead>
+  <tbody>
+    <tr><td data-etiqueta="Fecha" data-movil="meta">—</td><td data-etiqueta="Tipo" colspan="5" data-movil="meta">Saldo inicial</td><td data-etiqueta="Saldo" class="dm-cifra" data-movil="cifra">{{ inicial|cantidad }}</td><td></td></tr>
+    {% for m in renglones %}<tr>
+      <td data-etiqueta="Fecha" data-movil="meta">{{ m.fecha|fecha_hora }}</td>
+      <td data-etiqueta="Tipo" class="{% if m.es_entrada %}al-bien{% elif m.neto < 0 %}al-error{% endif %}" data-movil="meta">{{ m.etiqueta }}</td>
+      <td data-etiqueta="Documento" data-movil="titulo">{% if m.doc_url %}<a href="{{ m.doc_url }}">{{ m.doc_texto }}</a>{% else %}{{ m.doc_texto|default:"—" }}{% endif %}</td>
+      <td data-etiqueta="Motivo">{{ m.motivo|default:"—" }}</td>
+      <td data-etiqueta="Entra" class="dm-cifra">{% if m.entra %}{{ m.entra|cantidad }}{% endif %}</td>
+      <td data-etiqueta="Sale" class="dm-cifra">{% if m.sale %}{{ m.sale|cantidad }}{% endif %}</td>
+      <td data-etiqueta="Saldo" class="dm-cifra" data-movil="cifra">{{ m.saldo|cantidad }}</td>
+      <td data-etiqueta="Usuario">{{ m.usuario.get_full_name|default:m.usuario|default:"—" }}</td>
+    </tr>{% empty %}<tr><td colspan="8" class="co-tenue">Sin movimientos en el periodo.</td></tr>{% endfor %}
+  </tbody>
+</table></section>
+{% endblock %}

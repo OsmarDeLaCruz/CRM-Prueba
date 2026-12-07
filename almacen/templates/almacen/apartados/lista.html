@@ -1,0 +1,47 @@
+{% extends plantilla_base %}{% load djangom_formato djangom_iconos djangom_vistas %}
+{% block title %}Apartados · COEBSA{% endblock %}
+{% block cabeza %}{{ block.super }}{% include "almacen/_cabeza.html" %}{% endblock %}
+{% block encabezado %}Apartados{% endblock %}
+{% block contenido %}
+<p class="co-tenue co-subtitulo">Material comprometido. En rojo lo que rebasa {{ dias_maximos }} días apartado o su fecha límite.</p>
+{% vistas request %}
+<form class="dm-filtros" id="ap-filtros" method="get" role="search" aria-label="Filtrar apartados">
+  <details class="dm-filtros-plegable">
+    <summary>Filtros <span data-filtros-activos></span></summary>
+    <div class="dm-filtros-cuerpo">
+      <div class="dm-campo"><label for="{{ filtro.q.id_for_label }}">Buscar</label><input type="search" name="q" id="{{ filtro.q.id_for_label }}" value="{{ filtro.q.value|default:'' }}" placeholder="Clave, cliente o folio" maxlength="120" data-autosubmit></div>
+      <div class="dm-campo"><label for="{{ filtro.estado.id_for_label }}">Estado</label><select data-autosubmit name="estado" id="{{ filtro.estado.id_for_label }}">{% for v, t in filtro.fields.estado.choices %}<option value="{{ v }}"{% if estado == v %} selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+      <div class="dm-campo"><label for="{{ filtro.etapa.id_for_label }}">Etapa</label>{{ filtro.etapa }}</div>
+      <noscript><button class="dm-btn" type="submit">Filtrar</button></noscript>
+      {% if hay_filtros %}<a class="dm-btn" href="?">Quitar filtros</a>{% endif %}
+    </div>
+  </details>
+</form>
+{% chips_filtros filtro %}
+<div data-dm-resultados="ap-filtros">
+{% if pagina.object_list %}
+<table class="dm-tabla" data-compacta>
+  <caption>{{ pagina.paginator.count }} apartado{{ pagina.paginator.count|pluralize }}</caption>
+  <thead><tr><th scope="col">Producto</th><th scope="col" class="dm-cifra">Cantidad</th><th scope="col">Origen y cliente</th><th scope="col">Apartado el</th><th scope="col" class="dm-cifra">Antigüedad</th><th scope="col">Estado</th>{% if puede.editar %}<th scope="col"><span class="co-oculto">Acciones</span></th>{% endif %}</tr></thead>
+  <tbody>{% for a in pagina %}<tr>
+    <td data-etiqueta="Producto" data-movil="titulo"><a class="al-clave" href="{% url 'almacen:producto_kardex' a.producto_id %}">{{ a.producto.codigo }}</a><br><small>{{ a.producto.nombre }}</small></td>
+    <td data-etiqueta="Cantidad" class="dm-cifra" data-movil="cifra">{{ a.pendiente|cantidad }}{% if a.consumido %} <small class="co-tenue">de {{ a.cantidad|cantidad }}</small>{% endif %}</td>
+    <td data-etiqueta="Origen" class="al-origen" data-movil="meta">{{ a.get_origen_display }} {% if a.origen_url %}<a href="{{ a.origen_url }}">{{ a.origen_folio }}</a>{% else %}{{ a.origen_folio }}{% endif %}{% if a.cliente %}<br><small class="co-tenue">{{ a.cliente }}</small>{% endif %}</td>
+    <td data-etiqueta="Apartado el">{{ a.creado|fecha_corta }}{% if a.creado_por %}<br><small class="co-tenue">{{ a.creado_por.get_full_name|default:a.creado_por }}</small>{% endif %}</td>
+    <td data-etiqueta="Antigüedad" class="dm-cifra{% if a.antiguo %} al-error{% endif %}">{{ a.dias }} día{{ a.dias|pluralize }}{% if a.fecha_limite %}<br><small class="co-tenue">límite</small> {% if a.activo %}{{ a.fecha_limite|cuando }}{% else %}<small class="co-tenue">{{ a.fecha_limite|fecha_corta }}</small>{% endif %}{% endif %}</td>
+    <td data-etiqueta="Estado" data-movil="estado"><span class="dm-estado" data-tono="{{ a.tono }}">{{ a.estado_texto }}</span>{% if a.vencido_fecha %} <span class="dm-estado" data-tono="error">Vencido</span>{% endif %}{% if a.motivo_liberacion %}<br><small class="co-tenue">{{ a.motivo_liberacion }}</small>{% endif %}</td>
+    {% if puede.editar %}<td data-etiqueta="Acciones" data-movil="accion">{% if a.activo %}<div class="co-en-linea">
+      {% if a.en_otra_empresa %}
+      {% elif a.etapa == "pendiente" %}<form method="post" action="{% url 'almacen:apartado_avanzar' a.pk %}">{% csrf_token %}<button class="dm-btn dm-btn-chico" type="submit">Iniciar preparación</button></form>
+      {% elif a.etapa == "en_preparacion" %}<form method="post" action="{% url 'almacen:apartado_avanzar' a.pk %}">{% csrf_token %}<button class="dm-btn dm-btn-chico" type="submit">Listo para envío</button></form>
+      {% elif a.origen == "remision" %}<a class="dm-btn dm-btn-chico" href="{{ a.remision_url }}">Remisión</a>
+      {% elif a.remision_url %}{% if puede_remisionar %}<a class="dm-btn dm-btn-chico" href="{{ a.remision_url }}">Remisionar</a>{% else %}<small class="co-tenue">Sale con remisión</small>{% endif %}
+      {% else %}<form method="post" action="{% url 'almacen:apartado_entregar' a.pk %}">{% csrf_token %}<button class="dm-btn dm-btn-chico" type="submit" data-confirmar="¿Entregar {{ a.pendiente|cantidad }} de {{ a.producto.codigo }} ({{ a.origen_folio }})?" data-confirmar-detalle="Material interno de la orden: sale del almacén y su renglón queda surtido." data-confirmar-boton="Entregar">Entregar</button></form>{% endif %}
+      <a class="dm-btn dm-btn-chico" href="{% url 'almacen:apartado_liberar' a.pk %}">Liberar</a>
+    </div>{% endif %}</td>{% endif %}
+  </tr>{% endfor %}</tbody>
+</table>
+{% include "djangom/catalogo/_paginacion.html" %}
+{% else %}<div class="dm-vacio"><h2>Sin apartados</h2><p>No hay apartados con estos filtros.</p>{% if hay_filtros %}<a class="dm-btn" href="?">Ver los activos</a>{% else %}<a class="dm-btn" href="{% url 'almacen:inventario' %}">Ir al inventario</a>{% endif %}</div>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,41 @@
+{% extends plantilla_base %}{% load static %}
+{% comment %}Confirmaciones pendientes (djangom.acciones.vistas.confirmaciones): lo que un agente pidió hacer y lo que
+cambiaría según la simulación. Aprobar deja que el agente repita la misma llamada una vez.{% endcomment %}
+{% block title %}Confirmaciones de agentes{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'djangom/acciones/acciones.css' %}">{% endblock %}
+{% block encabezado %}Confirmaciones de agentes{% endblock %}
+{% block acciones %}<a class="dm-btn" href="{% url 'djangom_acciones_crm:tokens' %}">Tokens</a>{% endblock %}
+{% block contenido %}
+{% if confirmaciones %}
+<ul class="dm-acciones-lista">
+  {% for c in confirmaciones %}
+  <li class="dm-tarjeta">
+    <h2>{{ c.accion }}</h2>
+    <p class="dm-acciones-meta">
+      <span>Pidió: {{ c.usuario.nombre }}</span>
+      <span>Vía: {{ c.via }}{% if c.token %} (token {{ c.token.nombre }}){% endif %}</span>
+      <span>Caduca: {{ c.caduca_texto }}</span>
+      {% if c.contaminado %}<span class="dm-chip" data-tono="aviso">Leyó texto de terceros</span>{% endif %}
+    </p>
+    <div class="dm-acciones-bloques">
+      <div><h3>Datos</h3><pre class="dm-acciones-json">{{ c.datos_json }}</pre></div>
+      <div><h3>Lo que cambiaría</h3>{% if c.simulada %}<pre class="dm-acciones-json">{{ c.resumen_json }}</pre>{% else %}<p class="dm-aviso" data-tono="neutro">Esta acción sale del sistema (correo, archivo, timbrado): no se puede simular.</p>{% endif %}</div>
+    </div>
+    {% if puede_editar %}
+    <form autocomplete="off" class="dm-acciones-decidir" method="post" action="{% url 'djangom_acciones_crm:decidir' c.id %}">
+      {% csrf_token %}
+      <div class="dm-campo">
+        <label for="dm-confirmacion-motivo-{{ c.id }}">Motivo (obligatorio para rechazar)</label>
+        <input id="dm-confirmacion-motivo-{{ c.id }}" name="motivo" maxlength="1000">
+      </div>
+      <button class="dm-btn dm-btn-peligro" type="submit" name="decision" value="rechazar">Rechazar</button>
+      <button class="dm-btn dm-btn-primario" type="submit" name="decision" value="aprobar">Aprobar</button>
+    </form>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<div class="dm-vacio"><h2>Nada pendiente</h2><p>Cuando un agente pida algo que necesita tu aprobación, aparece aquí.</p></div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,55 @@
+/* djangom.adjuntos: solo lo que ningún componente de djangom.ui cubre (lista del expediente, zona para soltar
+   archivos, versiones). Colores en tokens --dm-* con un valor de respaldo. */
+.dm-adjuntos { display: grid; gap: 1rem; min-width: 0; }
+.dm-adjuntos-cabecera { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
+.dm-adjuntos-titulo { margin: 0; font-size: 1.125rem; }
+
+.dm-adjuntos-resumen { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: 0 0 .5rem; }
+.dm-adjuntos-cuenta { color: var(--dm-tenue, #5a6472); font-size: .875rem; }
+.dm-adjuntos-checklist { list-style: none; margin: 0; padding: 0; display: grid; }
+.dm-adjuntos-requisito {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .25rem .75rem;
+  padding: .5rem 0; border-top: 1px solid var(--dm-linea, rgb(15 23 42 / .08));
+}
+.dm-adjuntos-requisito:first-child { border-top: 0; }
+.dm-adjuntos-doc { min-width: 0; overflow-wrap: anywhere; }
+.dm-adjuntos-req {
+  font-size: .75rem; color: var(--dm-tenue, #5a6472); text-transform: lowercase;
+}
+.dm-adjuntos-detalle {
+  grid-column: 1 / -1; font-size: .875rem; color: var(--dm-tenue, #5a6472); min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.dm-adjuntos-nombre { overflow-wrap: anywhere; }
+.dm-adjuntos-tabla .dm-adjuntos-bajar { display: flex; width: fit-content; margin-top: .25rem; }
+.dm-adjuntos-detalle .dm-adjuntos-bajar { margin-left: .5rem; vertical-align: middle; }
+.dm-adjuntos-tabla .dm-ayuda { display: block; }
+.dm-adjuntos-tabla time { white-space: nowrap; }
+.dm-adjuntos-versiones summary { white-space: nowrap; }
+.dm-adjuntos-versiones summary .dm-ayuda { display: inline; }
+.dm-adjuntos-versiones summary, .dm-adjuntos-reemplazar summary { cursor: pointer; }
+.dm-adjuntos-versiones ol { margin: .25rem 0 0; padding-left: 1.25rem; font-size: .875rem; }
+.dm-adjuntos-versiones li { overflow-wrap: anywhere; }
+.dm-adjuntos-acciones { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .5rem; }
+.dm-adjuntos-acciones form { margin: 0; }
+.dm-adjuntos-reemplazar summary { list-style: none; }
+.dm-adjuntos-reemplazar summary::-webkit-details-marker { display: none; }
+.dm-adjuntos-reemplazar[open] { flex-basis: 100%; }
+.dm-adjuntos-reemplazar form { display: grid; gap: .5rem; margin-top: .5rem; }
+
+.dm-adjuntos-subir { display: grid; gap: .75rem; }
+.dm-adjuntos-zona {
+  display: grid; gap: .5rem; justify-items: center; text-align: center; padding: 1.25rem 1rem;
+  border: 2px dashed var(--dm-linea-fuerte, rgb(15 23 42 / .14)); border-radius: var(--dm-radio, 10px);
+  background: var(--dm-fondo, #f6f7f9); cursor: pointer; min-width: 0;
+  grid-template-columns: minmax(0, 1fr); /* el input file no empuja la zona más allá de un teléfono de 320 px */
+}
+.dm-adjuntos-zona:focus-within { outline: 2px solid var(--dm-primario, #1d4ed8); outline-offset: 2px; }
+.dm-adjuntos-zona.dm-encima { border-color: var(--dm-primario, #1d4ed8); background: var(--dm-activo-fondo, #e8eef8); }
+.dm-adjuntos-zona-texto { font-weight: 600; overflow-wrap: anywhere; }
+.dm-adjuntos-zona input[type="file"] { width: 100%; min-width: 0; max-width: 22rem; overflow: hidden; font: inherit; }
+.dm-adjuntos-zona .dm-ayuda { overflow-wrap: anywhere; }
+.dm-adjuntos-campos { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); }
+.dm-adjuntos-campos .dm-campo { min-width: 0; }
+.dm-adjuntos-campos select, .dm-adjuntos-campos input { width: 100%; box-sizing: border-box; }

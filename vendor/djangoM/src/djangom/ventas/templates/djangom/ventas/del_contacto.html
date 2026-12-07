@@ -1,0 +1,28 @@
+{% load static djangom_formato %}{% comment %}Sección «Ventas» en el detalle de un contacto (djangom.contactos.secciones; la registra
+djangom.ventas en ready()). Contexto de apps._seccion_del_contacto: las últimas 10 ventas que el usuario ve, cuántas
+hay, lo vendido en MXN y si puede dar de alta una cotización para este cliente.{% endcomment %}
+<link rel="stylesheet" href="{% static 'djangom/documentos/documentos.css' %}">
+<div class="dm-documento-seccion">
+  <p class="dm-documento-seccion-cabeza">
+    <span>{% if ventas_cuantas %}{{ ventas_cuantas }} venta{{ ventas_cuantas|pluralize }}{% if ventas_resumen.abiertas %} · {{ ventas_resumen.abiertas }} abierta{{ ventas_resumen.abiertas|pluralize }}{% endif %}{% if ventas_resumen.total %} · {{ ventas_resumen.total|dinero }} vendido{% endif %}{% else %}Sin ventas todavía.{% endif %}</span>
+    <span class="dm-acciones">
+      {% if ventas_cuantas > ventas|length %}<a class="dm-btn dm-btn-chico" href="{% url 'djangom_ventas:listado' %}?cliente={{ contacto.pk }}">Ver todas</a>{% endif %}
+      {% if puede_vender %}<a class="dm-btn dm-btn-chico" href="{% url 'djangom_ventas:nueva' %}?cliente={{ contacto.pk }}">Nueva cotización</a>{% endif %}
+    </span>
+  </p>
+  {% if ventas %}
+  <table class="dm-tabla">
+    <thead><tr><th scope="col">Folio</th><th scope="col">Fecha</th><th scope="col">Estado</th><th scope="col" class="dm-cifra">Total</th></tr></thead>
+    <tbody>
+    {% for v in ventas %}
+      <tr data-href="{% url 'djangom_ventas:detalle' v.pk %}">
+        <td data-etiqueta="Folio"><a href="{% url 'djangom_ventas:detalle' v.pk %}">{{ v.folio_pedido|default:v.folio }}</a></td>
+        <td data-etiqueta="Fecha">{{ v.fecha|fecha_corta }}</td>
+        <td data-etiqueta="Estado"><span class="dm-chip" data-tono="{{ v.tono }}">{{ v.get_estado_display }}</span></td>
+        <td data-etiqueta="Total" class="dm-cifra"><span>{{ v.total|dinero:v.moneda }}</span></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</div>

@@ -1,0 +1,5 @@
+{% if pagina and pagina.paginator.num_pages > 1 %}<nav class="dm-paginacion" aria-label="Páginas">
+  {% if pagina.has_previous %}<a class="dm-btn dm-btn-chico" href="?pagina={{ pagina.previous_page_number }}">Anterior</a>{% endif %}
+  <span>Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
+  {% if pagina.has_next %}<a class="dm-btn dm-btn-chico" href="?pagina={{ pagina.next_page_number }}">Siguiente</a>{% endif %}
+</nav>{% endif %}

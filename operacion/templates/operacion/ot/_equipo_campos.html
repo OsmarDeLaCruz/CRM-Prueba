@@ -1,0 +1,47 @@
+{% comment %}Campos de un renglón de la OT (forms_ot.EquipoForm `f`): cantidad y observaciones siempre; con `por_pieza`
+(fabricación u otro servicio) la pieza (descripción, material, plano o medidas) y si no, el equipo (datos del taller y
+matriz de dimensiones). Con `ambos` (alta, donde el tipo aún cambia) van los dos grupos y el que no es del tipo queda en un
+fieldset oculto y deshabilitado (no se envía); ot.js los cambia al cambiar el tipo.{% endcomment %}
+{% if por_pieza or ambos %}
+<fieldset class="ot-grupo" data-ot-grupo="pieza"{% if not por_pieza %} hidden disabled{% endif %}>
+  <legend class="co-oculto">Pieza</legend>
+  <div class="ot-equipo-campos">
+    {% include "djangom/ui/_campo.html" with campo=f.pieza ancho="completo" %}
+    {% include "djangom/ui/_campo.html" with campo=f.material %}
+    {% include "djangom/ui/_campo.html" with campo=f.plano_medidas ancho="completo" %}
+  </div>
+</fieldset>
+{% endif %}
+<div class="ot-equipo-campos">
+  {% include "djangom/ui/_campo.html" with campo=f.cantidad %}
+</div>
+{% if not por_pieza or ambos %}
+<fieldset class="ot-grupo" data-ot-grupo="equipo"{% if por_pieza %} hidden disabled{% endif %}>
+  <legend class="co-oculto">Equipo</legend>
+  <div class="ot-equipo-campos">
+    {% include "djangom/ui/_campo.html" with campo=f.es_reparacion %}
+    {% include "djangom/ui/_campo.html" with campo=f.bomba %}
+    {% include "djangom/ui/_campo.html" with campo=f.recorte %}
+    {% include "djangom/ui/_campo.html" with campo=f.motor %}
+    {% include "djangom/ui/_campo.html" with campo=f.sello %}
+    {% include "djangom/ui/_campo.html" with campo=f.cople %}
+    {% include "djangom/ui/_campo.html" with campo=f.base %}
+    {% include "djangom/ui/_campo.html" with campo=f.guarda %}
+    {% include "djangom/ui/_campo.html" with campo=f.color_pintura %}
+    {% include "djangom/ui/_campo.html" with campo=f.adicionales %}
+    {% include "djangom/ui/_campo.html" with campo=f.solera_calzas %}
+    {% include "djangom/ui/_campo.html" with campo=f.trabajos_especiales ancho="completo" %}
+  </div>
+  <fieldset class="ot-medidas">
+    <legend>Dimensiones</legend>
+    <div class="ot-medidas-rejilla" role="group">
+      <span></span><span>Largo</span><span>Ancho</span><span>Alto</span><span>Flecha o material</span>
+      {% for titulo, campos in f.medidas %}<span class="ot-medidas-fila">{{ titulo }}</span>{% for c in campos %}<label><span class="co-oculto">{{ titulo }}: {{ c.label }}</span>{{ c }}</label>{% endfor %}{% endfor %}
+    </div>
+    {% for titulo, campos in f.medidas %}{% for c in campos %}{% if c.errors %}<p class="dm-errores">{{ titulo }}: {{ c.errors.0 }}</p>{% endif %}{% endfor %}{% endfor %}
+  </fieldset>
+</fieldset>
+{% endif %}
+<div class="ot-equipo-campos">
+  {% include "djangom/ui/_campo.html" with campo=f.observaciones ancho="completo" %}
+</div>

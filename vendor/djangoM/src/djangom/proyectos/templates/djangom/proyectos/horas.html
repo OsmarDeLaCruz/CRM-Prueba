@@ -1,0 +1,60 @@
+{% extends plantilla_base %}{% load static %}
+{% comment %}Horas de referencia (vistas.horas): filtro por mes específico o rango (djangom.periodo), persona, proyecto y facturable; suma agrupada y registros.{% endcomment %}
+{% block title %}Horas{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'djangom/periodo/periodo.css' %}">
+<script src="{% static 'djangom/periodo/periodo.js' %}" defer></script>{% endblock %}
+{% block encabezado %}Horas{% endblock %}
+{% block acciones %}
+<a class="dm-btn" href="{% url 'djangom_proyectos:lista' %}">Proyectos</a>
+<a class="dm-btn" href="{% url 'djangom_proyectos:horas_exportar' %}{% if consulta %}?{{ consulta }}{% endif %}" data-descarga="Generando Excel…">Exportar a Excel</a>
+{% if puede_editar %}<a class="dm-btn dm-btn-primario" href="{% url 'djangom_proyectos:horas_nuevas' %}">Registrar horas</a>{% endif %}
+{% endblock %}
+{% block contenido %}
+<form class="dm-filtros" method="get" aria-label="Filtrar horas">
+  {% include "djangom/periodo/filtro.html" %}
+  <div class="dm-campo">
+    <label for="dm-horas-proyecto">Proyecto</label>
+    <select id="dm-horas-proyecto" name="proyecto"><option value="">Todos</option>{% for p in proyectos %}<option value="{{ p.pk }}"{% if filtros.proyecto == p.pk %} selected{% endif %}>{{ p.nombre }}</option>{% endfor %}</select>
+  </div>
+  <div class="dm-campo">
+    <label for="dm-horas-persona">Persona</label>
+    <select id="dm-horas-persona" name="persona"><option value="">Todas</option>{% for u in personas %}<option value="{{ u.id }}"{% if filtros.persona == u.id %} selected{% endif %}>{{ u.nombre }}</option>{% endfor %}</select>
+  </div>
+  <div class="dm-campo">
+    <label for="dm-horas-facturable">Facturable</label>
+    <select id="dm-horas-facturable" name="facturable"><option value="">Todas</option><option value="si"{% if filtros.facturable == "si" %} selected{% endif %}>Sí</option><option value="no"{% if filtros.facturable == "no" %} selected{% endif %}>No</option></select>
+  </div>
+  <div class="dm-campo">
+    <label for="dm-horas-agrupar">Sumar por</label>
+    <select id="dm-horas-agrupar" name="agrupar"><option value="proyecto"{% if agrupar == "proyecto" %} selected{% endif %}>Proyecto</option><option value="persona"{% if agrupar == "persona" %} selected{% endif %}>Persona</option><option value="mes"{% if agrupar == "mes" %} selected{% endif %}>Mes</option></select>
+  </div>
+  <button class="dm-btn" type="submit">Filtrar</button>
+  {% if filtros.aviso %}<span class="dm-periodo-aviso" role="status">{{ filtros.aviso }}</span>{% endif %}
+</form>
+{% if agrupados %}
+<section class="dm-tarjeta">
+  <table class="dm-tabla">
+    <caption>Suma del periodo</caption>
+    <thead><tr><th scope="col">Grupo</th><th scope="col" class="dm-cifra">Horas</th><th scope="col" class="dm-cifra">Facturables</th><th scope="col" class="dm-cifra">No facturables</th></tr></thead>
+    <tbody>{% for f in agrupados %}<tr><td data-etiqueta="Grupo">{{ f.texto }}</td><td data-etiqueta="Horas" class="dm-cifra">{{ f.horas }}</td><td data-etiqueta="Facturables" class="dm-cifra">{{ f.facturables }}</td><td data-etiqueta="No facturables" class="dm-cifra">{{ f.no_facturables }}</td></tr>{% endfor %}</tbody>
+  </table>
+</section>
+{% endif %}
+{% if registros %}
+<table class="dm-tabla" data-compacta>
+  <caption>{{ pagina.paginator.count }} registro{{ pagina.paginator.count|pluralize }}</caption>
+  <thead><tr><th scope="col">Fecha</th><th scope="col">Proyecto</th><th scope="col">Persona</th><th scope="col" class="dm-cifra">Horas</th><th scope="col">Facturable</th><th scope="col">Descripción</th></tr></thead>
+  <tbody>{% for r in registros %}<tr>
+    <td data-movil="meta">{% if puede_editar %}<a href="{% url 'djangom_proyectos:horas_corregir' r.pk %}">{{ r.fecha|date:"d/m/Y" }}</a>{% else %}{{ r.fecha|date:"d/m/Y" }}{% endif %}</td>
+    <td data-movil="titulo">{{ r.proyecto.nombre }}</td>
+    <td data-movil="meta">{{ r.usuario.get_full_name|default:r.usuario.get_username }}</td>
+    <td class="dm-cifra" data-movil="cifra">{{ r.horas }}</td>
+    <td data-movil="meta">{{ r.facturable|yesno:"Facturable,No facturable" }}</td>
+    <td>{{ r.descripcion }}</td>
+  </tr>{% endfor %}</tbody>
+</table>
+{% include "djangom/proyectos/_paginacion.html" %}
+{% else %}
+<div class="dm-vacio"><h2>Sin horas</h2><p>No hay horas en este periodo con estos filtros.</p></div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,17 @@
+{% comment %}Un campo de formulario con las clases de djangom.ui, el único para todos los módulos: caja dm-campo, etiqueta,
+control, ayuda (dm-ayuda) y errores (dm-errores). Los ids de ayuda y error son los que Django pone en aria-describedby
+del control; el grupo de opciones (radio o casillas múltiples) es un fieldset con legend que lleva ese aria-describedby,
+porque no tiene un control único. La casilla va dentro de su etiqueta; el resto de los widgets (select, textarea,
+archivo, Autocompletar) se pintan solos tras la etiqueta, que apunta a su id_for_label.
+Uso: {% include "djangom/ui/_campo.html" with campo=form.nombre %}; `ancho="completo"` lo pone en un renglón.
+{% endcomment %}{% if campo.use_fieldset %}<fieldset class="dm-campo dm-campo-opciones"{% if ancho %} data-ancho="{{ ancho }}"{% endif %}{% if campo.aria_describedby %} aria-describedby="{{ campo.aria_describedby }}"{% endif %}>
+  <legend>{{ campo.label }}</legend>
+  {{ campo }}
+{% elif campo.widget_type == "checkbox" %}<div class="dm-campo"{% if ancho %} data-ancho="{{ ancho }}"{% endif %}>
+  <label>{{ campo }} {{ campo.label }}</label>
+{% else %}<div class="dm-campo"{% if ancho %} data-ancho="{{ ancho }}"{% endif %}>
+  <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+  {{ campo }}
+{% endif %}{% if campo.help_text %}  <p class="dm-ayuda" id="{{ campo.auto_id }}_helptext">{{ campo.help_text }}</p>
+{% endif %}{% if campo.errors %}  <ul class="dm-errores" id="{{ campo.auto_id }}_error">{% for e in campo.errors %}<li>{{ e }}</li>{% endfor %}</ul>
+{% endif %}{% if campo.use_fieldset %}</fieldset>{% else %}</div>{% endif %}

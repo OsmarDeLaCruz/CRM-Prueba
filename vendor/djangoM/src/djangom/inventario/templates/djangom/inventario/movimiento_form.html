@@ -1,0 +1,25 @@
+{% extends plantilla_base %}{% load static %}
+{% comment %}Alta manual de una entrada, salida, traspaso o ajuste. El producto se escribe por código; inventario.js
+propone desde el JSON de búsqueda del catálogo.{% endcomment %}
+{% block title %}{{ titulo }}{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'djangom/inventario/inventario.css' %}">
+<script src="{% static 'djangom/inventario/inventario.js' %}" defer></script>{% endblock %}
+{% block encabezado %}{{ titulo }}{% endblock %}
+{% block acciones %}{% include "djangom/inventario/_nav.html" %}{% endblock %}
+
+{% block contenido %}
+<nav class="dm-acciones dm-inv-tipos" aria-label="Tipo de movimiento">
+  {% for clave, etiqueta in tipos %}<a class="dm-btn dm-btn-chico{% if clave == tipo %} dm-btn-primario{% endif %}" href="{% url 'djangom_inventario:movimiento_nuevo' clave %}"{% if clave == tipo %} aria-current="page"{% endif %}>{{ etiqueta }}</a>{% endfor %}
+</nav>
+<section class="dm-tarjeta">
+  <p class="dm-ayuda">{{ ayuda }}</p>
+  {% url 'djangom_catalogo:buscar' as url_buscar %}
+  <form autocomplete="off" class="dm-form" method="post" novalidate data-dm-form{% if url_buscar %} data-dm-inv-buscar="{{ url_buscar }}"{% endif %}>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<ul class="dm-errores">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+    {% for campo in form %}{% if campo.name == "motivo" %}{% include "djangom/ui/_campo.html" with campo=campo ancho="completo" %}{% else %}{% include "djangom/ui/_campo.html" with campo=campo %}{% endif %}{% endfor %}
+    <div class="dm-acciones"><button class="dm-btn dm-btn-primario" type="submit">Registrar</button>
+      <a class="dm-btn" href="{% url 'djangom_inventario:existencias' %}">Cancelar</a></div>
+  </form>
+</section>
+{% endblock %}

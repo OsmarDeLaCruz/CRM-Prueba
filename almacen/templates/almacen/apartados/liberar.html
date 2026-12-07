@@ -1,0 +1,12 @@
+{% extends plantilla_base %}{% load djangom_formato %}
+{% block title %}Liberar apartado · COEBSA{% endblock %}
+{% block encabezado %}Liberar apartado{% endblock %}
+{% block contenido %}
+{% url 'almacen:apartados' as ap_url %}{% include "almacen/_migas.html" with medio="Apartados" medio_url=ap_url actual="Liberar" %}
+<p class="dm-aviso">{{ apartado.pendiente|cantidad }} de <strong>{{ apartado.producto.codigo }}</strong> para {{ apartado.get_origen_display|lower }} {{ apartado.origen_folio }}{% if apartado.cliente %} ({{ apartado.cliente }}){% endif %} vuelven a estar disponibles.</p>
+<section class="dm-tarjeta"><form class="dm-form" method="post" data-dm-form>{% csrf_token %}
+  {% if form.non_field_errors %}<ul class="dm-errores">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  {% include "djangom/ui/_campo.html" with campo=form.motivo ancho="completo" %}
+  <div class="dm-acciones"><a class="dm-btn" href="{{ ap_url }}">Cancelar</a><button class="dm-btn dm-btn-peligro" type="submit">Liberar apartado</button></div>
+</form></section>
+{% endblock %}

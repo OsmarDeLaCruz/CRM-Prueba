@@ -1,0 +1,67 @@
+{% extends plantilla_base %}{% load static djangom_formato djangom_registro %}
+{% block title %}Costo de {{ costo.documento_folio }} · COEBSA{% endblock %}
+{% block cabeza %}{{ block.super }}{% include "finanzas/_cabeza.html" %}{% endblock %}
+{% block contenido %}
+<div class="dm-ficha" data-dm-paleta-contexto="En el costo de {{ costo.documento_folio }}">
+<div class="dm-ficha-principal">
+{% cabecera_registro cab %}
+{% if puede_confirmar and filas %}<button class="dm-btn{% if siguiente == 'confirmar' %} dm-btn-primario{% endif %}" type="submit" form="fi-confirmar" data-confirmar="¿Confirmar los costos de {{ costo.documento_folio }}? Se calcula la utilidad real; después se pueden corregir con su motivo." data-dm-comando="Confirmar costos de {{ costo.documento_folio }}">Confirmar costos</button>{% endif %}
+{% if puede_cobrar %}<button class="dm-btn{% if siguiente == 'cobrar' %} dm-btn-primario{% endif %}" type="button" data-dm-abrir="fi-dlg-cobro" data-dm-comando="Registrar cobro de {{ costo.documento_folio }}">Registrar cobro</button>{% endif %}
+{% endcabecera_registro %}
+{% if motivos_perdida %}<div class="dm-aviso" data-tono="error" role="alert"><p><strong>Esta venta pierde dinero.</strong> Costo mayor al ingreso. Por qué:</p>
+  <ul>{% for m in motivos_perdida %}<li>{{ m.texto }}</li>{% endfor %}</ul></div>{% endif %}
+{% if costo.revisado_en %}<p class="co-tenue">Costos confirmados el {{ costo.revisado_en|fecha_corta }}{% if costo.revisado_por %} por {{ costo.revisado_por.get_full_name|default:costo.revisado_por.username }}{% endif %}.</p>{% endif %}
+<h2 class="co-seccion">Partidas</h2>
+<form id="fi-confirmar" method="post" action="{% if puede_corregir %}{% url 'finanzas:costo_corregir' costo.pk %}{% else %}{% url 'finanzas:costo_confirmar' costo.pk %}{% endif %}">{% csrf_token %}
+{% if puede_corregir %}<p class="co-tenue">Los costos están confirmados. Puedes corregirlos: queda el motivo y el costo de antes y de después en el historial, y la comisión se vuelve a calcular si aún no se confirma.</p>{% endif %}
+{% for f in filas %}{% with p=f.partida %}
+<section class="dm-tarjeta fi-partida">
+  <h3>{% if p.codigo %}{{ p.codigo }} · {% endif %}{{ p.descripcion|truncatechars:160 }}</h3>
+  <p class="co-tenue">{{ p.cantidad|cantidad }} pieza{{ p.cantidad|pluralize }} · precio {{ p.precio_unitario|precio:costo.moneda }} · costo al cierre {{ p.costo_estimado_unitario|precio:costo.moneda }}{% if p.costo_real_unitario is not None %} · costo real {{ p.costo_real_unitario|precio:costo.moneda }}{% endif %}</p>
+  {% if puede_confirmar or puede_corregir %}<div class="fi-partida-campos">
+    <div class="dm-campo"><label for="costo_{{ p.pk }}">Costo real unitario ({{ costo.moneda }})</label><input id="costo_{{ p.pk }}" type="number" name="costo_{{ p.pk }}" min="0" step="0.0001" required value="{{ f.inicial|numero_campo:2 }}" inputmode="decimal"></div>
+    <div class="dm-campo"><label for="notas_{{ p.pk }}">Notas del costo</label><input id="notas_{{ p.pk }}" type="text" name="notas_{{ p.pk }}" value="{{ p.notas }}" maxlength="2000"></div>
+  </div>{% elif p.notas %}<p>{{ p.notas }}</p>{% endif %}
+  <details class="fi-compras"{% if puede_confirmar and f.compras %} open{% endif %}>
+    <summary>Compras registradas de esta pieza ({{ f.compras|length }})</summary>
+    {% if f.compras %}<table class="dm-tabla" data-compacta>
+      <thead><tr><th scope="col">Orden de compra</th><th scope="col">Recepción</th><th scope="col" class="dm-cifra">Cantidad</th><th scope="col" class="dm-cifra">Costo unitario</th><th scope="col">Factura</th></tr></thead>
+      <tbody>{% for r in f.compras %}<tr>
+        <td data-etiqueta="Orden de compra" data-movil="titulo">{% url 'compras:orden_detalle' r.recepcion.orden_id as url_oc %}{% if url_oc %}<a href="{{ url_oc }}">{{ r.recepcion.orden.folio }}</a>{% else %}{{ r.recepcion.orden.folio }}{% endif %}</td>
+        <td data-etiqueta="Recepción">{{ r.recepcion.fecha|fecha_corta }}</td>
+        <td data-etiqueta="Cantidad" class="dm-cifra" data-movil="cifra">{{ r.cantidad|cantidad }}</td>
+        <td data-etiqueta="Costo unitario" class="dm-cifra">{{ r.costo_unitario|precio }}</td>
+        <td data-etiqueta="Factura">{{ r.recepcion.coebsa.factura_proveedor|default:"—" }}</td>
+      </tr>{% endfor %}</tbody>
+    </table>{% else %}<p class="co-tenue">{% if p.producto_id %}Sin compras registradas de esta pieza.{% else %}Partida de descripción libre: no tiene compras ligadas.{% endif %}</p>{% endif %}
+  </details>
+</section>{% endwith %}
+{% empty %}<p class="dm-vacio">Esta venta no tiene partidas.</p>{% endfor %}
+{% if puede_confirmar and filas %}<div class="dm-acciones"><button class="dm-btn" type="submit" data-confirmar="¿Confirmar los costos de {{ costo.documento_folio }}? Se calcula la utilidad real; después se pueden corregir con su motivo.">Confirmar costos</button></div>{% endif %}
+{% if puede_corregir and filas %}<div class="dm-campo"><label for="fi-motivo">Motivo de la corrección</label><input id="fi-motivo" type="text" name="motivo" maxlength="200" required></div>
+<div class="dm-acciones"><button class="dm-btn dm-btn-primario" type="submit" data-confirmar="¿Corregir los costos de {{ costo.documento_folio }}?">Corregir costos</button></div>{% endif %}
+</form>
+{% if cobros or estado_cobro.sin_filas %}<h2 class="co-seccion">Cobros</h2>
+{% if estado_cobro.sin_filas %}<p class="co-tenue">Cobro registrado el {{ costo.cobrada_en|fecha_corta }}, sin detalle de fecha, monto ni forma de pago.</p>
+{% else %}<table class="dm-tabla" data-compacta><thead><tr><th scope="col">Recibo</th><th scope="col">Fecha</th><th scope="col">Forma de pago</th><th scope="col">Referencia</th><th scope="col" class="dm-cifra">Monto</th></tr></thead>
+<tbody>{% for p in cobros %}<tr><td data-etiqueta="Recibo" data-movil="titulo">{{ p.folio }}</td><td data-etiqueta="Fecha" data-movil="meta">{{ p.fecha|fecha_corta }}</td><td data-etiqueta="Forma de pago" data-movil="meta">{{ p.get_forma_pago_display|default:"—" }}</td><td data-etiqueta="Referencia" data-movil="meta">{{ p.referencia|default:"—" }}</td><td data-etiqueta="Monto" class="dm-cifra" data-movil="cifra">{{ p.monto|dinero:p.moneda }}</td></tr>{% endfor %}</tbody>
+<tfoot><tr class="fi-pie-tabla"><td colspan="4" data-etiqueta="" data-movil="accion">Saldo de {{ estado_cobro.total|dinero:costo.moneda }} con IVA</td><td class="dm-cifra" data-etiqueta="Saldo" data-movil="cifra">{{ estado_cobro.saldo|dinero:costo.moneda }}</td></tr></tfoot></table>{% endif %}{% endif %}
+{% if comisiones %}<h2 class="co-seccion">Comisión</h2>
+<table class="dm-tabla" data-compacta><thead><tr><th scope="col">Periodo</th><th scope="col">Vendedor</th><th scope="col">Esquema</th><th scope="col" class="dm-cifra">Comisión</th><th scope="col">Estado</th></tr></thead>
+<tbody>{% for c in comisiones %}<tr><td data-etiqueta="Periodo" data-movil="meta">{{ c.periodo|date:"F Y"|lower }}</td><td data-etiqueta="Vendedor" data-movil="meta">{{ c.vendedor.get_full_name|default:c.vendedor.username }}</td><td data-etiqueta="Esquema" data-movil="titulo">{{ c.esquema.nombre }}</td><td data-etiqueta="Comisión" class="dm-cifra" data-movil="cifra">{{ c.monto_comision|dinero }}</td><td data-etiqueta="Estado" data-movil="estado">{{ c.get_estado_display }}</td></tr>{% endfor %}</tbody></table>{% endif %}
+{% linea_tiempo eventos titulo="Actividad" vacio="Sin movimientos todavía." %}
+</div>
+<aside class="dm-ficha-lado" aria-label="Relacionados">
+  {% for rel in relacionados %}{% relacionados rel %}{% endfor %}
+</aside>
+</div>
+{% if puede_cobrar %}<dialog id="fi-dlg-cobro" class="dm-dialogo"><form class="dm-form" method="post" action="{% url 'finanzas:costo_cobro' costo.pk %}">{% csrf_token %}{{ form_cobro.grupo }}
+  <h2>Registrar cobro de {{ costo.documento_folio }}</h2>
+  <p class="co-tenue">Saldo por cobrar: {{ estado_cobro.saldo|dinero:costo.moneda }} con IVA. Puedes registrar un cobro parcial; las comisiones que se generan al cobrar se calculan cuando el saldo llega a cero.</p>
+  <div class="dm-campo"><label for="{{ form_cobro.monto.id_for_label }}">Monto recibido ({{ costo.moneda }})</label>{{ form_cobro.monto }}</div>
+  <div class="dm-campo"><label for="{{ form_cobro.fecha.id_for_label }}">{{ form_cobro.fecha.label }}</label>{{ form_cobro.fecha }}</div>
+  <div class="dm-campo"><label for="{{ form_cobro.forma_pago.id_for_label }}">{{ form_cobro.forma_pago.label }}</label>{{ form_cobro.forma_pago }}</div>
+  <div class="dm-campo"><label for="{{ form_cobro.referencia.id_for_label }}">{{ form_cobro.referencia.label }}</label>{{ form_cobro.referencia }}</div>
+  <div class="dm-acciones"><button class="dm-btn" type="button" data-dm-cerrar>Volver</button><button class="dm-btn dm-btn-primario" type="submit">Registrar cobro</button></div>
+</form></dialog>{% endif %}
+{% endblock %}

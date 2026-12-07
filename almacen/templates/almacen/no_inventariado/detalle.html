@@ -1,0 +1,71 @@
+{% extends plantilla_base %}{% load djangom_formato %}
+{% comment %}Ficha de una pieza no inventariada (vistas_no_inventariado.detalle): saldo de la empresa activa (con «Todas», desglosado por empresa), sus
+movimientos con su evidencia y, con permiso de inventario, registrar entrada o salida, avanzar o cancelar una salida y
+convertirla a inventariado.{% endcomment %}
+{% block title %}{{ producto.codigo }} · Material no inventariado · COEBSA{% endblock %}
+{% block cabeza %}{{ block.super }}{% include "almacen/_cabeza.html" %}{% endblock %}
+{% block encabezado %}{{ producto.codigo }} · {{ producto.nombre }}{% endblock %}
+{% block contenido %}
+{% url 'almacen:no_inventariado' as lista_url %}{% include "almacen/_migas.html" with medio="Material no inventariado" medio_url=lista_url actual=producto.codigo %}
+{% if producto.inventariable %}<p class="dm-aviso" data-tono="bien">Este producto ya lleva inventario. {% if url_kardex %}<a href="{{ url_kardex }}">Ver su kárdex</a>.{% endif %} Abajo, su historial como material no inventariado.</p>{% endif %}
+{% if not razon %}<p class="dm-aviso" data-tono="neutro">Con «Todas» se ve el saldo de todas las empresas; lo que registres va a {{ razon_escritura.nombre_corto }} (elige otra en el encabezado).</p>{% endif %}
+<dl class="dm-dl">
+  <dt>Existencia</dt><dd>{{ saldo.existencia|cantidad }}</dd>
+  <dt>Por entregar (reservado o pendiente)</dt><dd>{{ saldo.reservado|cantidad }}</dd>
+  <dt>Disponible</dt><dd><strong>{{ saldo.disponible|cantidad }}</strong></dd>
+</dl>
+{% if desglose %}<table class="dm-tabla" data-compacta>
+  <caption>Por empresa</caption>
+  <thead><tr><th scope="col">Empresa</th><th scope="col" class="dm-cifra">Existencia</th><th scope="col" class="dm-cifra">Por entregar</th><th scope="col" class="dm-cifra">Disponible</th></tr></thead>
+  <tbody>{% for nombre, s in desglose %}<tr>
+    <td data-etiqueta="Empresa" data-movil="titulo">{{ nombre }}</td>
+    <td data-etiqueta="Existencia" class="dm-cifra">{{ s.existencia|cantidad }}</td>
+    <td data-etiqueta="Por entregar" class="dm-cifra">{{ s.reservado|cantidad }}</td>
+    <td data-etiqueta="Disponible" class="dm-cifra" data-movil="cifra">{{ s.disponible|cantidad }}</td>
+  </tr>{% endfor %}</tbody>
+</table>{% endif %}
+
+<section class="dm-tarjeta" id="movimientos" aria-labelledby="ni-movimientos">
+  <h2 id="ni-movimientos">Movimientos</h2>
+  {% if movimientos %}<table class="dm-tabla" data-compacta>
+    <thead><tr><th scope="col">Fecha</th><th scope="col">Tipo</th><th scope="col" class="dm-cifra">Cantidad</th><th scope="col">Para quién y por qué</th><th scope="col">Responsable</th><th scope="col">Evidencia</th>{% if puede.editar and not producto.inventariable %}<th scope="col"><span class="co-oculto">Acciones</span></th>{% endif %}</tr></thead>
+    <tbody>{% for m in movimientos %}<tr>
+      <td data-etiqueta="Fecha">{{ m.fecha|fecha_corta }}{% if not razon %}<br><span class="co-tenue">{{ m.razon_social.nombre_corto }}</span>{% endif %}</td>
+      <td data-etiqueta="Tipo">{{ m.get_tipo_display }}{% if m.estado %} <span class="dm-estado" data-tono="{{ m.tono }}">{{ m.get_estado_display }}</span>{% endif %}</td>
+      <td data-etiqueta="Cantidad" class="dm-cifra">{{ m.cantidad|cantidad }}</td>
+      <td data-etiqueta="Para quién y por qué">{% if m.cliente %}{{ m.cliente.nombre }}{% endif %}{% if m.orden_trabajo %}{% if m.cliente %} · {% endif %}{% if m.url_ot %}<a href="{{ m.url_ot }}">{{ m.orden_trabajo.folio }}</a>{% else %}{{ m.orden_trabajo.folio }}{% endif %}{% endif %}{% if m.remision %} · {% if m.url_remision %}<a href="{{ m.url_remision }}">{{ m.remision.folio }}</a>{% else %}{{ m.remision.folio }}{% endif %}{% endif %}{% if m.motivo %}<br>{{ m.motivo }}{% endif %}</td>
+      <td data-etiqueta="Responsable">{% if m.responsable %}{{ m.responsable.get_full_name|default:m.responsable.get_username }}{% else %}—{% endif %}</td>
+      <td data-etiqueta="Evidencia">{% if m.foto %}<a href="{{ m.foto.url }}" target="_blank" rel="noopener">Foto</a>{% else %}—{% endif %}</td>
+      {% if puede.editar and not producto.inventariable %}<td data-etiqueta="Acciones">{% if m.siguiente %}
+        <form method="post" enctype="multipart/form-data" action="{% url 'almacen:no_inventariado_avanzar' producto.pk m.pk %}">{% csrf_token %}<label class="co-oculto" for="ni-foto-{{ m.pk }}">Foto de evidencia</label><input id="ni-foto-{{ m.pk }}" type="file" name="foto" accept="image/*" capture="environment"><button class="dm-btn dm-btn-chico" type="submit">{{ m.siguiente }}</button></form>
+        <form method="post" action="{% url 'almacen:no_inventariado_cancelar' producto.pk m.pk %}" data-confirmar="¿Cancelar esta salida?" data-confirmar-detalle="Vuelve a quedar disponible." data-confirmar-boton="Cancelar salida" data-confirmar-peligro>{% csrf_token %}<button class="dm-btn dm-btn-chico dm-btn-peligro" type="submit">Cancelar</button></form>{% endif %}</td>{% endif %}
+    </tr>{% endfor %}</tbody>
+  </table>{% else %}<p class="dm-vacio">Sin movimientos todavía.</p>{% endif %}
+</section>
+
+{% if puede.editar and not producto.inventariable and razon_escritura %}
+<section class="dm-tarjeta" id="entrada" aria-labelledby="ni-entrada">
+  <h2 id="ni-entrada">Registrar entrada</h2>
+  <form class="dm-form" method="post" enctype="multipart/form-data" action="{% url 'almacen:no_inventariado_entrada' producto.pk %}">{% csrf_token %}
+    <div class="co-campos">{% for campo in form_entrada %}{% include "djangom/ui/_campo.html" with campo=campo %}{% endfor %}</div>
+    <div class="dm-acciones"><button class="dm-btn dm-btn-primario" type="submit">Registrar entrada</button></div>
+  </form>
+</section>
+<section class="dm-tarjeta" id="salida" aria-labelledby="ni-salida">
+  <h2 id="ni-salida">Registrar salida</h2>
+  <p class="co-tenue">La salida se reserva; pasa a pendiente de entrega y, al marcarla entregada, se descuenta.</p>
+  <form class="dm-form" method="post" enctype="multipart/form-data" action="{% url 'almacen:no_inventariado_salida' producto.pk %}">{% csrf_token %}
+    <div class="co-campos">{% for campo in form_salida %}{% include "djangom/ui/_campo.html" with campo=campo %}{% endfor %}</div>
+    <div class="dm-acciones"><button class="dm-btn dm-btn-primario" type="submit">Reservar salida</button></div>
+  </form>
+</section>
+<section class="dm-tarjeta" id="convertir" aria-labelledby="ni-convertir">
+  <h2 id="ni-convertir">Convertir a inventariado</h2>
+  <p class="co-tenue">El producto pasa a llevar inventario: la cantidad entra a {{ razon_escritura.nombre_corto }} al costo que indiques y lo que quedaba aquí se cierra. Queda en la bitácora del producto.</p>
+  <form class="dm-form" method="post" action="{% url 'almacen:no_inventariado_convertir' producto.pk %}" data-confirmar="¿Convertir {{ producto.codigo }} a inventariado?" data-confirmar-detalle="Desde ahora sus entradas y salidas van en Inventario." data-confirmar-boton="Convertir">{% csrf_token %}
+    <div class="co-campos">{% for campo in form_convertir %}{% include "djangom/ui/_campo.html" with campo=campo %}{% endfor %}</div>
+    <div class="dm-acciones"><button class="dm-btn" type="submit">Convertir a inventariado</button></div>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

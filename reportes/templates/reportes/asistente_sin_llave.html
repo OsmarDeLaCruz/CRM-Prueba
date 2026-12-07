@@ -1,0 +1,7 @@
+{% extends plantilla_base %}
+{% block title %}Asistente · COEBSA{% endblock %}
+{% block encabezado %}Asistente{% endblock %}
+{% block contenido %}
+<nav class="co-migas" aria-label="Ruta"><ol><li><a href="{% url 'inicio' %}">Inicio</a></li><li><a href="{% url 'reportes:inicio' %}">Reportes</a></li><li><span aria-current="page">Asistente</span></li></ol></nav>
+<p class="dm-vacio">El asistente no está configurado: falta la llave de la API.</p>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% load static %}<link rel="manifest" href="{{ manifiesto }}">
+<meta name="theme-color" content="{{ color }}">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="{{ nombre }}">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="{{ icono_ios }}">
+<link rel="stylesheet" href="{{ css }}">
+{{ config|json_script:"dm-sinconexion-config" }}
+<script src="{% static 'djangom/sinconexion/cola.js' %}" defer></script>
+<script src="{% static 'djangom/sinconexion/sinconexion.js' %}" defer></script>

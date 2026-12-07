@@ -1,0 +1,19 @@
+{% load djangom_formato djangom_registro %}{% comment %}Bitácora: nota de avance, foto (djangom.adjuntos sobre la OT) e historial de auditoría con
+quién hizo cada movimiento, todo en una línea de tiempo por día (fichas.ficha_ot arma los eventos).{% endcomment %}
+{% if acciones.bitacora or fotos %}<section class="dm-tarjeta" id="bitacora" aria-labelledby="ot-bitacora-titulo">
+  <h2 id="ot-bitacora-titulo">Bitácora</h2>
+  {% if acciones.bitacora %}
+  <div class="ot-bitacora-formas">
+    <form class="dm-form" method="post" action="{% url 'operacion:ot_nota' ot.pk %}">
+      {% csrf_token %}{% include "djangom/ui/_campo.html" with campo=form_nota.texto ancho="completo" %}
+      <div class="dm-acciones"><button class="dm-btn" type="submit">Anotar</button></div>
+    </form>
+    <form class="dm-form" method="post" action="{% url 'operacion:ot_foto' ot.pk %}" enctype="multipart/form-data">
+      {% csrf_token %}{% include "djangom/ui/_campo.html" with campo=form_foto.foto %}{% include "djangom/ui/_campo.html" with campo=form_foto.descripcion %}
+      <div class="dm-acciones"><button class="dm-btn" type="submit">Subir foto</button></div>
+    </form>
+  </div>
+  {% endif %}
+  {% if fotos %}<ul class="ot-fotos">{% for f in fotos %}<li><a href="{% url 'operacion:ot_foto_ver' ot.pk f.pk %}" target="_blank" rel="noopener"><img src="{% url 'operacion:ot_foto_ver' ot.pk f.pk %}" alt="{{ f.descripcion|default:f.nombre }}" loading="lazy"></a><span class="co-tenue">{{ f.descripcion|default:f.nombre }} · {{ f.subido_en|fecha_hora }}</span></li>{% endfor %}</ul>{% endif %}
+</section>{% endif %}
+{% linea_tiempo eventos titulo="Actividad" vacio="Sin movimientos todavía." %}

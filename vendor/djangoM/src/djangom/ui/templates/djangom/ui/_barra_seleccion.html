@@ -1,0 +1,19 @@
+{% comment %}Barra de acciones sobre las filas elegidas de una lista table.dm-tabla[data-dm-seleccion="<formulario>"]
+(seleccion.js, seleccion.css). Se usa con el templatetag, que pone los botones del proyecto:
+  {% load djangom_seleccion %}
+  {% barra_seleccion "sel-registros" accion=url_por_defecto etiqueta="Acciones con los registros elegidos" %}
+    <button class="dm-btn" formaction="{% url 'avisar' %}">Enviar aviso</button>
+  {% endbarra_seleccion %}
+o con include: formulario (id del form), botones (HTML ya seguro), accion y etiqueta opcionales.
+Es un <form autocomplete="off" method="post"> real: cada botón lo envía a su formaction con las casillas name="ids" que llevan
+form="<formulario>". data-confirmar (formularios.js) funciona en el form o en cada botón.{% endcomment %}
+<div class="dm-barra-seleccion" data-dm-barra-seleccion="{{ formulario }}">
+  <form class="dm-barra-seleccion-caja" id="{{ formulario }}" method="post"{% if accion %} action="{{ accion }}"{% endif %} aria-label="{{ etiqueta|default:'Acciones con la selección' }}">
+    {% csrf_token %}
+    <span class="dm-barra-seleccion-conteo" data-dm-seleccion-conteo>Marca filas y elige una acción</span>
+    <span class="dm-barra-seleccion-separador" aria-hidden="true"></span>
+    <div class="dm-barra-seleccion-botones">{{ botones }}</div>
+    <button class="dm-btn dm-barra-seleccion-limpiar" type="button" data-dm-seleccion-limpiar aria-label="Quitar la selección (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg><kbd>Esc</kbd></button>
+  </form>
+  <p class="dm-seleccion-oculto" role="status" aria-live="polite" data-dm-seleccion-anuncio></p>
+</div>

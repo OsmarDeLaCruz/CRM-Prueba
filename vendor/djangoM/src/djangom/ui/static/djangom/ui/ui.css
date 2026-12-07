@@ -1,0 +1,609 @@
+/* Componentes de djangom.ui: el marco de djangom/base.html y las clases dm- que usan las plantillas de los módulos
+   (contrato en docs/dominio.md, «Componentes de djangom.ui»). Sin marca: los colores son tokens --dm-* con valores
+   neutros; el proyecto los sobreescribe en su :root. Soluciones tomadas de cimejal y Creativo: foco visible, objetivos
+   de 44 px en pantallas táctiles, campos de 16 px en el teléfono, tabla que en el teléfono es una tarjeta por fila.
+   Acabado de 2026-11-01: valores de Geist, Linear, Attio y Twenty; bordes en alfa y sombras en capas. */
+
+/* Tokens: los de importar.css, periodo.css y auditoria.css llevan los mismos nombres y valores (lo prueba test_ui).
+   Los tintes van en alfa para leerse igual sobre la superficie y sobre el fondo; las tintas de bien y aviso están un
+   tono abajo del de la maqueta para dar 4.5:1 sobre su propio tinte. Inter la declara fuentes/inter.css; sin ella,
+   --dm-fuente cae a la del sistema. */
+:root {
+  --dm-tinta: #18202b;
+  --dm-tenue: #5a6472; /* texto chico: AA sobre blanco y --dm-fondo */
+  --dm-apagado: #8b94a1; /* 3:1: íconos, flechas desactivadas; no para texto chico */
+  --dm-linea: rgb(15 23 42 / .08);
+  --dm-linea-fuerte: rgb(15 23 42 / .14);
+  --dm-hover: rgb(15 23 42 / .04);
+  --dm-seleccion: rgb(15 23 42 / .07);
+  --dm-neutro-fondo: rgb(15 23 42 / .06);
+  --dm-fondo: #f6f7f9;
+  --dm-superficie: #fff;
+  --dm-primario: #1d4ed8;
+  --dm-primario-oscuro: #1e40af;
+  --dm-primario-tinta: #fff;
+  --dm-error-fondo: rgb(220 38 38 / .08);
+  --dm-error-tinta: #c2261c;
+  --dm-error-linea: rgb(194 38 28 / .32);
+  --dm-aviso-fondo: rgb(217 119 6 / .11);
+  --dm-aviso-tinta: #9a4a06;
+  --dm-aviso-linea: rgb(180 83 9 / .3);
+  --dm-bien-fondo: rgb(21 128 61 / .09);
+  --dm-bien-tinta: #166534;
+  --dm-bien-linea: rgb(21 128 61 / .28);
+  --dm-info-fondo: rgb(37 99 235 / .08);
+  --dm-info-tinta: #1d4ed8;
+  --dm-activo-fondo: #e8eef8;
+  --dm-activo-tinta: #1d4ed8;
+  --dm-sombra-1: 0 1px 2px rgb(16 24 40 / .05), 0 0 0 1px rgb(16 24 40 / .07);
+  --dm-sombra-2: 0 4px 12px -2px rgb(16 24 40 / .08), 0 0 0 1px rgb(16 24 40 / .08);
+  --dm-sombra-3: 0 24px 64px -16px rgb(16 24 40 / .28), 0 8px 20px -8px rgb(16 24 40 / .12), 0 0 0 1px rgb(16 24 40 / .08);
+  --dm-fuente: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --dm-texto-xs: 12px;
+  --dm-texto-sm: 13px;
+  --dm-texto-base: 14px;
+  --dm-texto-md: 16px;
+  --dm-texto-lg: 20px;
+  --dm-texto-xl: 24px;
+  --dm-esp-1: 4px;
+  --dm-esp-2: 8px;
+  --dm-esp-3: 12px;
+  --dm-esp-4: 16px;
+  --dm-esp-5: 20px;
+  --dm-esp-6: 24px;
+  --dm-esp-7: 32px;
+  --dm-esp-8: 48px;
+  --dm-curva: cubic-bezier(.23, 1, .32, 1);
+  --dm-rapido: 150ms;
+  --dm-normal: 220ms;
+  --dm-radio: 10px;
+  --dm-radio-chico: 6px;
+  --dm-radio-grande: 14px;
+  --dm-control: 36px;
+  --dm-control-chico: 30px;
+  --dm-ancho-max: 1200px;
+}
+
+:where([class*="dm-"]), :where([class*="dm-"]) *, :where([class*="dm-"]) *::before, :where([class*="dm-"]) *::after {
+  box-sizing: border-box;
+}
+
+/* Navegación entre páginas con fundido del navegador (Chrome 126, Safari 18.2); donde no existe, navega igual. */
+@view-transition { navigation: auto; }
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+}
+
+/* ---------- Marco (djangom/base.html) ---------- */
+/* cv11 y ss01: la «a» de un piso y los números abiertos de Inter, los que usan Linear y Vercel. */
+.dm-cuerpo { margin: 0; background: var(--dm-fondo); color: var(--dm-tinta); font: var(--dm-texto-base)/1.5 var(--dm-fuente);
+  font-feature-settings: "cv11", "ss01"; font-optical-sizing: auto; -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+.dm-cuerpo a { color: var(--dm-primario); text-underline-offset: 2px; }
+.dm-cuerpo a:hover { color: var(--dm-primario-oscuro); }
+/* Anillo real (sobrevive al alto contraste); el hueco de 2 px lo separa también del botón primario. */
+:where(.dm-cuerpo, .dm-pagina) :focus-visible { outline: 2px solid var(--dm-primario); outline-offset: 2px; }
+.dm-saltar { position: absolute; left: 12px; top: -100px; z-index: 50; padding: 10px 16px; border-radius: var(--dm-radio-chico);
+  background: var(--dm-superficie); color: var(--dm-tinta); font-weight: 600; box-shadow: var(--dm-sombra-2); }
+.dm-saltar:focus { top: 12px; }
+
+.dm-pagina { width: 100%; max-width: var(--dm-ancho-max); min-width: 0; margin: 0 auto; padding: 28px 32px 48px; }
+.dm-contenido { display: grid; gap: 16px; min-width: 0; }
+.dm-contenido:focus { outline: 0; } /* recibe el foco del salto; el anillo sobre toda la página estorba */
+.dm-contenido > * { min-width: 0; margin-block: 0; }
+/* Un <dialog> modal se centra con margin: auto; la regla de arriba lo pegaba al borde superior. */
+.dm-contenido > dialog { margin: auto; }
+
+/* Título y acciones: las acciones a la derecha mientras quepan; si no, bajan a su renglón sin apretar el título
+   (en Creativo, entre 901 y 1180 px, el título quedaba en 34 px y se leía letra por letra). */
+.dm-encabezado { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px;
+  margin: 0 0 20px; }
+.dm-encabezado > .dm-acciones:only-child { margin-left: auto; }
+.dm-encabezado h1 { flex: 1 1 18rem; min-width: 0; margin: 0; font-size: var(--dm-texto-xl); font-weight: 650;
+  letter-spacing: -.022em; line-height: 1.25; overflow-wrap: anywhere; }
+.dm-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.dm-acciones:not(:has(*)) { display: none; }
+
+.dm-mensajes { display: grid; gap: 8px; }
+.dm-mensajes:has(> *) { margin: 0 0 16px; }
+
+/* ---------- Botones ---------- */
+/* Secundario: superficie con sombra en capas en vez de borde gris; el primario lleva un brillo interior de 1 px.
+   :active encoge 3 %: respuesta al clic sin animar algo que se usa cien veces al día.
+   Sin nowrap: con max-width 100 % un rótulo más largo que su caja se salía del botón (catálogo, 2026-11-17); ahora se
+   parte solo cuando no cabe, y flex-shrink 0 evita que una fila de botones los apriete antes de bajarlos. */
+.dm-btn { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; gap: 7px; max-width: 100%;
+  min-height: var(--dm-control); padding: 6px 14px; border: 0; border-radius: 8px; background: var(--dm-superficie);
+  box-shadow: var(--dm-sombra-1); color: var(--dm-tinta); font: 550 13.5px/1.2 var(--dm-fuente); text-align: center;
+  text-decoration: none; text-wrap: balance; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--dm-rapido) var(--dm-curva), box-shadow var(--dm-rapido) var(--dm-curva),
+    color var(--dm-rapido) var(--dm-curva), transform 100ms var(--dm-curva); }
+.dm-cuerpo a.dm-btn { color: var(--dm-tinta); }
+.dm-btn svg { flex: none; width: 16px; height: 16px; }
+@media (hover: hover) {
+  .dm-btn:hover, .dm-cuerpo a.dm-btn:hover { background: #fafbfc; color: var(--dm-tinta);
+    box-shadow: 0 1px 2px rgb(16 24 40 / .07), 0 0 0 1px rgb(16 24 40 / .12); }
+}
+.dm-btn:active { transform: scale(.97); }
+.dm-btn:focus-visible { outline: 2px solid var(--dm-primario); outline-offset: 2px; }
+.dm-btn-primario, .dm-cuerpo a.dm-btn-primario { background: var(--dm-primario); color: var(--dm-primario-tinta);
+  box-shadow: 0 1px 2px rgb(16 24 40 / .2), inset 0 1px 0 rgb(255 255 255 / .12); }
+@media (hover: hover) {
+  .dm-btn-primario:hover, .dm-cuerpo a.dm-btn-primario:hover { background: var(--dm-primario-oscuro);
+    color: var(--dm-primario-tinta); box-shadow: 0 1px 2px rgb(16 24 40 / .24), inset 0 1px 0 rgb(255 255 255 / .12); }
+}
+.dm-btn-peligro, .dm-cuerpo a.dm-btn-peligro { color: var(--dm-error-tinta);
+  box-shadow: 0 1px 2px rgb(16 24 40 / .05), 0 0 0 1px var(--dm-error-linea); }
+@media (hover: hover) {
+  .dm-btn-peligro:hover, .dm-cuerpo a.dm-btn-peligro:hover { background: var(--dm-error-tinta); color: #fff;
+    box-shadow: 0 1px 2px rgb(16 24 40 / .2); }
+}
+.dm-btn-peligro:focus-visible { outline-color: var(--dm-error-tinta); }
+/* Fantasma: acción terciaria (en una barra, junto a un título); sin fondo ni sombra hasta el hover. */
+.dm-btn-fantasma, .dm-cuerpo a.dm-btn-fantasma { padding: 0 10px; background: none; box-shadow: none; color: var(--dm-tenue); }
+@media (hover: hover) {
+  .dm-btn-fantasma:hover, .dm-cuerpo a.dm-btn-fantasma:hover { background: var(--dm-hover); box-shadow: none; color: var(--dm-tinta); }
+}
+.dm-btn-chico { min-height: var(--dm-control-chico); padding: 0 10px; border-radius: var(--dm-radio-chico); font-size: 13px; }
+.dm-btn-chico svg { width: 14px; height: 14px; }
+/* Solo ícono: cuadrado del alto del control, con su nombre en aria-label. Ocupado, el giro toma el lugar del ícono
+   para no cambiar de ancho. */
+.dm-btn-icono, .dm-cuerpo a.dm-btn-icono { flex: none; width: var(--dm-control); padding: 0; }
+.dm-btn-icono.dm-btn-chico { width: var(--dm-control-chico); }
+.dm-btn-icono.dm-ocupado svg { display: none; }
+.dm-btn-icono.dm-ocupado::after { margin: 0; }
+/* Con texto, ocupado: el giro va encima del rótulo, que se vuelve transparente sin dejar de ocupar su lugar, y el
+   botón no cambia de ancho ni empuja a sus vecinos. El rótulo sigue siendo el nombre accesible; el giro conserva
+   currentColor porque solo se apaga el relleno del texto. navegacion.js fija además el ancho y el alto mientras
+   a[data-descarga] cambia su texto. */
+.dm-btn.dm-ocupado { overflow: hidden; }
+/* El giro se ancla al botón con position: relative, pero sin especificidad (:where): un botón del CRM con position
+   absolute o fixed (un flotante) que recibe dm-ocupado conserva la suya, que también ancla el giro. */
+:where(.dm-btn, button):where(.dm-ocupado) { position: relative; }
+:is(.dm-btn, button).dm-ocupado { -webkit-text-fill-color: transparent; }
+:is(.dm-btn, button).dm-ocupado > svg { visibility: hidden; }
+:is(.dm-btn, button).dm-ocupado::after { position: absolute; inset: 0; margin: auto; }
+/* Un <button> que no es .dm-btn (sinconexion, hoja masiva) también lleva el giro encima y no crece (catálogo,
+   2026-11-26). a[data-descarga] con .dm-btn dice «Generando PDF…» en una nota bajo el botón: el rótulo no cabe en su
+   ancho fijo y el botón no puede crecer; la nota no ocupa lugar, y su alt vacío evita que el lector de pantalla lo
+   lea dos veces (el texto del botón ya es su nombre). */
+/* Sin la opacidad de ocupado (.7, .5 con aria-disabled): la heredaría la nota, que bajaba a ~3.3:1 de contraste. El
+   giro y la nota ya dicen que está ocupado. */
+.dm-btn.dm-ocupado[data-dm-generando] { overflow: visible; opacity: 1; }
+.dm-btn.dm-ocupado[data-dm-generando]::before {
+  content: attr(data-dm-generando) / ""; position: absolute; z-index: 2; top: calc(100% + 6px); left: 0;
+  padding: 4px 10px; border-radius: var(--dm-radio-chico); background: var(--dm-tinta); color: var(--dm-superficie);
+  -webkit-text-fill-color: var(--dm-superficie); font-size: 12.5px; font-weight: 500; line-height: 1.3;
+  white-space: nowrap; pointer-events: none;
+}
+.dm-btn:disabled, .dm-btn[aria-disabled="true"] { opacity: .5; cursor: not-allowed; pointer-events: none; }
+
+/* ---------- Tabla ---------- */
+/* Sin envoltura con scroll: los encabezados y las celdas se parten, así una tabla de muchas columnas cabe de 641 a
+   1280 px sin empujar la página a lo ancho. Las cifras no se parten. Filas de 44 px (Linear, Attio): el alto es de
+   la celda y crece si el contenido se parte. */
+.dm-tabla { width: 100%; border-collapse: separate; border-spacing: 0; border: 0; border-radius: var(--dm-radio);
+  background: var(--dm-superficie); box-shadow: var(--dm-sombra-1); font-size: var(--dm-texto-base);
+  font-variant-numeric: tabular-nums; }
+.dm-tabla caption { padding: 0 0 8px; color: var(--dm-tenue); font-size: var(--dm-texto-sm); text-align: left; caption-side: top; }
+/* break-word y no anywhere: anywhere bajaba el ancho mínimo de cada columna a una letra y a 768 px el folio se leía
+   «A- / 0001» y la fecha «02/10/2 / 026». break-word solo parte la palabra que de veras no cabe. */
+.dm-tabla th, .dm-tabla td { padding: 10px 12px; text-align: left; vertical-align: middle; overflow-wrap: break-word; }
+.dm-tabla thead th { color: var(--dm-tenue); font-size: var(--dm-texto-xs); font-weight: 550; line-height: 1.3;
+  overflow-wrap: normal; border-bottom: 1px solid var(--dm-linea); }
+.dm-tabla tbody tr + tr > *, .dm-tabla tfoot tr > * { border-top: 1px solid var(--dm-linea); }
+.dm-tabla tfoot td, .dm-tabla tfoot th { font-weight: 650; }
+.dm-tabla :is(thead, tbody, tfoot):last-child tr:last-child > :first-child { border-bottom-left-radius: var(--dm-radio); }
+.dm-tabla :is(thead, tbody, tfoot):last-child tr:last-child > :last-child { border-bottom-right-radius: var(--dm-radio); }
+.dm-tabla .dm-cifra { text-align: right; } /* la celda pesa más que .dm-cifra sola */
+/* La primera columna es la llave de la fila (folio, clave): Chrome la partía en el guion («A- / 0001») aunque sobrara
+   lugar en otra columna. */
+.dm-tabla tbody td:first-child { white-space: nowrap; }
+/* Si aun así no cabe (una palabra larguísima, muchas columnas), el que se desplaza es el contenedor de la tabla y
+   no la página: el contrato no pide envoltura, así que se toma al padre directo. En el teléfono no hace falta. */
+@media screen and (min-width: 641px) {
+  :where(:has(> .dm-tabla)) { overflow-x: auto; }
+  /* Solo en escritorio: en el teléfono cada fila es una tarjeta con su propio padding. */
+  .dm-tabla th, .dm-tabla td { height: 44px; padding-block: 0; }
+  .dm-tabla thead th { height: 36px; }
+  .dm-tabla :is(th, td):first-child { padding-left: 16px; }
+  .dm-tabla :is(th, td):last-child { padding-right: 16px; }
+  .dm-tarjeta > .dm-tabla :is(th, td):first-child { padding-left: 20px; }
+  .dm-tarjeta > .dm-tabla :is(th, td):last-child { padding-right: 20px; }
+}
+@media (hover: hover) {
+  .dm-tabla tbody tr:hover > td { background: var(--dm-hover); }
+}
+@media (max-width: 1024px) {
+  .dm-tabla th, .dm-tabla td { padding-inline: 10px; }
+}
+
+/* ---------- Formularios ---------- */
+/* Rejilla que se acomoda sola: tantas columnas de 15rem como quepan, una en el teléfono. Lo que no es campo
+   (errores generales, botones) y los campos con textarea o data-ancho="completo" toman el renglón entero. */
+.dm-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: 16px 18px;
+  margin: 0; min-width: 0; }
+.dm-form > :not(.dm-campo), .dm-form > .dm-campo:has(textarea), .dm-form > .dm-campo[data-ancho="completo"] { grid-column: 1 / -1; }
+.dm-form > .dm-acciones { margin-top: 4px; }
+.dm-campo { display: grid; gap: 6px; align-content: start; min-width: 0; margin: 0; padding: 0; border: 0; }
+.dm-campo > label, .dm-campo > legend { padding: 0; color: var(--dm-tinta); font-size: var(--dm-texto-sm); font-weight: 550; }
+.dm-campo :is(input:not([type="checkbox"], [type="radio"], [type="file"]), select, textarea),
+.dm-filtros :is(input:not([type="checkbox"], [type="radio"]), select) {
+  width: 100%; min-width: 0; min-height: var(--dm-control); margin: 0; padding: 6px 11px; border: 1px solid var(--dm-linea-fuerte);
+  border-radius: 8px; background: var(--dm-superficie); color: var(--dm-tinta); box-shadow: 0 1px 2px rgb(16 24 40 / .04);
+  font: var(--dm-texto-base)/1.4 var(--dm-fuente); font-feature-settings: inherit; }
+/* La transición va aparte y con la especificidad del bloque de movimiento reducido: dentro de la regla de arriba, (0,2,1),
+   le ganaba al «transition: none» de ese bloque, (0,1,1), y el campo seguía animando (catálogo, 2026-11-17). */
+:is(.dm-campo, .dm-filtros) :is(input, select, textarea) {
+  transition: border-color var(--dm-rapido) var(--dm-curva), box-shadow var(--dm-rapido) var(--dm-curva); }
+.dm-campo textarea { min-height: 96px; padding-block: 8px; resize: vertical; }
+.dm-campo input[type="file"] { width: 100%; min-height: 44px; padding: 8px; border: 1px dashed var(--dm-linea-fuerte);
+  border-radius: 8px; background: var(--dm-fondo); font: inherit; }
+.dm-campo :is(input, select, textarea)::placeholder, .dm-filtros input::placeholder { color: var(--dm-tenue); opacity: 1; }
+@media (hover: hover) {
+  :is(.dm-campo, .dm-filtros) :is(input, select, textarea):not([type="checkbox"], [type="radio"], :focus, :disabled):hover {
+    border-color: rgb(15 23 42 / .28); }
+}
+/* Borde del primario y anillo suave; el contorno transparente es el que se ve en alto contraste. */
+:is(.dm-campo, .dm-filtros) :is(input, select, textarea):focus-visible { outline: 2px solid transparent; outline-offset: 0;
+  border-color: var(--dm-primario); box-shadow: 0 0 0 3px color-mix(in srgb, var(--dm-primario) 22%, transparent); }
+:is(.dm-campo, .dm-filtros) :is(input, select, textarea):disabled { background: var(--dm-fondo); color: var(--dm-tenue);
+  border-color: var(--dm-linea); box-shadow: none; cursor: not-allowed; }
+.dm-campo:has(.dm-errores) :is(input, select, textarea), .dm-campo [aria-invalid="true"] { border-color: var(--dm-error-tinta); }
+.dm-campo:has(.dm-errores) :is(input, select, textarea):focus-visible, .dm-campo [aria-invalid="true"]:focus-visible {
+  box-shadow: 0 0 0 3px var(--dm-error-fondo); }
+/* Sin appearance: none, Safari y WebKit pintan el select nativo a ~26 px e ignoran min-height y padding: quedaba más bajo
+   que el botón de al lado en los filtros. La flecha va con gradientes para seguir el tema. */
+:is(.dm-campo, .dm-filtros) select:not([multiple]) { appearance: none; padding-right: 32px;
+  background-image: linear-gradient(45deg, transparent 50%, var(--dm-tenue) 50%),
+    linear-gradient(135deg, var(--dm-tenue) 50%, transparent 50%);
+  background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%; background-size: 5px 5px; background-repeat: no-repeat; }
+.dm-campo input[type="checkbox"], .dm-campo input[type="radio"] { width: 18px; height: 18px; margin: 0; flex: none;
+  accent-color: var(--dm-primario); }
+.dm-campo :is(input[type="checkbox"], input[type="radio"]):focus-visible { outline: 2px solid var(--dm-primario); outline-offset: 2px; }
+/* Casilla con su texto (o un grupo de opciones): el renglón entero es el objetivo de 44 px. */
+.dm-campo label:has(> input[type="checkbox"], > input[type="radio"]) { display: flex; align-items: center; gap: 10px;
+  min-height: 44px; font-weight: 400; font-size: var(--dm-texto-base); cursor: pointer; }
+.dm-campo ul { margin: 0; padding: 0; list-style: none; }
+/* Grupo de opciones de _campo.html (radio o casillas múltiples): las opciones en renglón y no una por línea. */
+.dm-campo-opciones > div { display: flex; flex-wrap: wrap; gap: 8px 22px; }
+.dm-campo-opciones > div > div { display: contents; }
+
+.dm-errores { margin: 0; color: var(--dm-error-tinta); font-size: var(--dm-texto-sm); line-height: 1.35; }
+.dm-errores ul, ul.dm-errores { margin: 0; padding: 0; list-style: none; }
+/* Errores de todo el formulario (non_field_errors) o de la página: un recuadro con tinte, no solo una línea roja. */
+.dm-form > .dm-errores, .dm-contenido > .dm-errores { padding: 10px 14px; border-radius: var(--dm-radio);
+  background: var(--dm-error-fondo); }
+.dm-ayuda { margin: 0; color: var(--dm-tenue); font-size: var(--dm-texto-sm); line-height: 1.4; }
+
+/* ---------- Estado y chip ---------- */
+/* .dm-estado: punto de 6 px y texto sobre su tinte (Attio, Linear). .dm-chip es el nombre viejo y se ve igual, así
+   las plantillas que ya lo usan cambian de aspecto sin tocarlas; su tono «activo» es el «info» de .dm-estado. */
+/* inline-block y no inline-flex: el texto de un chip es un nodo suelto, y en un contenedor flex es un ítem anónimo al
+   que text-overflow no llega. Así corta con «…» sin envolver el texto en cada plantilla, y admite enlaces dentro. */
+.dm-estado, .dm-chip { display: inline-block; max-width: 100%; min-height: 22px; padding: 2px 8px;
+  overflow: hidden; border: 0; border-radius: var(--dm-radio-chico); background: var(--dm-neutro-fondo); color: var(--dm-tenue);
+  font-size: 12.5px; font-weight: 550; line-height: 1.4; text-decoration: none; text-overflow: ellipsis; white-space: nowrap;
+  vertical-align: middle; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+.dm-estado::before, .dm-chip::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%;
+  background: currentColor; vertical-align: middle; }
+.dm-chip[data-tono="bien"], .dm-estado[data-tono="bien"] { background: var(--dm-bien-fondo); color: var(--dm-bien-tinta); }
+.dm-chip[data-tono="aviso"], .dm-estado[data-tono="aviso"] { background: var(--dm-aviso-fondo); color: var(--dm-aviso-tinta); }
+.dm-chip[data-tono="error"], .dm-estado[data-tono="error"] { background: var(--dm-error-fondo); color: var(--dm-error-tinta); }
+.dm-chip[data-tono="activo"], .dm-chip[data-tono="info"], .dm-estado[data-tono="info"], .dm-estado[data-tono="activo"] {
+  background: var(--dm-info-fondo); color: var(--dm-info-tinta); }
+.dm-chip[data-tono="neutro"], .dm-estado[data-tono="neutro"] { background: var(--dm-neutro-fondo); color: var(--dm-tenue); }
+@media (hover: hover) { a:is(.dm-chip, .dm-estado):hover { box-shadow: inset 0 0 0 1px currentColor; } }
+a:is(.dm-chip, .dm-estado):focus-visible { outline: 2px solid var(--dm-primario); outline-offset: 2px; }
+
+/* Contador junto a un título o una pestaña. */
+.dm-cuenta { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; padding: 3px 7px;
+  border-radius: 999px; background: var(--dm-neutro-fondo); color: var(--dm-tenue); font: 600 var(--dm-texto-xs)/1 var(--dm-fuente);
+  font-variant-numeric: tabular-nums; vertical-align: middle; }
+
+/* Tecla: atajos en ayudas y menús. */
+:where(.dm-cuerpo, .dm-pagina) kbd, .dm-kbd { display: inline-block; min-width: 18px; padding: 3px 5px; border-radius: 4px;
+  background: var(--dm-fondo); box-shadow: inset 0 0 0 1px var(--dm-linea-fuerte); color: var(--dm-tenue);
+  font: 550 11px/1 var(--dm-fuente); text-align: center; vertical-align: middle; }
+
+/* Fecha relativa del filtro |cuando: el color dice la urgencia y el title, la fecha exacta. */
+.dm-cuando { color: var(--dm-tenue); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dm-cuando[data-urgencia="vencido"], .dm-cuando[data-urgencia="hoy"] { color: var(--dm-error-tinta); font-weight: 550; }
+.dm-cuando[data-urgencia="pronto"] { color: var(--dm-aviso-tinta); font-weight: 550; }
+
+/* ---------- Tarjeta, aviso y vacío ---------- */
+.dm-tarjeta { min-width: 0; margin: 0; padding: 18px 20px; border: 0; border-radius: var(--dm-radio);
+  background: var(--dm-superficie); box-shadow: var(--dm-sombra-1); }
+.dm-tarjeta > :first-child { margin-top: 0; }
+.dm-tarjeta > :last-child { margin-bottom: 0; }
+.dm-tarjeta > .dm-acciones:not(:first-child) { margin-top: 16px; }
+.dm-tarjeta :is(h2, h3) { margin: 0 0 12px; font-size: 14.5px; font-weight: 650; letter-spacing: -.01em; line-height: 1.3; }
+/* Una tabla hija directa de la tarjeta llega a sus orillas, como una lista de Linear: sin segunda sombra y con la
+   primera y la última columna alineadas al padding de la tarjeta. */
+.dm-tarjeta > .dm-tabla { width: calc(100% + 40px); margin: 0 -20px; border-radius: 0; box-shadow: none; }
+.dm-tarjeta > .dm-tabla:last-child { margin-bottom: -18px; }
+.dm-tarjeta > .dm-tabla > caption { padding-inline: 20px; }
+
+.dm-aviso { margin: 0; padding: 10px 14px; border: 0; border-radius: var(--dm-radio); background: var(--dm-info-fondo);
+  color: var(--dm-info-tinta); font-size: 13.5px; overflow-wrap: anywhere; }
+.dm-aviso[data-tono="bien"] { background: var(--dm-bien-fondo); color: var(--dm-bien-tinta); }
+.dm-aviso[data-tono="aviso"] { background: var(--dm-aviso-fondo); color: var(--dm-aviso-tinta); }
+.dm-aviso[data-tono="error"] { background: var(--dm-error-fondo); color: var(--dm-error-tinta); }
+.dm-aviso[data-tono="neutro"] { background: var(--dm-superficie); box-shadow: var(--dm-sombra-1); color: var(--dm-tinta); }
+.dm-aviso a { color: inherit; font-weight: 600; }
+
+/* Vacío: centrado y sobrio; ícono opcional en .dm-vacio-icono, una frase y la acción. */
+.dm-vacio { display: grid; justify-items: center; padding: 48px 16px; color: var(--dm-tenue); font-size: var(--dm-texto-base);
+  text-align: center; }
+.dm-vacio-icono { display: grid; place-items: center; width: 40px; height: 40px; margin: 0 0 14px; border-radius: var(--dm-radio);
+  background: var(--dm-superficie); box-shadow: var(--dm-sombra-1); color: var(--dm-tenue); }
+.dm-vacio-icono svg { width: 20px; height: 20px; }
+.dm-vacio :is(h2, h3) { margin: 0 0 4px; color: var(--dm-tinta); font-size: 15px; font-weight: 650; letter-spacing: -.01em; }
+.dm-vacio p { max-width: 42ch; margin: 0; }
+.dm-vacio .dm-btn { margin-top: 16px; }
+
+/* ---------- Filtros y paginación ---------- */
+.dm-filtros { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 12px; margin: 0; padding: 12px 16px;
+  border: 0; border-radius: var(--dm-radio); background: var(--dm-superficie); box-shadow: var(--dm-sombra-1); }
+.dm-filtros .dm-campo { flex: 1 1 160px; max-width: 280px; }
+/* Un select no se encoge por debajo de su opción más larga: repartidos a 160 px, «Clientes y proveedores» se cortaba a
+   1200 px. Si no caben, bajan al siguiente renglón. */
+.dm-filtros .dm-campo:has(> select) { flex: 1 0 auto; }
+.dm-filtros .dm-campo:has(> input[type="search"]) { flex: 2 1 240px; max-width: 360px; }
+.dm-filtros .dm-campo > label { color: var(--dm-tenue); font-size: var(--dm-texto-xs); }
+.dm-filtros > .dm-btn, .dm-filtros > .dm-acciones { flex: none; }
+/* El selector de djangom.periodo dentro de los filtros: su título se lee como la etiqueta de un campo y sus selects
+   toman su ancho; con el width: 100% de arriba el tipo de periodo llenaba el renglón y el mes y el año bajaban solos. */
+.dm-filtros .dm-filtro-periodo { display: flex; flex: 0 1 auto; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.dm-filtros .dm-filtro-periodo-titulo { flex-basis: 100%; color: var(--dm-tenue); font-size: var(--dm-texto-xs); font-weight: 550; }
+.dm-filtros .dm-filtro-periodo-titulo::after { content: none; }
+.dm-filtros .dm-filtro-periodo :is(select, input) { width: auto; }
+/* Filtros plegables (contrato en docs/dominio.md): <details class="dm-filtros-plegable"> envuelve todo y en el teléfono
+   se pliega tras un botón; <details class="dm-filtros-mas"> guarda los secundarios. En escritorio navegacion.js deja
+   abierto el plegable y aquí se oculta su summary; sin JS queda cerrado y el summary visible, así se puede abrir. */
+.dm-filtros > .dm-filtros-plegable { flex: 1 1 100%; min-width: 0; }
+.dm-filtros-cuerpo, .dm-filtros-mas-cuerpo { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 12px; min-width: 0; }
+.dm-filtros-cuerpo > .dm-btn, .dm-filtros-cuerpo > .dm-acciones { flex: none; }
+.dm-filtros-mas { flex: none; min-width: 0; }
+.dm-filtros-mas[open] { flex-basis: 100%; } /* el cuerpo baja como renglón propio a todo lo ancho */
+.dm-filtros-mas-cuerpo { padding-top: 10px; }
+:is(.dm-filtros-plegable, .dm-filtros-mas) > summary { display: inline-flex; align-items: center; min-height: var(--dm-control);
+  padding: 0 14px; border: 0; border-radius: 8px; background: var(--dm-superficie); box-shadow: var(--dm-sombra-1);
+  color: var(--dm-tinta); font: 550 13.5px/1.2 var(--dm-fuente); list-style: none; cursor: pointer; user-select: none;
+  -webkit-user-select: none; transition: background-color var(--dm-rapido) var(--dm-curva); }
+:is(.dm-filtros-plegable, .dm-filtros-mas) > summary::-webkit-details-marker { display: none; }
+:is(.dm-filtros-plegable, .dm-filtros-mas) > summary::after { content: ""; flex: none; width: 6px; height: 6px; margin: -3px 2px 0 10px;
+  border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg);
+  transition: transform var(--dm-normal) var(--dm-curva); }
+:is(.dm-filtros-plegable, .dm-filtros-mas)[open] > summary::after { transform: translateY(4px) rotate(-135deg); }
+/* La marca empieza con espacio, pero dentro del summary (flex) el espacio inicial se pierde. */
+:is(.dm-filtros-plegable, .dm-filtros-mas) > summary [data-filtros-activos]:not(:empty) { margin-left: .25em; color: var(--dm-tenue); }
+@media (hover: hover) {
+  :is(.dm-filtros-plegable, .dm-filtros-mas) > summary:hover { background: #fafbfc; }
+}
+:is(.dm-filtros-plegable, .dm-filtros-mas) > summary:focus-visible { outline: 2px solid var(--dm-primario); outline-offset: 2px; }
+@media screen and (min-width: 641px) {
+  .dm-filtros-plegable[open] > summary { display: none; }
+  /* Donde ::details-content existe (Chrome 131, Safari 18.4), el summary de «Más filtros» se queda en el renglón y
+     solo el cuerpo baja, después de los botones; si no, baja el details entero con su summary. */
+  @supports selector(::details-content) {
+    .dm-filtros-mas[open] { display: contents; }
+    .dm-filtros-mas[open]::details-content { flex-basis: 100%; order: 1; min-width: 0; }
+    .dm-filtros-mas-cuerpo { padding-top: 0; }
+  }
+}
+
+.dm-paginacion { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 12px;
+  margin: 0; color: var(--dm-tenue); font-size: var(--dm-texto-sm); font-variant-numeric: tabular-nums; }
+.dm-paginacion ul { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.dm-paginacion :is(a, span[aria-current], span[aria-disabled]):not(.dm-btn) { display: inline-flex; align-items: center;
+  justify-content: center; min-width: var(--dm-control-chico); min-height: var(--dm-control-chico); padding: 0 10px;
+  border: 0; border-radius: var(--dm-radio-chico); background: none; color: var(--dm-tenue); font-weight: 550;
+  text-decoration: none; transition: background-color var(--dm-rapido) var(--dm-curva), color var(--dm-rapido) var(--dm-curva); }
+@media (hover: hover) { .dm-paginacion a:not(.dm-btn):hover { background: var(--dm-hover); color: var(--dm-tinta); } }
+.dm-paginacion a:focus-visible { outline: 2px solid var(--dm-primario); outline-offset: 2px; }
+.dm-paginacion :is(a, span)[aria-current]:not(.dm-btn) { background: var(--dm-superficie); box-shadow: var(--dm-sombra-1);
+  color: var(--dm-tinta); }
+.dm-paginacion :is(a, span)[aria-disabled="true"]:not(.dm-btn) { color: var(--dm-apagado); }
+
+/* Pestañas (djangom/ui/_pestanas.html): enlaces sobre una línea, la actual subrayada con 2 px. En pantalla angosta se
+   desplazan dentro del nav; la línea es una sombra interior para que el subrayado de la actual la tape aun con
+   overflow (un borde del nav quedaría fuera del área que pintan los hijos). */
+.dm-pestanas { display: flex; gap: 2px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+  box-shadow: inset 0 -1px 0 var(--dm-linea); }
+.dm-pestanas::-webkit-scrollbar { display: none; }
+/* Lado con pestañas fuera de la vista: degradado en ese borde, también en la barra de vistas de djangom.vistas.
+   data-dm-mas lo pone navegacion.js al cargar y al desplazar; sin JS no hay degradado y la barra igual se desplaza
+   (hatch-crm 2026-10-27). */
+:is(.dm-pestanas, [data-dm-vistas])[data-dm-mas="fin"] { mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); }
+:is(.dm-pestanas, [data-dm-vistas])[data-dm-mas="inicio"] { mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent); }
+:is(.dm-pestanas, [data-dm-vistas])[data-dm-mas="ambos"] {
+  mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent); }
+.dm-cuerpo .dm-pestanas a { display: inline-flex; flex: none; align-items: center; gap: 7px; min-height: 44px; padding: 0 12px;
+  color: var(--dm-tenue); font-size: 13.5px; font-weight: 550; white-space: nowrap; text-decoration: none;
+  transition: color var(--dm-rapido) var(--dm-curva), box-shadow var(--dm-rapido) var(--dm-curva); }
+@media (hover: hover) { .dm-cuerpo .dm-pestanas a:hover { color: var(--dm-tinta); box-shadow: inset 0 -2px 0 var(--dm-linea-fuerte); } }
+.dm-cuerpo .dm-pestanas a[aria-current="page"] { color: var(--dm-tinta); box-shadow: inset 0 -2px 0 var(--dm-primario); }
+.dm-pestanas .dm-cuenta { font-size: 11.5px; }
+/* Hacia adentro: el overflow del nav recortaría un anillo por fuera. */
+:where(.dm-cuerpo, .dm-pagina) .dm-pestanas a:focus-visible { outline-offset: -2px; border-radius: var(--dm-radio-chico); }
+
+/* ---------- Pares etiqueta-valor y cifras ---------- */
+.dm-dl { display: grid; grid-template-columns: minmax(0, 160px) minmax(0, 1fr); gap: 10px 16px; margin: 0; }
+.dm-dl > div { display: contents; } /* <div><dt><dd></div> también es válido */
+.dm-dl dt { color: var(--dm-tenue); }
+.dm-dl dd { min-width: 0; margin: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+
+.dm-cifra { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.dm-dl dd.dm-cifra { text-align: left; } /* en un par etiqueta-valor el valor se lee pegado a su etiqueta */
+.dm-num { font-variant-numeric: tabular-nums; }
+/* Solo para lectores de pantalla. Una sola copia para todos los módulos (antes cada CSS traía la suya). */
+.dm-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
+  clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+/* El clic en un summary cae en el summary y no en su texto o ícono: en Safari, si el mousedown caía en un hijo, Tab
+   se quedaba en el summary y no entraba al menú hasta pulsar en otra parte (cimejal 7c09325). Un summary no lleva
+   hijos interactivos. */
+summary * { pointer-events: none; }
+
+/* ---------- Tableta y teléfono ---------- */
+@media (max-width: 900px) {
+  .dm-pagina { padding: 20px 16px 40px; }
+  .dm-encabezado h1 { font-size: 22px; }
+}
+
+/* Safari en iPhone acerca la página al enfocar un campo con letra de menos de 16 px y la deja acercada. */
+@media (max-width: 900px), (pointer: coarse) {
+  .dm-campo :is(input:not([type="checkbox"], [type="radio"]), select, textarea),
+  .dm-filtros :is(input:not([type="checkbox"], [type="radio"]), select) { font-size: 16px; }
+}
+
+/* Teléfono: cada fila de la tabla es una tarjeta; la etiqueta de cada celda (data-etiqueta) va a su izquierda.
+   Solo en pantalla: al imprimir la tabla sigue siendo tabla. */
+@media screen and (max-width: 640px) {
+  .dm-pagina { padding: 16px 12px 32px; }
+  .dm-encabezado { margin-bottom: 16px; }
+  .dm-encabezado h1 { flex-basis: 100%; font-size: var(--dm-texto-lg); }
+  .dm-acciones .dm-btn, .dm-filtros > .dm-btn { flex: 1 1 auto; }
+  .dm-btn { white-space: normal; }
+  .dm-tarjeta { padding: 14px; }
+  .dm-tarjeta > .dm-tabla, .dm-tarjeta > .dm-tabla:last-child { width: 100%; margin: 0; }
+  .dm-tarjeta > .dm-tabla > caption { padding-inline: 0; }
+
+  .dm-tabla, .dm-tabla tbody, .dm-tabla tfoot, .dm-tabla tr, .dm-tabla td, .dm-tabla tbody th, .dm-tabla tfoot th { display: block; }
+  .dm-tabla { border: 0; border-radius: 0; background: none; box-shadow: none; }
+  .dm-tabla caption { display: block; }
+  .dm-tabla thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .dm-tabla tr { margin: 0 0 10px; overflow: hidden; border: 0; border-radius: var(--dm-radio); background: var(--dm-superficie);
+    box-shadow: var(--dm-sombra-1); }
+  /* Dentro de una tarjeta las filas llevan línea y no sombra: dos sombras apiladas se ven sucias. */
+  .dm-tarjeta .dm-tabla tr { box-shadow: inset 0 0 0 1px var(--dm-linea-fuerte); }
+  /* Solo la primera celda de cada tarjeta va sin línea: con `> *` esta regla pesaba más que la de `* + *` y solo
+     la primera tarjeta llevaba líneas entre renglones (hatch-crm 2026-10-27). */
+  .dm-tabla tbody tr + tr > :first-child, .dm-tabla tfoot tr > :first-child { border-top: 0; }
+  .dm-tabla :is(td, th) { padding: 8px 14px; border-radius: 0 !important; }
+  .dm-tabla tr > * + * { border-top: 1px solid var(--dm-linea); }
+  .dm-tabla td:empty { display: none; } /* una celda sin acción sería un renglón en blanco en la tarjeta */
+  .dm-tabla [data-etiqueta] { display: grid; grid-template-columns: minmax(84px, 38%) minmax(0, 1fr); gap: 2px 12px;
+    align-items: baseline; }
+  .dm-tabla [data-etiqueta]::before { content: attr(data-etiqueta); color: var(--dm-tenue); font-size: var(--dm-texto-xs);
+    font-weight: 550; text-align: left; overflow-wrap: anywhere; }
+  .dm-tabla [data-etiqueta] > * { grid-column: 2; justify-self: start; } /* el chip no se estira a toda la columna */
+  .dm-tabla [data-etiqueta].dm-cifra > * { justify-self: end; }
+  /* Una cifra no se parte: la columna del valor mide lo que la cifra y la etiqueta cede el resto (se parte ella). */
+  .dm-tabla [data-etiqueta].dm-cifra { grid-template-columns: minmax(0, 1fr) minmax(0, max-content); white-space: nowrap;
+    overflow-wrap: normal; }
+  .dm-tabla [data-etiqueta].dm-cifra::before { white-space: normal; }
+  .dm-tabla td, .dm-tabla tbody td:first-child { overflow-wrap: anywhere; white-space: normal; } /* en la tarjeta la columna del valor es fija: ahí sí se parte lo que sea */
+  .dm-tabla .dm-cifra { white-space: normal; }
+  .dm-tabla tfoot tr { background: var(--dm-fondo); }
+
+  /* Tabla compacta (data-compacta): solo las filas del cuerpo; cada una, una tarjeta de dos renglones según data-movil
+     en sus celdas: titulo y estado arriba, meta (separadas por «·») y cifra abajo, accion al final. Lo que no lleva
+     data-movil no se muestra y no hay etiquetas. Flex y no grid: varias meta comparten un renglón y cualquier celda
+     puede faltar. El salto entre renglones es el ::after de la fila. El pie de la tabla sigue como arriba. */
+  .dm-tabla[data-compacta] tbody tr { position: relative; display: flex; flex-wrap: wrap; align-items: baseline; padding: 12px 14px; }
+  .dm-tabla[data-compacta] tbody tr::after { content: ""; order: 3; flex-basis: 100%; height: 0; }
+  .dm-tabla[data-compacta] tbody tr > * { display: none; padding: 0; border-top: 0; }
+  .dm-tabla[data-compacta] tbody tr > [data-movil] { display: block; }
+  .dm-tabla[data-compacta] tbody tr > [data-movil]:empty { display: none; }
+  .dm-tabla[data-compacta] [data-etiqueta]::before { content: none; }
+  /* Base de 60 % y no 0: con un estado largo («Pendiente de autorización») el título quedaba en 70 px y se partía a
+     media palabra; ahora, si no caben juntos, el estado baja a su propio renglón (catálogo, 2026-11-17). */
+  .dm-tabla[data-compacta] [data-movil="titulo"] { order: 1; flex: 1 1 60%; min-width: 0; margin-right: 12px; font-weight: 550;
+    line-height: 1.35; }
+  .dm-tabla[data-compacta] [data-movil="estado"] { order: 2; flex: none; max-width: 100%; }
+  .dm-tabla[data-compacta] [data-movil="estado"] ~ [data-movil="estado"] { margin-left: 6px; }
+  .dm-tabla[data-compacta] [data-movil="meta"] { order: 4; flex: 0 1 auto; min-width: 0; margin-top: 4px; color: var(--dm-tenue);
+    font-size: var(--dm-texto-sm); }
+  .dm-tabla[data-compacta] [data-movil="meta"]:not(:empty) ~ [data-movil="meta"]:not(:empty)::before {
+    content: "·"; content: "·" / ""; margin: 0 6px; }
+  /* El «·» no queda suelto al inicio de un renglón (MaxiFum, 2026-11-15): navegacion.js marca data-dm-vacia la meta que
+     solo trae los espacios de un {% if %} (para CSS no es :empty) y data-dm-inicio la primera de cada renglón, también
+     cuando las meta envuelven. Sin JS queda el separador de arriba. */
+  .dm-tabla[data-compacta] tbody tr > [data-movil="meta"][data-dm-vacia] { display: none; }
+  .dm-tabla[data-compacta] [data-movil="meta"]:not(:empty) ~ [data-movil="meta"][data-dm-inicio]:not(:empty)::before {
+    content: none; }
+  /* Sin su «·» cabría arriba: el ancho del «·» se guarda al final, invisible, para que no suba ni quede sangrada. */
+  .dm-tabla[data-compacta] [data-movil="meta"]:not(:empty) ~ [data-movil="meta"][data-dm-reserva]:not(:empty)::before {
+    content: none; }
+  .dm-tabla[data-compacta] [data-movil="meta"][data-dm-reserva]:not(:empty)::after {
+    content: "·"; content: "·" / ""; margin: 0 6px; visibility: hidden; }
+  .dm-tabla[data-compacta] [data-movil="cifra"] { order: 5; flex: none; margin: 4px 0 0 auto; padding-left: 12px; font-weight: 600;
+    text-align: right; white-space: nowrap; }
+  .dm-tabla[data-compacta] tbody tr > [data-movil="accion"] { order: 6; flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 8px;
+    margin-top: 10px; }
+  .dm-tabla[data-compacta] [data-movil="accion"] :is(.dm-btn, button, a) { flex: 1 1 auto; min-height: 44px; }
+  /* Sin botones (la plantilla deja solo espacios del {% if %}) no ocupa renglón. */
+  .dm-tabla[data-compacta] tbody tr > [data-movil="accion"]:not(:has(*)) { display: none; }
+  /* Toda la tarjeta lleva al detalle: el primer enlace del título se estira sobre la fila; lo demás que se toca queda
+     encima. Con tr[data-href] también: el clic cae en el enlace y navegacion.js lo deja pasar. */
+  .dm-tabla[data-compacta] [data-movil="titulo"] a:first-of-type::after { content: ""; position: absolute; inset: 0; }
+  .dm-tabla[data-compacta] tbody tr :is(a, button, input, select, textarea, label, summary):not([data-movil="titulo"] a:first-of-type) {
+    position: relative; z-index: 1; }
+  .dm-tabla[data-compacta] tbody tr:has([data-movil="titulo"] a:first-of-type:focus-visible) { outline: 2px solid var(--dm-primario);
+    outline-offset: 2px; }
+  @supports selector(:has(*)) {
+    .dm-tabla[data-compacta] [data-movil="titulo"] a:first-of-type:focus-visible { outline: 0; }
+  }
+  @media (hover: hover) {
+    .dm-tabla[data-compacta] tbody tr:hover > td { background: none; }
+    .dm-tabla[data-compacta] tbody tr:hover { background: var(--dm-fondo); }
+  }
+
+  .dm-filtros { padding: 12px; }
+  .dm-filtros .dm-campo, .dm-filtros .dm-campo:has(> select) { flex: 1 1 100%; max-width: none; }
+  /* Periodo en el teléfono: el tipo a todo lo ancho y mes y año juntos debajo, no repartidos como caigan. */
+  .dm-filtros .dm-filtro-periodo { flex-basis: 100%; }
+  .dm-filtros .dm-filtro-periodo > select, .dm-filtros .dm-filtro-periodo [data-modo="rango"] { flex-basis: 100%; }
+  .dm-filtros .dm-filtro-periodo [data-modo] { flex: 1 1 0; min-width: 0; }
+  .dm-filtros .dm-filtro-periodo [data-modo]::before { display: none; }
+  .dm-filtros .dm-filtro-periodo [data-modo] :is(select, input) { flex: 1 1 0; width: 100%; }
+  /* Plegado: el botón de summary a todo lo ancho y, abierto, el cuerpo es la tarjeta de filtros. */
+  .dm-filtros:has(> .dm-filtros-plegable) { padding: 0; border: 0; background: none; box-shadow: none; }
+  :is(.dm-filtros-plegable, .dm-filtros-mas) > summary { display: flex; min-height: 44px; }
+  :is(.dm-filtros-plegable, .dm-filtros-mas) > summary::after { margin-left: auto; }
+  .dm-filtros-plegable > .dm-filtros-cuerpo { margin-top: 8px; padding: 12px; border-radius: var(--dm-radio);
+    background: var(--dm-superficie); box-shadow: var(--dm-sombra-1); }
+  .dm-filtros-mas { flex: 1 1 100%; }
+  .dm-filtros-cuerpo > .dm-btn { flex: 1 1 auto; }
+  .dm-dl { grid-template-columns: minmax(84px, 38%) minmax(0, 1fr); gap: 8px 12px; }
+  .dm-vacio { padding: 32px 14px; }
+}
+
+/* Pantallas táctiles: objetivos de 44 px (cimejal y Creativo). */
+@media (pointer: coarse) {
+  :root { --dm-control: 44px; --dm-control-chico: 44px; }
+}
+
+/* Sin sombras ni tintes el alto contraste borraría los contornos: se devuelven como bordes. */
+@media (forced-colors: active) {
+  .dm-btn-primario, .dm-chip, .dm-estado, .dm-paginacion [aria-current] { forced-color-adjust: none; }
+  .dm-btn, .dm-tarjeta, .dm-tabla, .dm-filtros, :is(.dm-filtros-plegable, .dm-filtros-mas) > summary { border: 1px solid CanvasText; }
+  .dm-chip, .dm-estado { border: 1px solid CanvasText; background: Canvas; color: CanvasText; }
+  .dm-paginacion [aria-current] { background: Highlight; color: HighlightText; }
+  :where(.dm-cuerpo, .dm-pagina) :focus-visible { outline-color: Highlight; }
+  .dm-cuerpo .dm-pestanas a[aria-current="page"] { text-decoration: underline 2px; text-underline-offset: 6px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dm-btn, .dm-cuerpo .dm-pestanas a, :is(.dm-filtros-plegable, .dm-filtros-mas) > summary,
+  :is(.dm-filtros-plegable, .dm-filtros-mas) > summary::after, .dm-paginacion :is(a, span),
+  :is(.dm-campo, .dm-filtros) :is(input, select, textarea) { transition: none; }
+  .dm-btn:active { transform: none; }
+}
+
+/* Impresión: solo el contenido, en blanco y sin controles. */
+@media print {
+  .dm-cuerpo { background: #fff; font-size: 12px; }
+  .dm-saltar, .dm-acciones, .dm-filtros, .dm-paginacion, .dm-pestanas, .dm-btn, .dm-mensajes { display: none !important; }
+  .dm-pagina { max-width: none; padding: 0; }
+  .dm-encabezado { margin-bottom: 12px; }
+  .dm-encabezado h1 { font-size: 18px; }
+  .dm-tarjeta, .dm-tabla { box-shadow: none; border: 1px solid #bbb; break-inside: avoid; }
+  .dm-tarjeta > .dm-tabla { border: 0; }
+  .dm-tabla { break-inside: auto; }
+  .dm-tabla thead { display: table-header-group; }
+  .dm-tabla tr { break-inside: avoid; }
+  .dm-tabla tbody tr:hover > td { background: none; }
+  .dm-cuerpo a { color: inherit; text-decoration: none; }
+}

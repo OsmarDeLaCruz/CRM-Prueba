@@ -1,0 +1,24 @@
+{% extends plantilla_base %}
+{% block title %}{{ titulo }} · COEBSA{% endblock %}
+{% block cabeza %}{{ block.super }}{% include "almacen/_cabeza.html" %}{% endblock %}
+{% block encabezado %}{{ titulo }}{% endblock %}
+{% block contenido %}
+{% include "almacen/_migas.html" with actual=titulo %}
+{% if puede.editar %}<section class="dm-tarjeta al-bloque"><h2>{% if objeto %}Editar {{ objeto }}{% else %}Nueva {{ nombre }}{% endif %}</h2>
+<form class="dm-form" method="post" data-dm-form>{% csrf_token %}
+  {% if form.non_field_errors %}<ul class="dm-errores">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  {% for campo in form %}{% include "djangom/ui/_campo.html" with campo=campo %}{% endfor %}
+  <div class="dm-acciones">{% if objeto %}<a class="dm-btn" href="{% url 'almacen:'|add:cual %}">Cancelar</a>{% endif %}<button class="dm-btn dm-btn-primario" type="submit">Guardar</button></div>
+</form></section>{% endif %}
+{% if filas %}
+<table class="dm-tabla" data-compacta>
+  <thead><tr>{% if cual == "ubicaciones" %}<th scope="col">Clave</th><th scope="col">Almacén</th><th scope="col">Descripción</th>{% else %}<th scope="col">Nombre</th>{% endif %}<th scope="col" class="dm-cifra">Productos</th><th scope="col">Estado</th></tr></thead>
+  <tbody>{% for o in filas %}<tr>
+    {% if cual == "ubicaciones" %}<td data-etiqueta="Clave" data-movil="meta">{% if puede.editar %}<a href="{% url 'almacen:ubicacion' o.pk %}">{{ o.clave }}</a>{% else %}{{ o.clave }}{% endif %}</td><td data-etiqueta="Almacén">{{ o.almacen }}</td><td data-etiqueta="Descripción">{{ o.descripcion|default:"—" }}</td>
+    {% else %}<td data-etiqueta="Nombre" data-movil="titulo">{% if puede.editar %}<a href="{% url 'almacen:marca' o.pk %}">{{ o.nombre }}</a>{% else %}{{ o.nombre }}{% endif %}</td>{% endif %}
+    <td data-etiqueta="Productos" class="dm-cifra"><a href="{% url 'almacen:inventario' %}?{% if cual == 'ubicaciones' %}ubicacion{% else %}marca{% endif %}={{ o.pk }}">{{ o.n_productos }}</a></td>
+    <td data-etiqueta="Estado" data-movil="estado"><span class="dm-chip" data-tono="{% if o.activa %}bien{% else %}neutro{% endif %}">{% if o.activa %}Activa{% else %}Inactiva{% endif %}</span></td>
+  </tr>{% endfor %}</tbody>
+</table>
+{% else %}<div class="dm-vacio"><h2>Sin registros</h2></div>{% endif %}
+{% endblock %}

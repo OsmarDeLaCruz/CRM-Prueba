@@ -1,0 +1,16 @@
+{% extends plantilla_base %}{% load djangom_iconos %}
+{% block title %}Importar datos · COEBSA{% endblock %}
+{% block encabezado %}Importar datos{% endblock %}
+{% block contenido %}
+{% include "nucleo/_migas.html" with config=True actual="Importar datos" %}
+<p class="co-tenue co-subtitulo">Sube un Excel (.xlsx), revisa la vista previa con los errores por fila y confirma. Solo se aplica si no hay errores. Access se exporta antes a Excel.</p>
+<ul class="co-accesos co-accesos-config">
+  <li><a class="dm-tarjeta co-acceso" href="{% url 'catalogos:importar_clientes' %}"><span class="co-acceso-icono" aria-hidden="true">{% icon "building" %}</span><span class="co-acceso-nombre">Clientes</span><span class="co-tenue">Razón social, RFC, dirección, ciudad, teléfono, correo, contacto y vendedor.</span></a></li>
+  <li><a class="dm-tarjeta co-acceso" href="{% url 'catalogos:importar_proveedores' %}"><span class="co-acceso-icono" aria-hidden="true">{% icon "usuarios" %}</span><span class="co-acceso-nombre">Proveedores</span><span class="co-tenue">Razón social, RFC, dirección, ciudad, teléfono, correo y contacto.</span></a></li>
+  <li><a class="dm-tarjeta co-acceso" href="{% url 'catalogos:importar_productos' %}"><span class="co-acceso-icono" aria-hidden="true">{% icon "gift" %}</span><span class="co-acceso-nombre">Productos e inventario</span><span class="co-tenue">Clave, descripción, existencia, costo, moneda y línea o marca.</span></a></li>
+  <li><a class="dm-tarjeta co-acceso" href="{% url 'catalogos:importar_fotos' %}"><span class="co-acceso-icono" aria-hidden="true">{% icon "gift" %}</span><span class="co-acceso-nombre">Fotos de productos</span><span class="co-tenue">Varias fotos a la vez: cada archivo se llama como la clave del producto.</span></a></li>
+  <li><a class="dm-tarjeta co-acceso" href="{% url 'catalogos:importar_cotizaciones_historicas' %}"><span class="co-acceso-icono" aria-hidden="true">{% icon "documento" %}</span><span class="co-acceso-nombre">Cotizaciones históricas</span><span class="co-tenue">De Exa: folio, fecha, cliente, vendedor, total, moneda y estado. Solo consulta.</span></a></li>
+  <li><a class="dm-tarjeta co-acceso" href="{% url 'catalogos:importar_ot_historicas' %}"><span class="co-acceso-icono" aria-hidden="true">{% icon "list" %}</span><span class="co-acceso-nombre">Órdenes de trabajo históricas</span><span class="co-tenue">De Access: folio, fecha, cliente, bomba, motor, sello, cople, recorte, vendedor y, si viene, número de serie. Solo consulta.</span></a></li>
+  <li><a class="dm-tarjeta co-acceso" href="{% url 'catalogos:importar_equipos' %}"><span class="co-acceso-icono" aria-hidden="true">{% icon "list" %}</span><span class="co-acceso-nombre">Equipos entregados</span><span class="co-tenue">Equipos y series entregados antes de la plataforma: serie de bomba, motor, reductor y variador, cliente, marca, modelo, entrega y factura. Quedan como actas entregadas.</span></a></li>
+</ul>
+{% endblock %}

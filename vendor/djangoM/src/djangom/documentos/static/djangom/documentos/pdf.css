@@ -1,0 +1,80 @@
+/* Hoja de los PDF de documentos (djangom.documentos.pdf): cotización y pedido de ventas, orden de compra, recibo y estado
+   de cuenta de pagos. Estado: en incubación. Sin marca: colores en tokens --dm-* con valores neutros; el proyecto los
+   cambia agregando su :root al final (mismo nombre, otro valor). Va en línea dentro del HTML: WeasyPrint no pide hojas
+   de estilo a la red. */
+:where(:root) {
+  --dm-tinta: #1f2a2c;
+  --dm-tenue: #5f6e71;
+  --dm-linea: #d5dcde;
+  --dm-fondo: #f4f6f7;
+  --dm-primario: #1d4ed8;
+  --dm-error-tinta: #9b1c1c;
+}
+
+@page {
+  size: letter portrait;
+  margin: 16mm 14mm 18mm;
+  @bottom-left { content: "Página " counter(page) " de " counter(pages); font: 8pt sans-serif; color: #5f6e71; }
+}
+
+* { box-sizing: border-box; }
+.dm-doc { margin: 0; color: var(--dm-tinta); font: 9.5pt/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; }
+.dm-doc p { margin: 0; }
+
+.dm-doc-cabeza { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px;
+  padding-bottom: 12px; border-bottom: 2px solid var(--dm-primario); }
+.dm-doc-emisor { display: flex; gap: 12px; align-items: flex-start; min-width: 0; color: var(--dm-tenue); font-size: 8.5pt; }
+.dm-doc-logo { max-width: 34mm; max-height: 20mm; object-fit: contain; }
+.dm-doc-emisor-nombre { color: var(--dm-tinta); font-size: 13pt; font-weight: 700; line-height: 1.2; margin-bottom: 2px !important; }
+.dm-doc-folio { flex: none; min-width: 58mm; text-align: right; }
+.dm-doc-tipo { color: var(--dm-primario); font-size: 9pt; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.dm-doc-numero { font-size: 15pt; font-weight: 700; font-variant-numeric: tabular-nums; }
+.dm-doc-folio dl { display: grid; grid-template-columns: auto auto; justify-content: end; gap: 1px 10px; margin: 6px 0 0;
+  font-size: 8.5pt; }
+.dm-doc-folio dt { color: var(--dm-tenue); }
+.dm-doc-folio dd { margin: 0; }
+
+.dm-doc-partes { display: flex; gap: 12px; margin: 12px 0; }
+.dm-doc-caja { flex: 1 1 0; min-width: 0; padding: 8px 10px; border: 1px solid var(--dm-linea); border-radius: 4px; }
+.dm-doc-titulo { color: var(--dm-tenue); font-size: 7.5pt; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.dm-doc-separado { margin-top: 6px !important; }
+.dm-doc-fuerte { font-weight: 700; }
+.dm-doc-cifra { font-size: 12pt; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.dm-doc-tabla { width: 100%; border-collapse: collapse; }
+.dm-doc-tabla thead { display: table-header-group; }
+.dm-doc-tabla th { padding: 5px 6px; background: var(--dm-fondo); color: var(--dm-tenue); font-size: 7.5pt; font-weight: 700;
+  text-align: left; text-transform: uppercase; letter-spacing: .04em; border-bottom: 1px solid var(--dm-linea); }
+.dm-doc-tabla td { padding: 6px; vertical-align: top; border-bottom: 1px solid var(--dm-linea); }
+.dm-doc-tabla tr { break-inside: avoid; }
+/* El pie va una sola vez, al final: WeasyPrint repite el tfoot en cada página y el estado de cuenta mostraba los
+   totales del periodo al pie de la página 1. Y no se queda solo en una página: se lleva la última fila. */
+.dm-doc-tabla tfoot { display: table-row-group; }
+.dm-doc-tabla tfoot tr { break-before: avoid; }
+.dm-doc-tabla tfoot td { border-top: 1.5px solid var(--dm-tinta); border-bottom: 0; font-weight: 700; }
+.dm-doc-tabla .dm-doc-inicial td { color: var(--dm-tenue); font-style: italic; }
+.dm-doc-num { text-align: right !important; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.dm-doc-entero { white-space: nowrap; } /* «1 ene 2026» y un folio no se parten en dos renglones */
+.dm-doc-n { width: 6mm; color: var(--dm-tenue); text-align: right !important; }
+.dm-doc-codigo { color: var(--dm-tenue); font-variant-numeric: tabular-nums; }
+.dm-doc-sat { display: block; color: var(--dm-tenue); font-size: 7.5pt; }
+.dm-doc-tenue { color: var(--dm-tenue); }
+
+/* break-before: el total no empieza página solo, sin la última partida arriba. */
+.dm-doc-cierre { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-top: 10px;
+  break-before: avoid; break-inside: avoid; }
+.dm-doc-letra { flex: 1 1 0; min-width: 0; font-size: 8.5pt; }
+.dm-doc-totales { flex: none; width: 70mm; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.dm-doc-totales th { padding: 3px 8px; color: var(--dm-tenue); font-weight: 400; text-align: left; }
+.dm-doc-totales td { padding: 3px 0; text-align: right; white-space: nowrap; }
+.dm-doc-total th, .dm-doc-total td { padding-top: 6px; border-top: 1.5px solid var(--dm-tinta); color: var(--dm-tinta);
+  font-size: 11pt; font-weight: 700; }
+
+.dm-doc-leyenda { margin-top: 14px !important; color: var(--dm-tenue); font-size: 8pt; }
+.dm-doc-pie { margin-top: 6px !important; color: var(--dm-tenue); font-size: 7.5pt; }
+/* Con .dm-doc delante: `.dm-doc p { margin: 0 }` pesa más y la firma quedaba pegada al importe con letra, a la izquierda. */
+.dm-doc .dm-doc-firma { break-before: avoid; break-inside: avoid; width: 70mm; margin: 22mm 0 0 auto; padding-top: 4px; border-top: 1px solid var(--dm-tinta);
+  color: var(--dm-tenue); font-size: 8pt; text-align: center; }
+
+.dm-doc-sello { position: fixed; top: 40%; left: 0; right: 0; color: var(--dm-error-tinta); opacity: .14; font-size: 72pt;
+  font-weight: 800; letter-spacing: .1em; text-align: center; text-transform: uppercase; transform: rotate(-24deg); }

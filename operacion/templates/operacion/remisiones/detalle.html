@@ -1,0 +1,90 @@
+{% extends plantilla_base %}{% load static djangom_formato djangom_iconos djangom_registro %}
+{% block title %}Remisión {{ r.folio }} · COEBSA{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'operacion/operacion.css' %}">
+<script src="{% static 'operacion/operacion.js' %}" defer></script>{% endblock %}
+{% block contenido %}
+<div class="dm-ficha" data-dm-paleta-contexto="En {{ r.folio }}">
+<div class="dm-ficha-principal">
+{% cabecera_registro cab %}
+{% if puede_salida %}<form method="post" action="{% url 'operacion:remision_salida' r.pk %}" data-confirmar="¿Confirmar la salida de almacén?" data-confirmar-detalle="El material reservado para esta remisión se descuenta del inventario." data-confirmar-boton="Confirmar salida (descontar)">{% csrf_token %}<button class="dm-btn{% if siguiente == 'salida' %} dm-btn-primario{% endif %}" type="submit" data-dm-comando="Confirmar salida de {{ r.folio }}" title="Descuenta del inventario el material reservado">Confirmar salida (descontar)</button></form>{% endif %}
+{% if puede_devolver %}<button class="dm-btn{% if siguiente == 'devolver' %} dm-btn-primario{% endif %}" type="button" data-dm-abrir="op-dlg-devolver" data-dm-comando="Registrar devolución de {{ r.folio }}">Registrar devolución</button>{% endif %}
+{% if puede_facturar %}<button class="dm-btn{% if siguiente == 'facturar' %} dm-btn-primario{% endif %}" type="button" data-dm-abrir="op-dlg-facturar" data-dm-comando="Facturar {{ r.folio }}">Facturar</button>{% endif %}
+{% if puede_editar %}<a class="dm-btn dm-btn-fantasma" href="{% url 'operacion:remision_editar' r.pk %}" data-dm-comando="Corregir {{ r.folio }}">{% icon "edit" tamano=16 %} Corregir</a>{% endif %}
+<a class="dm-btn dm-btn-fantasma" href="{% url 'operacion:remision_pdf' r.pk %}" target="_blank" rel="noopener" data-dm-comando="PDF de {{ r.folio }}">{% icon "download" tamano=16 %} PDF</a>
+{% if puede_cancelar %}<button class="dm-btn dm-btn-fantasma" type="button" data-dm-abrir="op-dlg-cancelar" data-dm-comando="Cancelar {{ r.folio }}">Cancelar</button>{% endif %}
+{% endcabecera_registro %}
+{% if r.motivo_cancelacion %}<p class="dm-aviso" data-tono="error"><strong>Cancelada:</strong> {{ r.motivo_cancelacion }}</p>{% endif %}
+{% if r.salida_confirmada_en %}<p class="dm-aviso" data-tono="bien" id="inventario"><strong>Salida confirmada (descontado)</strong> el {{ r.salida_confirmada_en|fecha_corta }}{% if r.salida_confirmada_por %} por {{ r.salida_confirmada_por.get_full_name|default:r.salida_confirmada_por.get_username }}{% endif %}: el material salió del inventario. El movimiento de cada partida está en la columna «Inventario».</p>
+{% elif r.activa %}<p class="dm-aviso" data-tono="aviso" id="inventario"><strong>Material apartado (reservado)</strong>: sigue en el almacén, separado para esta remisión. Se descuenta del inventario al confirmar la salida o al facturar.</p>{% endif %}
+<section class="dm-tarjeta" aria-labelledby="op-partidas">
+  <h2 id="op-partidas">Partidas</h2>
+  <table class="dm-tabla" data-compacta>
+    <thead><tr><th scope="col">#</th><th scope="col">Código</th><th scope="col">Descripción</th><th scope="col">Cantidad</th><th scope="col">Devuelto</th><th scope="col">Inventario</th>{% if r.mostrar_precios %}<th scope="col">Precio unitario</th><th scope="col">Importe</th>{% endif %}</tr></thead>
+    <tbody>{% for p in partidas %}<tr>
+      <td data-etiqueta="#">{{ forloop.counter }}</td><td data-etiqueta="Código" data-movil="meta">{{ p.codigo|default:"—" }}</td>
+      <td data-etiqueta="Descripción" data-movil="titulo">{{ p.descripcion|linebreaksbr }}{% if p.numeros_serie %}<br><span class="co-tenue">Serie{{ p.numeros_serie|pluralize }}:</span> {% for numero in p.numeros_serie %}<a href="{% url 'operacion:equipo_serie' %}?numero={{ numero|urlencode }}">{{ numero }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}</td>
+      <td data-etiqueta="Cantidad" class="dm-cifra" data-movil="meta">{{ p.cantidad|cantidad }}</td><td data-etiqueta="Devuelto" class="dm-cifra">{{ p.cantidad_devuelta|cantidad }}</td>
+      <td data-etiqueta="Inventario"><span class="dm-estado" data-tono="{{ p.inv.1 }}" title="{{ p.inv.2 }}">{{ p.inv.0 }}</span>{% for folio, url in p.inv.3 %} {% if url %}<a href="{{ url }}" title="Ver en el kárdex">{{ folio }}</a>{% else %}{{ folio }}{% endif %}{% endfor %}</td>
+      {% if r.mostrar_precios %}<td data-etiqueta="Precio unitario" class="dm-cifra">{{ p.precio_unitario|precio:r.moneda }}</td><td data-etiqueta="Importe" class="dm-cifra" data-movil="cifra">{{ p.importe|dinero:r.moneda }}</td>{% endif %}
+    </tr>{% endfor %}</tbody>
+  </table>
+  {% if r.mostrar_precios %}<dl class="op-totales">
+    <div><dt>Subtotal</dt><dd class="dm-cifra">{{ r.subtotal|dinero:r.moneda }}</dd></div>
+    {% if r.aplica_iva %}<div><dt>IVA {{ r.tasa_iva|cantidad }} %</dt><dd class="dm-cifra">{{ r.iva|dinero:r.moneda }}</dd></div>{% endif %}
+    <div class="op-total"><dt>Total</dt><dd class="dm-cifra">{{ r.total|dinero:r.moneda }}</dd></div>
+  </dl><p class="co-tenue">{{ con_letra }}</p>{% else %}<p class="co-tenue">Esta remisión se imprime sin precios.</p>{% endif %}
+  {% if devuelto %}<p class="dm-aviso" data-tono="neutro">Esta remisión tiene devoluciones registradas por {{ devuelto|cantidad }} pieza{{ devuelto|pluralize }}.</p>{% endif %}
+  {% if r.observaciones %}<h3>Observaciones</h3><p>{{ r.observaciones|linebreaksbr }}</p>{% endif %}
+</section>
+
+<section class="dm-tarjeta" id="firma" aria-labelledby="op-firma">
+  <h2 id="op-firma">Recepción</h2>
+  {% with img=r.firma fecha=r.firma_fecha %}{% include "operacion/_firma_actual.html" %}{% endwith %}
+  {% if r.recibido_por %}<p>Recibió: <strong>{{ r.recibido_por }}</strong></p>{% endif %}
+  {% if r.activa and not r.salida_confirmada_en %}<p class="co-tenue">La firma de quien recibe se captura después de confirmar la salida de almacén.</p>{% endif %}
+  {% if puede_firmar %}<form class="dm-form" method="post" action="{% url 'operacion:remision_recibido' r.pk %}" data-op-firma>{% csrf_token %}
+    <div class="dm-campo"><label for="campo-recibido_por">Nombre completo de quien recibe</label><input id="campo-recibido_por" name="recibido_por" value="{{ r.recibido_por }}" maxlength="160" required></div>
+    <input type="hidden" name="firma">
+    <canvas class="op-lienzo" width="480" height="160" aria-label="Recuadro para firmar"></canvas>
+    <div class="dm-acciones"><button class="dm-btn dm-btn-chico" type="button" data-op-limpiar>Limpiar</button><button class="dm-btn dm-btn-chico" type="submit">Guardar recepción</button></div>
+  </form>
+  {% if r.firma %}<form method="post" action="{% url 'operacion:remision_firma_borrar' r.pk %}" data-confirmar="¿Quitar la firma de recibido?" data-confirmar-peligro data-confirmar-boton="Quitar">{% csrf_token %}<button class="dm-btn dm-btn-chico dm-btn-peligro" type="submit">Quitar firma</button></form>{% endif %}{% endif %}
+</section>
+
+{% linea_tiempo eventos titulo="Actividad" vacio="Sin movimientos todavía." %}
+</div>
+<aside class="dm-ficha-lado" aria-label="Datos y relacionados">
+  <section class="dm-tarjeta" aria-labelledby="op-datos">
+    <h2 id="op-datos">Datos</h2>
+    <dl class="dm-dl">
+      <dt>Vendedor</dt><dd>{% if r.vendedor %}{{ r.vendedor.get_full_name|default:r.vendedor.get_username }}{% else %}—{% endif %}</dd>
+      <dt>OC del cliente</dt><dd>{{ r.oc_cliente|default:"—" }}</dd>
+      <dt>Factura</dt><dd>{{ r.factura|default:"—" }}</dd>
+      <dt>Días transcurridos</dt><dd>{{ dias }}</dd>
+      <dt>Moneda</dt><dd>{{ r.moneda }}{% if r.moneda != "MXN" %} · TC {{ r.tipo_cambio|cantidad }}{% endif %}</dd>
+      <dt>Entregar en</dt><dd>{{ r.entregar_en|default:"—"|linebreaksbr }}</dd>
+    </dl>
+  </section>
+  {% for rel in relacionados %}{% relacionados rel %}{% endfor %}
+</aside>
+</div>
+
+
+{% if puede_facturar %}<dialog id="op-dlg-facturar" class="dm-dialogo"><form class="dm-form" method="post" action="{% url 'operacion:remision_facturar' r.pk %}">{% csrf_token %}
+  <h2>Facturar {{ r.folio }}</h2>{% if not r.salida_confirmada_en %}<p class="co-tenue">El material aún no sale del almacén: al facturar se descuenta del inventario.</p>{% endif %}
+  <div class="dm-campo"><label for="campo-factura">Folio de la factura</label><input id="campo-factura" name="factura" maxlength="60" required></div>
+  <div class="dm-acciones"><button class="dm-btn" type="button" data-dm-cerrar>Volver</button><button class="dm-btn dm-btn-primario" type="submit">Facturar</button></div>
+</form></dialog>{% endif %}
+{% if puede_cancelar %}<dialog id="op-dlg-cancelar" class="dm-dialogo"><form class="dm-form" method="post" action="{% url 'operacion:remision_cancelar' r.pk %}">{% csrf_token %}
+  <h2>Cancelar {{ r.folio }}</h2><p>Se libera el material apartado. No se puede deshacer.</p>
+  <div class="dm-campo"><label for="campo-motivo">Motivo</label><textarea id="campo-motivo" name="motivo" rows="2" required></textarea></div>
+  <div class="dm-acciones"><button class="dm-btn" type="button" data-dm-cerrar>Volver</button><button class="dm-btn dm-btn-peligro" type="submit">Cancelar remisión</button></div>
+</form></dialog>{% endif %}
+{% if puede_devolver %}<dialog id="op-dlg-devolver" class="dm-dialogo"><form class="dm-form" method="post" action="{% url 'operacion:remision_devolver' r.pk %}">{% csrf_token %}
+  <h2>Registrar devolución</h2>
+  <table class="dm-tabla" data-compacta><thead><tr><th scope="col">Partida</th><th scope="col">Remisionado</th><th scope="col">Ya devuelto</th><th scope="col">Devuelve ahora</th></tr></thead>
+  <tbody>{% for p in partidas %}<tr><td data-etiqueta="Partida" data-movil="titulo">{{ p.codigo|default:"" }} {{ p.descripcion|truncatechars:50 }}</td><td data-etiqueta="Remisionado" class="dm-cifra">{{ p.cantidad|cantidad }}</td><td data-etiqueta="Ya devuelto" class="dm-cifra">{{ p.cantidad_devuelta|cantidad }}</td>
+    <td data-etiqueta="Devuelve ahora" data-movil="accion">{% if p.pendiente_devolver %}<input type="number" name="devuelve_{{ p.pk }}" min="0" max="{{ p.pendiente_devolver|numero_campo }}" step="0.001" value="{{ p.pendiente_devolver|numero_campo }}" aria-label="Devuelve ahora">{% else %}—{% endif %}</td></tr>{% endfor %}</tbody></table>
+  <div class="dm-acciones"><button class="dm-btn" type="button" data-dm-cerrar>Volver</button><button class="dm-btn dm-btn-primario" type="submit">Registrar devolución</button></div>
+</form></dialog>{% endif %}
+{% endblock %}

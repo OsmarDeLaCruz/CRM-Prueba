@@ -1,0 +1,63 @@
+{% load djangom_iconos djangom_menu %}{% comment %}Menú lateral de todo CRM (riel.css y riel.js, que carga djangom/base.html). Va en el bloque `navegacion`:
+  {% include "djangom/ui/_riel.html" with menu=menu marca=marca rol=permisos.rol %}
+- menu: lista de djangom.ui.menu.Entrada y Seccion (ya filtrada por permisos y con la activa marcada por marcar_activa).
+- marca: djangom.ui.menu.Marca (opcional; con `imagen`, el logo en lugar del monograma).
+- pie: lista de Entrada que van abajo del riel, fuera del desplazamiento de la lista (Configuración); opcional.
+- usuario=False omite el bloque de usuario (cuando la barra superior ya trae el menú de cuenta).
+- rol: texto bajo el nombre del usuario (opcional). salir: URL del POST de salida (por defecto la de nombre «logout»;
+  sin ninguna de las dos no hay botón). etiqueta: nombre accesible del menú (por defecto «Secciones»).
+- fijar: URL del POST que fija o suelta el menú (la de djangom_ui:fijar_riel, u otra con el mismo contrato); opcional.
+  Con ella el riel sale con data-dm-riel-fijo si la persona lo dejó fijo (sin parpadeo: lo pinta el servidor) y lleva el
+  botón con aria-pressed (solo con sesión: la vista pide login), visible desde 1200 px (riel.css); riel.js lo cambia al instante y guarda. Sin JS, el POST
+  guarda y vuelve a la página. El nombre accesible no cambia (el estado lo da aria-pressed); el title dice qué hará.
+El bloque de usuario sale solo con sesión. Cada enlace, también los del pie, lleva data-dm-ir (el nombre, para la paleta) y data-dm-atajo si
+la entrada tiene atajo. El atajo no se pinta en el riel (con 240 px pisaba los rótulos largos): lo enseñan la paleta y `?`.{% endcomment %}{% url 'logout' as url_logout %}{% if fijar and request.user.is_authenticated %}{% riel_fijo as dm_riel_fijo %}{% endif %}
+<div class="dm-riel" data-dm-riel{% if dm_riel_fijo %} data-dm-riel-fijo{% endif %}>
+  <div class="dm-riel-tope">
+    {% if marca %}
+    <a class="dm-riel-marca" href="{{ marca.href }}" aria-label="{{ marca.nombre }}{% if marca.detalle %} {{ marca.detalle }}{% endif %}: ir al inicio">
+      {% if marca.imagen %}<img class="dm-riel-marca-imagen" src="{{ marca.imagen }}" alt="{{ marca.nombre }}">{% else %}<span class="dm-riel-monograma" aria-hidden="true">{{ marca.monograma }}</span>{% endif %}
+      <span class="dm-riel-marca-nombre" aria-hidden="true">{{ marca.nombre }}{% if marca.detalle %} <span>{{ marca.detalle }}</span>{% endif %}</span>
+    </a>
+    {% endif %}
+    <button type="button" class="dm-riel-boton" aria-expanded="false" aria-controls="dm-riel-cajon" data-dm-riel-boton>
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18"><path d="M2 4.5h14M2 9h14M2 13.5h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      Menú
+    </button>
+  </div>
+  <nav class="dm-riel-cajon" id="dm-riel-cajon" aria-label="{{ etiqueta|default:'Secciones' }}">
+    {% if menu %}
+    <ul>
+      {% for elemento in menu %}{% if elemento.es_seccion %}
+      <li class="dm-riel-seccion"><span class="dm-riel-seccion-titulo" id="dm-riel-seccion-{{ forloop.counter }}">{{ elemento.titulo }}</span>
+        <ul aria-labelledby="dm-riel-seccion-{{ forloop.counter }}">
+          {% for entrada in elemento.entradas %}{% include "djangom/ui/_riel_entrada.html" %}{% endfor %}
+        </ul>
+      </li>
+      {% else %}{% include "djangom/ui/_riel_entrada.html" with entrada=elemento %}{% endif %}{% endfor %}
+    </ul>
+    {% endif %}
+    {% if pie %}
+    <ul class="dm-riel-pie">
+      {% for entrada in pie %}{% include "djangom/ui/_riel_entrada.html" %}{% endfor %}
+    </ul>
+    {% endif %}
+    {% if fijar and request.user.is_authenticated %}
+    <form class="dm-riel-fijar" method="post" action="{{ fijar }}" data-dm-riel-fijar>{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <button type="submit" name="fija" class="dm-riel-salir" value="{{ dm_riel_fijo|yesno:'0,1' }}" aria-pressed="{{ dm_riel_fijo|yesno:'true,false' }}" title="{{ dm_riel_fijo|yesno:'Soltar el menú,Dejar el menú abierto' }}">{% icon "pin" "dm-riel-ico dm-riel-ico-fijo" %}{% icon "pin-off" "dm-riel-ico dm-riel-ico-suelto" %}<span class="dm-riel-rotulo">Menú fijo</span></button>
+    </form>
+    {% endif %}
+    {% if request.user.is_authenticated and usuario is not False %}
+    <div class="dm-riel-usuario">
+      <div class="dm-riel-usuario-datos">
+        <span>{{ request.user.get_full_name|default:request.user.get_username }}</span>
+        {% if rol %}<small>{{ rol }}</small>{% endif %}
+      </div>
+      {% with url_salir=salir|default:url_logout %}{% if url_salir %}
+      <form method="post" action="{{ url_salir }}">{% csrf_token %}<button type="submit" class="dm-riel-salir">{% icon "logout" "dm-riel-ico" %}<span class="dm-riel-rotulo">Salir</span></button></form>
+      {% endif %}{% endwith %}
+    </div>
+    {% endif %}
+  </nav>
+  <div class="dm-riel-velo" data-dm-riel-velo></div>
+</div>

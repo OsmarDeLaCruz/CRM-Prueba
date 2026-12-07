@@ -1,0 +1,58 @@
+/* Lo que los componentes de djangom.ui no cubren en las pantallas del inventario: las cifras en resumen, el renglón de
+   saldo del kardex, la columna de lo contado y las marcas de reverso. Sin marca: solo tokens --dm-* de ui.css. */
+
+.dm-inv-oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.dm-inv-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: -8px 0 0; color: var(--dm-tenue); }
+.dm-inv-codigo { color: var(--dm-tinta); font-weight: 600; font-variant-numeric: tabular-nums; }
+/* El nombre va en la primera columna, que ui.css deja sin partir para el código: sin normal, un nombre largo ensanchaba
+   esa columna y empujaba las cifras fuera de la tabla. */
+.dm-inv-nombre { display: block; min-width: 16ch; color: var(--dm-tenue); font-size: 13.5px; white-space: normal; }
+
+/* Resumen: cifras grandes en una fila que se acomoda sola. */
+.dm-inv-resumen { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: 12px; margin: 0; }
+.dm-inv-resumen > div { padding: 12px 16px; border: 1px solid var(--dm-linea); border-radius: var(--dm-radio); background: var(--dm-superficie); }
+.dm-inv-resumen dt { color: var(--dm-tenue); font-size: 13px; }
+.dm-inv-resumen dd { margin: 2px 0 0; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.dm-inv-columnas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 16px; }
+.dm-inv-pie { justify-content: flex-start; }
+/* Dentro de la tarjeta del kardex (que no es rejilla) los filtros y el botón de exportar se pegaban a la tabla. */
+.dm-tarjeta > .dm-filtros { margin-bottom: 12px; }
+.dm-tarjeta > .dm-inv-pie { margin-top: 12px; }
+.dm-tarjeta > .dm-ayuda + .dm-form { margin-top: 12px; } /* la ayuda del movimiento se pegaba a la primera etiqueta */
+/* Un folio no se parte en el guion («INV- / 000007»); ui.css solo lo cuida en la primera columna. */
+.dm-inv-folio { white-space: nowrap; }
+/* El nombre del almacén sí puede partirse: en media tarjeta la tabla por almacén se salía por la derecha. */
+.dm-inv-columnas .dm-tabla tbody td:first-child { white-space: normal; }
+.dm-inv-tipos { justify-content: flex-start; margin: -4px 0 0; }
+
+/* Kardex: el saldo inicial y el final enmarcan los movimientos; un reverso y lo revertido se leen apagados. */
+.dm-inv-saldo > * { background: var(--dm-fondo); font-weight: 600; }
+.dm-inv-negativo { color: var(--dm-error-tinta); }
+.dm-tabla tr[data-revertido] > td:not(:last-child) { color: var(--dm-tenue); }
+.dm-tabla tr[data-revertido] .dm-inv-folio { text-decoration: line-through; }
+
+/* Conteo: la columna de lo contado es un campo angosto, alineado como cifra; la fila con diferencia se marca. */
+.dm-inv-hoja td input { width: 100%; min-width: 6.5rem; max-width: 9rem; min-height: var(--dm-control-chico); padding: 4px 8px;
+  border: 1px solid var(--dm-apagado); border-radius: var(--dm-radio-chico); background: var(--dm-superficie); color: inherit;
+  font: inherit; font-variant-numeric: tabular-nums; text-align: right; }
+.dm-inv-hoja td input:focus-visible { outline: 2px solid var(--dm-primario); outline-offset: 1px; }
+.dm-inv-hoja td.dm-cifra:has(input) { padding-block: 6px; }
+.dm-inv-hoja tr[data-diferencia] > td:first-child { box-shadow: inset 3px 0 0 var(--dm-aviso-tinta); }
+.dm-inv-guardar { position: sticky; bottom: 0; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;
+  margin-top: 12px; padding: 10px 0; background: var(--dm-fondo); }
+.dm-inv-guardar .dm-ayuda { flex: 1 1 14rem; }
+
+.dm-inv-acciones-fila { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--dm-linea); }
+
+@media screen and (max-width: 640px) {
+  .dm-inv-sub { margin-top: -6px; }
+  .dm-inv-resumen dd { font-size: 18px; }
+  .dm-inv-hoja td input { max-width: none; }
+  /* En la tarjeta la marca de diferencia va en toda la fila, no solo junto al producto. */
+  .dm-inv-hoja tr[data-diferencia] { box-shadow: inset 3px 0 0 var(--dm-aviso-tinta); }
+  .dm-inv-hoja tr[data-diferencia] > td:first-child { box-shadow: none; }
+  .dm-inv-tipos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } /* sin esto el cuarto botón ocupaba solo un renglón */
+  .dm-tabla .dm-inv-saldo > [data-etiqueta=""] { display: none; }
+}

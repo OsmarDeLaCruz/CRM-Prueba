@@ -1,0 +1,21 @@
+{% comment %}Cabecera de una ficha (djangom.ui.registro.Cabecera): ícono, título, estado, subtítulo, acciones, franja de
+claves y, si las trae, la barra de etapas. Se pinta con el tag, que deja meter las acciones:
+  {% load djangom_registro %}{% cabecera_registro cab %}<a class="dm-btn" href="…">Editar</a>{% endcabecera_registro %}
+Sin acciones también sirve el include: {% include "djangom/ui/_cabecera_registro.html" with cab=cab %}{% endcomment %}
+<section class="dm-cabecera-registro" aria-labelledby="dm-cabreg-titulo">
+  <div class="dm-cabreg-arriba">
+    {% if cab.icono %}<span class="dm-cabreg-icono" aria-hidden="true">{{ cab.icono }}</span>{% endif %}
+    <div class="dm-cabreg-texto">
+      <h{{ cab.nivel }} id="dm-cabreg-titulo" class="dm-cabreg-titulo"><span class="dm-cabreg-nombre">{% for palabra in cab.palabras_titulo %}<span class="dm-cabreg-palabra">{{ palabra }}</span>{% if not forloop.last %} {% endif %}{% endfor %}</span>{% if cab.estado %} <span class="dm-estado" data-tono="{{ cab.estado_tono }}">{{ cab.estado }}</span>{% endif %}</h{{ cab.nivel }}>
+      {% if cab.subtitulo %}<p class="dm-cabreg-sub">{{ cab.subtitulo }}</p>{% endif %}
+    </div>
+    {% if acciones %}<div class="dm-cabreg-acciones">{{ acciones }}</div>{% endif %}
+  </div>
+  {% if cab.claves %}
+  <dl class="dm-claves">
+    {% for clave in cab.claves %}<div><dt>{{ clave.etiqueta }}</dt><dd>{% if clave.valor is None or clave.valor == "" %}—{% else %}{{ clave.valor }}{% endif %}{% if clave.nota %}<small{% if clave.tono %} data-tono="{{ clave.tono }}"{% endif %}>{{ clave.nota }}</small>{% endif %}</dd></div>
+    {% endfor %}
+  </dl>
+  {% endif %}
+  {% if cab.etapas %}{% include "djangom/ui/_etapas.html" with etapas=cab.etapas etiqueta="Etapas" %}{% endif %}
+</section>

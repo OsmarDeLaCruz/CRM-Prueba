@@ -1,0 +1,18 @@
+{% load djangom_formato %}{% comment %}Campos de «Aceptar y convertir» (diálogo del detalle y convertir.html): OC del cliente y,
+por partida, cantidad, disponible y acción (la sugerida de servicios.accion_sugerida).{% endcomment %}
+{% if form.non_field_errors %}<ul class="dm-errores">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+{% include "djangom/ui/_campo.html" with campo=form.oc_cliente %}
+<div class="dm-documento-tabla">
+<table class="dm-tabla co-cot-convertir" data-compacta>
+  <thead><tr><th scope="col">Partida</th><th scope="col" class="dm-cifra">Cantidad</th><th scope="col" class="dm-cifra">Disponible</th><th scope="col">Acción</th></tr></thead>
+  <tbody>{% for p, accion, cantidad in form.renglones %}
+    <tr>
+      <td data-etiqueta="Partida" data-movil="titulo">{% if p.codigo %}<strong>{{ p.codigo }}</strong> {% endif %}{{ p.descripcion|truncatechars:80 }}</td>
+      <td data-etiqueta="Cantidad" class="dm-cifra" data-movil="meta"><label class="co-oculto" for="{{ cantidad.auto_id }}">Cantidad</label>{{ cantidad }}{% if cantidad.errors %}<ul class="dm-errores">{% for e in cantidad.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}</td>
+      <td data-etiqueta="Disponible" class="dm-cifra" data-movil="cifra">{% if p.disponible is None %}<span class="dm-documento-tenue">—</span>{% elif p.disponible < p.cantidad %}<span class="dm-chip" data-tono="aviso">{{ p.disponible|cantidad }} · insuficiente</span>{% else %}{{ p.disponible|cantidad }}{% endif %}</td>
+      <td data-etiqueta="Acción" data-movil="accion"><label class="co-oculto" for="{{ accion.auto_id }}">Acción</label>{{ accion }}</td>
+    </tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="dm-ayuda">Remisión y apartado necesitan un producto del catálogo. «Solicitar compra» aparta lo disponible y pide el resto.</p>

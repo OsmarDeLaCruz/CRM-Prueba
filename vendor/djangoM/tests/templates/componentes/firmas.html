@@ -1,0 +1,26 @@
+{% extends "componentes/_base.html" %}{% load djangom_firmas %}
+{% comment %}Catálogo: pad de firma (tests/componentes/firmas.py, docs/componentes/firmas.md). data-caso es solo para las
+pruebas; no es parte del contrato del componente.{% endcomment %}
+
+{% block muestra %}
+<section class="cat-estado cat-ancho" data-estado="reposo" data-caso="reposo">
+  <h2>Reposo, dibujo, deshacer, borrar y envío</h2>
+  <p data-caso="recibidas">{{ recibidas }} firma{{ recibidas|pluralize }} recibida{{ recibidas|pluralize }}.</p>
+  <form method="post" class="dm-form" novalidate>
+    {% csrf_token %}
+    <div class="dm-campo">{{ form.nombre.as_field_group }}</div>
+    {% firma_campo form.firma %}
+    <div class="cat-fila"><button type="submit" class="dm-btn dm-btn-primario" data-caso="enviar">Guardar firma</button></div>
+  </form>
+</section>
+
+<section class="cat-estado" data-estado="error">
+  <h2>Requerido: error del servidor</h2>
+  {% firma_campo con_error.firma %}
+</section>
+
+<section class="cat-estado" data-estado="largo">
+  <h2>Caso largo: etiqueta y ayuda</h2>
+  {% firma_campo largo.firma_larga %}
+</section>
+{% endblock %}

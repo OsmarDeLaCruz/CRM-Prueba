@@ -1,0 +1,17 @@
+{% extends plantilla_base|default:"djangom/base.html" %}{% load static %}
+{% comment %}Página de un formulario de actividades (alta, edición, completar, reprogramar, cancelar): la versión sin JS
+del diálogo, con el mismo cuerpo (_campos.html).{% endcomment %}
+{% block title %}{{ titulo }}{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'djangom/actividades/actividades.css' %}">{% endblock %}
+{% block encabezado %}{{ titulo }}{% endblock %}
+{% block contenido %}
+<div class="dm-tarjeta dm-actividades-pagina-form">
+  <form autocomplete="off" class="dm-form dm-actividades-form" method="post" action="{{ accion }}">
+    {% include "djangom/actividades/_campos.html" %}
+    <div class="dm-acciones">
+      <a class="dm-btn" href="{{ volver }}">Volver</a>
+      <button class="dm-btn {% if peligro %}dm-btn-peligro{% else %}dm-btn-primario{% endif %}" type="submit">{{ boton }}</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

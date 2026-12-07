@@ -1,0 +1,258 @@
+/* djangom.actividades: solo lo que los componentes de djangom.ui no cubren (la fila de una actividad, el grupo
+   de la agenda y el <dialog>). Colores en tokens --dm-*, con respaldo si el proyecto no carga ui.css. */
+
+.dm-actividades-hoy {
+  margin: 0 0 0.75rem;
+  color: var(--dm-tenue, #5a6472);
+}
+.dm-actividades-filtros {
+  margin-bottom: 1rem;
+}
+.dm-actividades-grupos {
+  display: grid;
+  gap: 1rem;
+}
+.dm-actividades-grupo h2,
+.dm-actividades-objeto-cabeza h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.25rem;
+  font-size: 1.05rem;
+}
+.dm-actividades-nota {
+  font-weight: 400;
+  font-size: 0.875rem;
+  color: var(--dm-tenue, #5a6472);
+}
+.dm-actividades-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* --- Una actividad ------------------------------------------------------------------------------------------ */
+.dm-actividad {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.25rem 0.75rem;
+  padding: 0.75rem 0;
+}
+.dm-actividad + .dm-actividad {
+  border-top: 1px solid var(--dm-linea, rgb(15 23 42 / .08));
+}
+.dm-actividad-marca {
+  margin: 0;
+  display: flex;
+}
+.dm-actividad-hecha,
+.dm-actividad-estado {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-top: -2px;
+  border-radius: 50%;
+  border: 2px solid var(--dm-apagado, #8b94a1);
+  background: var(--dm-superficie, #fff);
+  color: transparent;
+  padding: 0;
+  cursor: pointer;
+  /* Área táctil de 44 px sin agrandar el círculo. */
+  box-shadow: 0 0 0 8px transparent;
+}
+.dm-actividad-hecha svg,
+.dm-actividad-estado svg {
+  width: 16px;
+  height: 16px;
+}
+.dm-actividad-hecha:hover,
+.dm-actividad-hecha:focus-visible {
+  color: var(--dm-bien-tinta, #166534);
+  border-color: var(--dm-bien-tinta, #166534);
+  background: var(--dm-bien-fondo, rgb(21 128 61 / .09));
+}
+.dm-actividad-hecha:focus-visible {
+  outline: 2px solid var(--dm-primario, #1d4ed8);
+  outline-offset: 2px;
+}
+.dm-actividad-estado {
+  cursor: default;
+  border-color: var(--dm-linea-fuerte, rgb(15 23 42 / .14));
+  color: var(--dm-tenue, #5a6472);
+}
+.dm-actividad[data-estado="hecha"] .dm-actividad-estado {
+  border-color: var(--dm-bien-tinta, #166534);
+  background: var(--dm-bien-fondo, rgb(21 128 61 / .09));
+  color: var(--dm-bien-tinta, #166534);
+}
+.dm-actividad-cuerpo {
+  min-width: 0;
+}
+.dm-actividad-titulo {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.dm-actividad-titulo a {
+  color: inherit;
+  text-decoration: none;
+}
+.dm-actividad-titulo a:hover {
+  text-decoration: underline;
+}
+.dm-actividad[data-estado="cancelada"] .dm-actividad-titulo a {
+  text-decoration: line-through;
+  color: var(--dm-tenue, #5a6472);
+}
+.dm-actividad-meta {
+  margin: 0.125rem 0 0;
+  font-size: 0.875rem;
+  color: var(--dm-tenue, #5a6472);
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.375rem;
+  overflow-wrap: anywhere;
+}
+.dm-actividad[data-tono="error"] .dm-actividad-cuando {
+  color: var(--dm-error-tinta, #c2261c);
+  font-weight: 600;
+}
+.dm-actividad[data-tono="activo"] .dm-actividad-cuando {
+  color: var(--dm-activo-tinta, #1d4ed8);
+  font-weight: 600;
+}
+.dm-actividad-resultado {
+  margin: 0.25rem 0 0;
+  font-size: 0.875rem;
+  white-space: pre-line;
+}
+.dm-actividad-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  justify-content: flex-end;
+}
+.dm-actividad-acciones .dm-btn {
+  gap: 0.375rem;
+}
+.dm-actividad-acciones svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+/* Tableta angosta: las acciones bajan bajo el texto; teléfono: solo su ícono (el nombre queda para lectores de
+   pantalla y en title). */
+@media (max-width: 640px) {
+  .dm-actividad {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .dm-actividad-acciones {
+    grid-column: 2;
+    justify-content: flex-start;
+  }
+}
+@media (max-width: 480px) {
+  .dm-actividad-etq {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+
+/* --- Ficha de un objeto ----------------------------------------------------------------------------------- */
+.dm-actividades-objeto-cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.25rem;
+}
+.dm-actividades-sin {
+  margin: 0.5rem 0;
+  color: var(--dm-tenue, #5a6472);
+}
+.dm-actividades-cerradas {
+  margin-top: 0.5rem;
+}
+.dm-actividades-cerradas summary {
+  cursor: pointer;
+  color: var(--dm-tenue, #5a6472);
+  font-size: 0.875rem;
+  padding: 0.5rem 0;
+}
+
+/* --- Formulario y diálogo --------------------------------------------------------------------------------- */
+.dm-actividades-pagina-form {
+  max-width: 44rem;
+}
+.dm-actividades-sobre {
+  margin: 0;
+}
+.dm-actividades-siguiente {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: inherit;
+  margin: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--dm-linea, rgb(15 23 42 / .08));
+  border-radius: var(--dm-radio-chico, 8px);
+  background: var(--dm-fondo, #f6f7f9);
+}
+.dm-actividades-siguiente > .dm-campo:first-of-type {
+  grid-column: 1 / -1;
+}
+@supports selector(:has(*)) {
+  .dm-actividades-siguiente {
+    display: none;
+  }
+  .dm-actividades-form:has(input[name="programar_siguiente"]:checked) .dm-actividades-siguiente {
+    display: grid;
+  }
+}
+
+.dm-actividades-dialogo {
+  width: min(40rem, calc(100vw - 1.5rem));
+  max-height: calc(100dvh - 1.5rem);
+  overflow: auto;
+  padding: 1.25rem;
+  border: 0;
+  border-radius: var(--dm-radio, 10px);
+  background: var(--dm-superficie, #fff);
+  color: var(--dm-tinta, #18202b);
+  box-shadow: var(--dm-sombra-3);
+}
+.dm-actividades-dialogo::backdrop {
+  background: rgb(15 23 42 / .4);
+}
+.dm-actividades-dialogo-cabeza {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.dm-actividades-dialogo-cabeza h2 {
+  margin: 0;
+  font-size: 1.125rem;
+  overflow-wrap: anywhere;
+}
+.dm-actividades-cerrar {
+  flex: none;
+}
+.dm-actividades-cerrar svg {
+  width: 16px;
+  height: 16px;
+}
+@media (max-width: 500px) {
+  .dm-actividades-dialogo {
+    padding: 1rem;
+  }
+}

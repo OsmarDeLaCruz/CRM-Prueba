@@ -1,0 +1,97 @@
+{% comment %}
+Documentos de un objeto: expediente (requeridos con su estado), archivos con sus versiones y la zona para subir.
+Uso:  {% include "djangom/adjuntos/del_objeto.html" with objeto=empresa %}
+Opcional: `titulo_adjuntos` (encabezado; «Documentos»).
+Necesita en la página el CSS de djangom.ui y el del módulo, y su JS (opcional: sin él se sube con el botón):
+  <link rel="stylesheet" href="{% static 'djangom/adjuntos/adjuntos.css' %}">
+  <script src="{% static 'djangom/adjuntos/adjuntos.js' %}" defer></script>
+Sin permiso de ver adjuntos no pinta nada; sin permiso de editar, solo la lista y las descargas.
+{% endcomment %}{% load djangom_adjuntos djangom_formato %}{% adjuntos_de objeto as dm_adj %}{% if dm_adj.puede_ver %}
+<section class="dm-adjuntos dm-tarjeta" id="dm-adjuntos" aria-labelledby="{{ dm_adj.prefijo }}-titulo">
+  <div class="dm-adjuntos-cabecera">
+    <h2 class="dm-adjuntos-titulo" id="{{ dm_adj.prefijo }}-titulo">{{ titulo_adjuntos|default:"Documentos" }}</h2>
+    {% if dm_adj.url_zip %}<a class="dm-btn dm-btn-chico" href="{{ dm_adj.url_zip }}{% if dm_adj.siguiente %}?next={{ dm_adj.siguiente|urlencode }}{% endif %}">Descargar todos (.zip)</a>{% endif %}
+  </div>
+
+  {% with exp=dm_adj.expediente %}{% if exp.filas %}
+  <div class="dm-adjuntos-expediente">
+    {% if exp.requeridos %}
+    <p class="dm-adjuntos-resumen" role="status">
+      {% if exp.completo %}<span class="dm-chip" data-tono="bien">Expediente completo</span>
+      {% else %}<span class="dm-chip" data-tono="aviso">{{ exp.presentes|length }} de {{ exp.requeridos|length }} requeridos</span>{% endif %}
+      {% if exp.faltantes %}<span class="dm-adjuntos-cuenta">Falta{{ exp.faltantes|length|pluralize:"n" }} {{ exp.faltantes|length }}</span>{% endif %}
+      {% if exp.vencidos %}<span class="dm-adjuntos-cuenta">{{ exp.vencidos|length }} vencido{{ exp.vencidos|length|pluralize }}</span>{% endif %}
+    </p>
+    {% endif %}
+    <ul class="dm-adjuntos-checklist">
+      {% for f in exp.filas %}
+      <li class="dm-adjuntos-requisito" data-estado="{{ f.estado }}">
+        <span class="dm-adjuntos-doc">{{ f.tipo.nombre }}{% if f.requerido %} <span class="dm-adjuntos-req" title="Requerido">requerido</span>{% endif %}</span>
+        <span class="dm-chip" data-tono="{{ f.tono }}">{{ f.etiqueta }}</span>
+        {% if f.adjunto %}<span class="dm-adjuntos-detalle"><a href="{% url 'djangom_adjuntos:descargar' f.adjunto.pk %}">{{ f.adjunto.nombre }}</a>{% if f.adjunto.vence %} · {% if f.estado == "vencido" %}venció{% else %}vence{% endif %} el <time datetime="{{ f.adjunto.vence|date:'Y-m-d' }}">{{ f.adjunto.vence|fecha_corta }}</time>{% endif %} <a class="dm-btn dm-btn-chico dm-adjuntos-bajar" href="{% url 'djangom_adjuntos:descargar' f.adjunto.pk %}?descargar=1" download aria-label="Descargar {{ f.adjunto.nombre }}">Descargar</a></span>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}{% endwith %}
+
+  {% if dm_adj.documentos %}
+  <table class="dm-tabla dm-adjuntos-tabla">
+    <thead><tr><th scope="col">Archivo</th><th scope="col">Documento</th><th scope="col">Versión</th><th scope="col" class="dm-cifra">Tamaño</th><th scope="col">Subido</th>{% if dm_adj.puede_editar %}<th scope="col"><span class="dm-sr-only">Acciones</span></th>{% endif %}</tr></thead>
+    <tbody>
+    {% for d in dm_adj.documentos %}{% with a=d.actual %}
+      <tr>
+        <td data-etiqueta="Archivo"><a class="dm-adjuntos-nombre" href="{% url 'djangom_adjuntos:descargar' a.pk %}">{{ a.nombre }}</a>{% if a.descripcion %}<span class="dm-ayuda">{{ a.descripcion }}</span>{% endif %}
+          <a class="dm-btn dm-btn-chico dm-adjuntos-bajar" href="{% url 'djangom_adjuntos:descargar' a.pk %}?descargar=1" download aria-label="Descargar {{ a.nombre }}">Descargar</a></td>
+        <td data-etiqueta="Documento">{{ a.tipo.nombre|default:"—" }}</td>
+        <td data-etiqueta="Versión">{% if d.anteriores %}
+          <details class="dm-adjuntos-versiones">
+            <summary>v{{ a.version }} <span class="dm-ayuda">· {{ d.anteriores|length }} anterior{{ d.anteriores|length|pluralize:"es" }}</span></summary>
+            <ol>{% for v in d.anteriores %}<li><a href="{% url 'djangom_adjuntos:descargar' v.pk %}?descargar=1">v{{ v.version }} · {{ v.nombre }}</a> <span class="dm-ayuda">{{ v.subido_en|fecha_corta }}</span></li>{% endfor %}</ol>
+          </details>{% else %}v{{ a.version }}{% endif %}</td>
+        <td data-etiqueta="Tamaño" class="dm-cifra">{{ a.tamano|filesizeformat }}</td>
+        <td data-etiqueta="Subido"><time datetime="{{ a.subido_en|date:'c' }}">{{ a.subido_en|fecha_corta }}</time>{% if a.subido_por %}<span class="dm-ayuda">{{ a.subido_por.get_full_name|default:a.subido_por.get_username }}</span>{% endif %}</td>
+        {% if dm_adj.puede_editar %}<td data-etiqueta="Acciones" class="dm-adjuntos-acciones">
+          <details class="dm-adjuntos-reemplazar">
+            <summary class="dm-btn dm-btn-chico">Nueva versión</summary>
+            <form autocomplete="off" class="dm-form" method="post" action="{% url 'djangom_adjuntos:reemplazar' a.pk %}" enctype="multipart/form-data">
+              {% csrf_token %}<input type="hidden" name="next" value="{{ dm_adj.siguiente }}">
+              <div class="dm-campo"><label for="{{ dm_adj.prefijo }}-v{{ a.pk }}">Archivo de la versión {{ a.version|add:1 }}</label>
+              <input id="{{ dm_adj.prefijo }}-v{{ a.pk }}" type="file" name="archivo" required{% if a.extension %} accept=".{{ a.extension }}{% for e in dm_adj.extensiones %}{% if e != a.extension %},.{{ e }}{% endif %}{% endfor %}"{% endif %}></div>
+              <button class="dm-btn dm-btn-primario dm-btn-chico" type="submit">Subir versión</button>
+            </form>
+          </details>
+          <form method="post" action="{% url 'djangom_adjuntos:archivar' a.pk %}">
+            {% csrf_token %}<input type="hidden" name="next" value="{{ dm_adj.siguiente }}">
+            <button class="dm-btn dm-btn-peligro dm-btn-chico" type="submit" aria-label="Archivar {{ a.nombre }}">Archivar</button>
+          </form>
+        </td>{% endif %}
+      </tr>
+    {% endwith %}{% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="dm-vacio">Todavía no hay archivos.</p>
+  {% endif %}
+
+  {% if dm_adj.puede_editar %}
+  <form autocomplete="off" class="dm-form dm-adjuntos-subir" method="post" action="{{ dm_adj.url_subir }}" enctype="multipart/form-data">
+    {% csrf_token %}<input type="hidden" name="next" value="{{ dm_adj.siguiente }}">
+    <label class="dm-adjuntos-zona" data-dm-dropzone for="{{ dm_adj.prefijo }}-archivos">
+      <span class="dm-adjuntos-zona-texto" data-dm-dropzone-texto data-vacio="Suelta aquí los archivos o elígelos">Suelta aquí los archivos o elígelos</span>
+      <input id="{{ dm_adj.prefijo }}-archivos" type="file" name="archivos" multiple required accept="{{ dm_adj.accept }}" aria-describedby="{{ dm_adj.prefijo }}-ayuda">
+      <span class="dm-ayuda" id="{{ dm_adj.prefijo }}-ayuda">Hasta {{ dm_adj.max_por_envio }} archivos de {{ dm_adj.max_mb }} MB: {{ dm_adj.extensiones|join:", " }}.</span>
+    </label>
+    <div class="dm-adjuntos-campos">
+      {% if dm_adj.tipos %}<div class="dm-campo"><label for="{{ dm_adj.prefijo }}-tipo">Documento</label>
+        <select id="{{ dm_adj.prefijo }}-tipo" name="tipo"><option value="">Ninguno</option>{% for t in dm_adj.tipos %}<option value="{{ t.pk }}">{{ t.nombre }}</option>{% endfor %}</select></div>{% endif %}
+      <div class="dm-campo"><label for="{{ dm_adj.prefijo }}-vence">Vence <span class="dm-ayuda">(opcional)</span></label>
+        <input id="{{ dm_adj.prefijo }}-vence" type="date" name="vence"></div>
+      <div class="dm-campo"><label for="{{ dm_adj.prefijo }}-desc">Descripción <span class="dm-ayuda">(opcional)</span></label>
+        <input id="{{ dm_adj.prefijo }}-desc" type="text" name="descripcion" maxlength="255"></div>
+    </div>
+    <div class="dm-acciones"><button class="dm-btn dm-btn-primario" type="submit">Subir</button></div>
+  </form>
+  {% endif %}
+</section>
+{% endif %}

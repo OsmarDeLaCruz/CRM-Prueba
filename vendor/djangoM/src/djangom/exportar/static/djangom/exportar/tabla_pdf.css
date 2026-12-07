@@ -1,0 +1,85 @@
+/* djangom.exportar: impresión de tablas con WeasyPrint (plantilla djangom/exportar/tabla_pdf.html).
+   Neutro, sin marca: el proyecto cambia los tokens --dm-* con css_extra. Unidades en pt para papel.
+   El tamaño de página y el pie con el título van en la plantilla; aquí el resto de la página. */
+
+:where(:root) {
+  --dm-fuente: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --dm-texto: #1f2937;
+  --dm-tenue: #6b7280;
+  --dm-linea: #e5e7eb;
+  --dm-linea-fuerte: #d1d5db;
+  --dm-acento: #374151;
+  --dm-encabezado-fondo: #374151;
+  --dm-encabezado-texto: #ffffff;
+  --dm-zebra: #f9fafb;
+  --dm-total-fondo: #f3f4f6;
+}
+
+/* Las cajas de margen no heredan var() de :root en WeasyPrint: sus colores van literales. */
+@page {
+  margin: 14mm 12mm 15mm 12mm;
+  @top-left { content: string(dm-titulo); font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 7pt; color: #6b7280; }
+  @bottom-left { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 7pt; color: #9ca3af; }
+  @bottom-right {
+    content: "Página " counter(page) " de " counter(pages);
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 7pt;
+    color: #9ca3af;
+  }
+}
+/* En la primera hoja el título ya va grande: el encabezado repetido empieza en la segunda. */
+@page :first { @top-left { content: none; } }
+
+html { font-family: var(--dm-fuente); font-size: 8.5pt; line-height: 1.4; color: var(--dm-texto); }
+body { margin: 0; }
+h1, h2, p, figure, dl, dd { margin: 0; }
+
+.dm-pdf-h { padding-bottom: 6pt; margin-bottom: 10pt; border-bottom: 1.5pt solid var(--dm-acento); }
+.dm-pdf-h h1 { font-size: 15pt; font-weight: 700; letter-spacing: -0.01em; string-set: dm-titulo content(); }
+.dm-pdf-sub { font-size: 8.5pt; color: var(--dm-tenue); margin-top: 1pt; }
+.dm-pdf-gen { font-size: 7pt; color: var(--dm-tenue); margin-top: 2pt; }
+
+.dm-pdf-filtros { display: flex; flex-wrap: wrap; gap: 2pt 14pt; margin-bottom: 10pt; font-size: 7.5pt; }
+.dm-pdf-filtros div { display: flex; gap: 4pt; }
+.dm-pdf-filtros dt { color: var(--dm-tenue); }
+.dm-pdf-filtros dd { font-weight: 600; }
+
+/* Gráficas de djangom.graficas: el SVG al ancho de la hoja, sin partirse entre páginas */
+.dm-pdf-figura { border: .75pt solid var(--dm-linea); border-radius: 6pt; padding: 7pt 9pt 8pt; margin-bottom: 9pt; break-inside: avoid; }
+.dm-pdf-figura figcaption { font-size: 8.5pt; font-weight: 600; margin-bottom: 5pt; }
+.dm-pdf-figura svg { display: block; width: 100%; height: auto; }
+
+.dm-pdf-bloque { margin-bottom: 11pt; }
+.dm-pdf-bloque + .dm-pdf-bloque { margin-top: 4pt; }
+.dm-pdf-bloque-h { display: flex; align-items: baseline; gap: 8pt; margin-bottom: 4pt; break-after: avoid; }
+.dm-pdf-bloque-h h2 { font-size: 10pt; font-weight: 700; }
+.dm-pdf-nota { font-size: 7pt; color: var(--dm-tenue); margin: 0 0 4pt; }
+
+table.dm-pdf-tabla { width: 100%; border-collapse: collapse; }
+/* thead se repite en cada hoja; los totales van una sola vez, al final (no como pie repetido) */
+table.dm-pdf-tabla thead { display: table-header-group; }
+table.dm-pdf-tabla tfoot { display: table-row-group; }
+table.dm-pdf-tabla tr { break-inside: avoid; }
+table.dm-pdf-tabla th {
+  background: var(--dm-encabezado-fondo);
+  color: var(--dm-encabezado-texto);
+  font-size: 7.3pt;
+  font-weight: 600;
+  padding: 4pt 5pt;
+  vertical-align: bottom;
+}
+table.dm-pdf-tabla td { padding: 3.5pt 5pt; border-bottom: .5pt solid var(--dm-linea); font-size: 7.8pt; vertical-align: top; }
+table.dm-pdf-tabla tbody tr:nth-child(even) td { background: var(--dm-zebra); }
+table.dm-pdf-tabla tfoot td { font-weight: 700; background: var(--dm-total-fondo); border-top: .75pt solid var(--dm-linea-fuerte); border-bottom: 0; }
+.dm-izquierda { text-align: left; }
+.dm-centro { text-align: center; }
+.dm-derecha { text-align: right; }
+.dm-nw { white-space: nowrap; font-variant-numeric: tabular-nums; }
+td.dm-envolver { min-width: 110pt; }
+
+.dm-pdf-vacio { padding: 10pt; text-align: center; color: var(--dm-tenue); border: .75pt dashed var(--dm-linea-fuerte); border-radius: 6pt; }
+
+/* El mismo HTML en el navegador (vista previa): una hoja centrada */
+@media screen {
+  body { max-width: 1100px; margin: 24px auto; padding: 0 16px; }
+}

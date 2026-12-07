@@ -1,0 +1,19 @@
+{% comment %}Secciones del acta (forms_equipos.SECCIONES). En «Identificadores» va la tabla de series, una fila por pieza
+(`series`, forms_equipos.series_formset); fuera de edición, cada serie liga a su ficha (vistas_equipos.equipo_serie).{% endcomment %}
+{% for titulo, campos in form.secciones %}<fieldset class="dm-tarjeta op-seccion"{% if not editable %} disabled{% endif %}>
+  <legend>{{ titulo }}</legend>
+  {% if titulo == "Identificadores" and series %}
+  <div class="op-series">
+    {{ series.management_form }}
+    <table class="dm-tabla" data-compacta>
+      <caption class="co-tenue">Números de serie, una fila por pieza{% if editable %}; las filas vacías no se guardan{% endif %}.</caption>
+      <thead><tr><th scope="col">Pieza</th><th scope="col">Bomba</th><th scope="col">Motor</th><th scope="col">Reductor</th><th scope="col">Variador</th></tr></thead>
+      <tbody>{% for f in series %}<tr>
+        <td data-etiqueta="Pieza">{{ forloop.counter }}</td>
+        {% for campo in f %}<td data-etiqueta="{{ campo.label }}">{% if editable %}<label class="co-oculto" for="{{ campo.id_for_label }}">Pieza {{ forloop.parentloop.counter }}: {{ campo.label }}</label>{{ campo }}{% for e in campo.errors %}<span class="dm-errores">{{ e }}</span>{% endfor %}{% elif campo.value %}<a href="{% url 'operacion:equipo_serie' %}?numero={{ campo.value|urlencode }}">{{ campo.value }}</a>{% else %}—{% endif %}</td>{% endfor %}
+      </tr>{% endfor %}</tbody>
+    </table>
+  </div>
+  {% endif %}
+  <div class="co-campos">{% for campo in campos %}{% if campo.name in "caracteristicas_especiales alcance_suministro accesorios_comentarios modificaciones_especiales alineacion_observaciones prueba_observaciones observaciones_internas observaciones_cliente" %}{% include "djangom/ui/_campo.html" with campo=campo ancho="completo" %}{% else %}{% include "djangom/ui/_campo.html" with campo=campo %}{% endif %}{% endfor %}</div>
+</fieldset>{% endfor %}

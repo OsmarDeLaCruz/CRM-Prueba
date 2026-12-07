@@ -1,0 +1,50 @@
+{% extends plantilla_base %}{% load static djangom_formato %}
+{% comment %}Registrar una entrega (vistas_captura.entrega): cada partida pendiente con lo que falta de inicial; se deja en
+cero lo que no sale ahora. El servidor no deja entregar más de lo pendiente (servicios.registrar_entrega).{% endcomment %}
+{% block title %}Entrega de {{ venta.titulo }}{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'djangom/documentos/documentos.css' %}">{% endblock %}
+{% block encabezado %}Entrega de {{ venta.titulo }}{% endblock %}
+{% block contenido %}
+<form autocomplete="off" class="dm-documento-captura" method="post" novalidate data-dm-borrador>
+  {% csrf_token %}
+  {% if form.errors %}
+  <div class="dm-aviso" data-tono="error" role="alert" tabindex="-1" data-dm-resumen-errores>
+    <p><strong>Revisa lo marcado.</strong></p>
+    {% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}
+  </div>
+  {% endif %}
+  <section class="dm-tarjeta" aria-labelledby="dm-ventas-e-partidas">
+    <h2 id="dm-ventas-e-partidas">¿Qué sale ahora?</h2>
+    <p class="dm-ayuda">Para {{ venta.cliente.nombre }}: de inicio va todo lo pendiente; deja en cero lo que no sale.</p>
+    <ul class="dm-documento-lista dm-documento-entrega">
+      {% for partida, pendiente, campo in form.renglones %}
+      <li>
+        <div class="dm-documento-elemento">
+          <p><strong>{{ partida.descripcion }}</strong></p>
+          <p class="dm-documento-tenue">{% if partida.codigo %}{{ partida.codigo }} · {% endif %}Pedido {{ partida.cantidad|cantidad }} {{ partida.unidad_texto }} · faltan {{ pendiente|cantidad }}</p>
+        </div>
+        <div class="dm-campo dm-documento-numero">
+          <label for="{{ campo.auto_id }}">Cantidad</label>
+          {{ campo }}
+          {% if campo.errors %}<ul class="dm-errores" id="{{ campo.auto_id }}_error">{% for e in campo.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+        </div>
+      </li>
+      {% empty %}
+      <li><p class="dm-documento-tenue">No falta nada por entregar.</p></li>
+      {% endfor %}
+    </ul>
+  </section>
+  <section class="dm-tarjeta" aria-labelledby="dm-ventas-e-datos">
+    <h2 id="dm-ventas-e-datos">Datos de la entrega</h2>
+    <div class="dm-form">
+      {% include "djangom/ui/_campo.html" with campo=form.fecha %}
+      {% if form.almacen %}{% include "djangom/ui/_campo.html" with campo=form.almacen %}{% endif %}
+      {% include "djangom/ui/_campo.html" with campo=form.notas %}
+    </div>
+  </section>
+  <div class="dm-acciones dm-documento-guardar">
+    <button class="dm-btn dm-btn-primario" type="submit">Registrar entrega</button>
+    <a class="dm-btn" href="{% url 'djangom_ventas:detalle' venta.pk %}">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

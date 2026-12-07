@@ -1,0 +1,58 @@
+{% load djangom_formato %}{% comment %}Resultados del listado de ventas: la suma del filtro, la tabla y la paginación. Lo pinta
+listado.html y, a una petición de htmx, la vista lo devuelve solo. En el teléfono cada fila es tarjeta (data-etiqueta).
+La suma no cuenta canceladas salvo con el filtro «Cancelada» (Creativo H155).{% endcomment %}
+{% if ventas %}
+<p class="dm-documento-suma" role="status">
+  <span>{{ pagina.paginator.count }} venta{{ pagina.paginator.count|pluralize }}</span>
+  {% for t in totales %}<span class="dm-cifra">{{ t.total|dinero:t.moneda }}</span>{% endfor %}
+  <span class="dm-documento-tenue">{% if filtros.estado == "cancelada" %}en ventas canceladas{% else %}sin contar canceladas{% endif %}</span>
+</p>
+<div class="dm-documento-tabla">
+<table class="dm-tabla">
+  <caption class="dm-documento-oculto">Ventas</caption>
+  <thead>
+    <tr><th scope="col">Folio</th><th scope="col">Fecha</th><th scope="col">Cliente</th><th scope="col">Vendedor</th>
+      <th scope="col">Estado</th><th scope="col" class="dm-cifra">Total</th></tr>
+  </thead>
+  <tbody>
+  {% for v in ventas %}
+    <tr data-href="{% url 'djangom_ventas:detalle' v.pk %}">
+      <td data-etiqueta="Folio"><div class="dm-ventas-folio">
+        <a href="{% url 'djangom_ventas:detalle' v.pk %}">{{ v.folio_pedido|default:v.folio }}</a>
+        {% if v.folio_pedido %}<span class="dm-documento-tenue">{{ v.folio }}</span>{% endif %}
+      </div></td>
+      <td data-etiqueta="Fecha"><time datetime="{{ v.fecha|date:'Y-m-d' }}">{{ v.fecha|fecha_corta }}</time></td>
+      <td data-etiqueta="Cliente"><span class="dm-documento-cliente">{{ v.cliente.nombre }}</span></td>
+      <td data-etiqueta="Vendedor">{% if v.vendedor %}{{ v.vendedor.get_full_name|default:v.vendedor.get_username }}{% else %}<span class="dm-documento-tenue">—</span>{% endif %}</td>
+      <td data-etiqueta="Estado"><span class="dm-documento-chips"><span class="dm-chip" data-tono="{{ v.tono }}">{{ v.get_estado_display }}</span>{% if v.vencida %}<span class="dm-chip" data-tono="aviso">Vencida</span>{% endif %}</span></td>
+      <td data-etiqueta="Total" class="dm-cifra"><span>{{ v.total|dinero:v.moneda }}</span></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% if pagina.paginator.num_pages > 1 %}
+<nav class="dm-paginacion" aria-label="Páginas">
+  <span>Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
+  <ul>
+    {% if pagina.has_previous %}<li><a href="?{% if consulta %}{{ consulta }}&amp;{% endif %}pagina={{ pagina.previous_page_number }}" rel="prev">Anterior</a></li>
+    {% else %}<li><span aria-disabled="true">Anterior</span></li>{% endif %}
+    <li><span aria-current="page">{{ pagina.number }}</span></li>
+    {% if pagina.has_next %}<li><a href="?{% if consulta %}{{ consulta }}&amp;{% endif %}pagina={{ pagina.next_page_number }}" rel="next">Siguiente</a></li>
+    {% else %}<li><span aria-disabled="true">Siguiente</span></li>{% endif %}
+  </ul>
+</nav>
+{% endif %}
+{% else %}
+<div class="dm-vacio">
+  {% if hay_filtros %}
+  <h2>Sin resultados</h2>
+  <p>Ninguna venta coincide con estos filtros.</p>
+  <a class="dm-btn" href="{% url 'djangom_ventas:listado' %}">Quitar filtros</a>
+  {% else %}
+  <h2>Todavía no hay ventas</h2>
+  <p>Empieza con una cotización: al aceptarla se vuelve pedido.</p>
+  {% if puede_editar %}<a class="dm-btn dm-btn-primario" href="{% url 'djangom_ventas:nueva' %}">Nueva cotización</a>{% endif %}
+  {% endif %}
+</div>
+{% endif %}

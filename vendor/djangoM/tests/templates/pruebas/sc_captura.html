@@ -1,0 +1,14 @@
+{% extends "djangom/base.html" %}{% load djangom_sinconexion %}
+{% block title %}Captura{% endblock %}
+{% block cabeza %}{% sinconexion_cabecera %}{% endblock %}
+{% block encabezado %}Captura{% endblock %}
+{% block acciones %}<form method="post" action="/sc/salir/" data-dm-salir>{% csrf_token %}<button class="dm-btn" type="submit">Salir</button></form>{% endblock %}
+{% block contenido %}
+<form method="post" action="/sc/captura/" enctype="multipart/form-data" data-dm-sinconexion="Servicio de prueba" data-dm-form="quedar" data-dm-sinconexion-fotos="1600" id="captura">
+  {% csrf_token %}
+  <div class="dm-campo"><label for="id_titulo">Título</label><input id="id_titulo" name="titulo" required></div>
+  <div class="dm-campo"><label for="id_foto">Foto</label><input id="id_foto" name="foto" type="file" accept="image/*"></div>
+  <button class="dm-btn dm-btn-primario" type="submit">Guardar</button>
+</form>
+{% sinconexion_descargar %}
+{% endblock %}

@@ -1,0 +1,61 @@
+{% extends "componentes/_base.html" %}
+{% comment %}Catálogo: formularios (tests/componentes/formularios.py, docs/componentes/formularios.md). data-caso y
+data-estado son solo del catálogo. Con ?estado=servidor el formulario principal llega con errores del servidor y su
+resumen, que toma el foco al cargar.{% endcomment %}
+
+{% block muestra %}
+<section class="cat-estado cat-ancho" data-estado="reposo">
+  <h2>{% if servidor %}Error del servidor: resumen con foco al cargar{% else %}Reposo (envía de verdad: vacío da errores por campo y resumen){% endif %}</h2>
+  <form class="dm-form" id="alta" method="post" action="{% url 'formularios_enviar' %}" data-dm-form="quedar" novalidate>
+    {% csrf_token %}
+    {% if servidor %}<div class="dm-resumen-errores" role="alert" tabindex="-1" data-dm-resumen-errores>
+      <p class="dm-resumen-titulo">Revisa estos {{ form.errors|length }} datos:</p>
+      <ul>{% for campo in form %}{% if campo.errors %}<li><a href="#{{ campo.id_for_label }}">{{ campo.label }}: {{ campo.errors.0 }}</a></li>{% endif %}{% endfor %}</ul>
+    </div>{% endif %}
+    {% for campo in form %}{% if campo.name == "notas" %}{% include "djangom/ui/_campo.html" with campo=campo ancho="completo" %}{% else %}{% include "djangom/ui/_campo.html" with campo=campo %}{% endif %}{% endfor %}
+    <div class="dm-acciones"><button class="dm-btn dm-btn-primario" type="submit" data-caso="guardar">Guardar</button></div>
+  </form>
+</section>
+
+{% if not servidor %}
+<section class="cat-estado" data-estado="error">
+  <h2>Error por campo (pintado por el servidor)</h2>
+  <div class="dm-form">
+    {% include "djangom/ui/_campo.html" with campo=con_error.nombre %}
+    {% include "djangom/ui/_campo.html" with campo=con_error.cantidad %}
+  </div>
+</section>
+{% endif %}
+
+<section class="cat-estado" data-estado="deshabilitado">
+  <h2>Deshabilitado</h2>
+  <div class="dm-form">
+    <div class="dm-campo"><label for="cat-des-1">Folio</label><input id="cat-des-1" value="COT-0042" disabled data-caso="deshabilitado"></div>
+    <div class="dm-campo"><label for="cat-des-2">Estado</label><select id="cat-des-2" disabled><option>Cerrado</option></select></div>
+  </div>
+</section>
+
+<section class="cat-estado" data-estado="foco">
+  <h2>Foco visible (con Tab)</h2>
+  <div class="dm-form">
+    <div class="dm-campo"><label for="cat-foco-antes">Anterior</label><input id="cat-foco-antes" data-caso="foco-antes"></div>
+    <div class="dm-campo"><label for="cat-foco">Siguiente</label><input id="cat-foco" data-caso="foco" placeholder="Escribe aquí"></div>
+  </div>
+</section>
+
+<section class="cat-estado" data-estado="borrador">
+  <h2>Borrador si la sesión vence</h2>
+  <p>Con sesión iniciada: «Guardar» recibe un 401, lo escrito queda en sessionStorage (menos la contraseña) y vuelve al regresar.</p>
+  <form class="dm-form" id="borrador" method="post" action="{% url 'formularios_vencer' %}" data-dm-form="quedar">
+    {% csrf_token %}
+    {% include "djangom/ui/_campo.html" with campo=borrador.nombre %}
+    {% include "djangom/ui/_campo.html" with campo=borrador.clave %}
+    <div class="dm-acciones"><button class="dm-btn" type="submit" data-caso="borrador-guardar">Guardar</button></div>
+  </form>
+</section>
+
+<section class="cat-estado" data-estado="largo">
+  <h2>Caso largo: etiqueta, ayuda, valor y error</h2>
+  <div class="dm-form">{% include "djangom/ui/_campo.html" with campo=largo.razon %}</div>
+</section>
+{% endblock %}

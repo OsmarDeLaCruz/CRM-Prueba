@@ -1,0 +1,12 @@
+{% autoescape off %}Hola{% if nombre %}, {{ nombre }}{% endif %}.
+
+Esto tienes pendiente al {{ fecha_larga }}:
+{% for g in grupos %}
+{{ g.titulo|upper }}
+{% for f in g.filas %}- {{ f.titulo }} ({{ f.tipo }}{% if f.objeto %} · {{ f.objeto }}{% endif %}) · {{ f.cuando }}{% if f.url %}
+  {{ f.url }}{% endif %}
+{% endfor %}{% endfor %}{% if url_agenda %}
+Ver mi agenda: {{ url_agenda }}
+{% endif %}
+Este aviso llega una vez al día mientras tengas actividades vencidas o próximas.
+{% endautoescape %}

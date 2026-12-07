@@ -1,0 +1,39 @@
+{% extends plantilla_base %}{% load static djangom_formato %}
+{% block title %}Forecast · COEBSA{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'comercial/crm.css' %}">
+<link rel="stylesheet" href="{% static 'djangom/graficas/graficas.css' %}">{% endblock %}
+{% block encabezado %}Forecast directivo{% endblock %}
+{% block acciones %}<a class="dm-btn" href="{% url 'comercial:crm' %}">Volver al CRM</a>{% endblock %}
+{% block contenido %}
+{% include "comercial/crm/_migas.html" with actual="Forecast" %}
+<p class="co-tenue co-subtitulo">Oportunidades abiertas desde {{ umbral|dinero:"MXN" }}{% for u in umbrales_marca %} · {{ u.marca }} desde {{ u.umbral|dinero:"MXN" }}{% endfor %}{% if not completo %} · solo las tuyas{% endif %}. «Omitido» se muestra aparte y no suma al pipeline.</p>
+{% if resumen.sin_tipo_cambio %}<p class="dm-aviso" data-tono="aviso">{% if resumen.sin_tipo_cambio|length == 1 %}1 oportunidad no entra por falta de tipo de cambio{% else %}{{ resumen.sin_tipo_cambio|length }} oportunidades no entran por falta de tipo de cambio{% endif %}: captúralo en Parámetros.</p>{% endif %}
+<ul class="cr-cifras">
+  <li class="dm-tarjeta"><span class="co-tenue">Pipeline directivo</span><strong class="dm-cifra">{{ resumen.pipeline|dinero:"MXN" }}</strong><span class="co-tenue">{{ texto_total }}</span></li>
+  <li class="dm-tarjeta"><span class="co-tenue">Ponderado por probabilidad</span><strong class="dm-cifra">{{ resumen.ponderado|dinero:"MXN" }}</strong></li>
+</ul>
+<ul class="cr-cifras cr-categorias-forecast">{% for c in resumen.categorias %}
+  <li class="dm-tarjeta" title="{{ c.descripcion }}"><span class="dm-chip" data-tono="{{ c.tono }}">{{ c.etiqueta }}</span><strong class="dm-cifra">{{ c.total|dinero:"MXN" }}</strong><span class="co-tenue">Ponderado {{ c.ponderado|dinero:"MXN" }} · {{ c.texto_oportunidades }}</span><span class="co-tenue cr-desc">{{ c.descripcion }}</span></li>{% endfor %}
+</ul>
+<div class="cr-graficas">
+  <section class="dm-tarjeta"><h2>Por vendedor</h2>{{ grafica_vendedor|default:'<p class="dm-vacio">Sin datos.</p>' }}</section>
+  <section class="dm-tarjeta"><h2>Por marca o línea</h2>{{ grafica_marca|default:'<p class="dm-vacio">Sin datos.</p>' }}</section>
+</div>
+<section class="dm-tarjeta co-separado"><h2>Por mes de cierre estimado</h2>{{ grafica_mes|default:'<p class="dm-vacio">Sin oportunidades con cierre estimado.</p>' }}{% if sin_fecha %}<p class="co-tenue">Además, {{ sin_fecha }}.</p>{% endif %}</section>
+<section class="co-separado" aria-labelledby="cr-ops-t">
+  <h2 id="cr-ops-t">Oportunidades que pasan el umbral</h2>
+  {% if oportunidades %}<table class="dm-tabla cr-tabla" data-compacta>
+    <thead><tr><th scope="col">Oportunidad</th><th scope="col" class="cr-media">Vendedor</th><th scope="col">Categoría</th><th scope="col" class="dm-cifra">Monto (MXN)</th><th scope="col" class="dm-cifra cr-media">Prob.</th><th scope="col" class="dm-cifra">Ponderado</th><th scope="col" class="cr-ancha">Cierre</th><th scope="col">Por qué entra</th></tr></thead>
+    <tbody>{% for o in oportunidades %}<tr>
+      <td data-etiqueta="Oportunidad" data-movil="titulo"><a class="cr-enlace" href="{% url 'comercial:oportunidad_detalle' o.pk %}">{{ o.titulo|truncatechars:60 }}</a><br><span class="co-tenue">{{ o.contacto.nombre }}</span></td>
+      <td data-etiqueta="Vendedor" class="cr-media" data-movil="meta">{{ o.responsable.get_full_name|default:"—" }}</td>
+      <td data-etiqueta="Categoría" data-movil="estado"><span class="dm-chip" data-tono="{% if o.categoria == 'comprometido' %}bien{% elif o.categoria == 'comprometido_riesgo' %}aviso{% elif o.categoria == 'potencial' %}activo{% else %}neutro{% endif %}">{{ o.ficha.get_categoria_forecast_display }}</span></td>
+      <td data-etiqueta="Monto (MXN)" class="dm-cifra" data-movil="cifra">{{ o.monto_en_mxn|dinero:"MXN" }}</td>
+      <td data-etiqueta="Prob." class="dm-cifra cr-media">{{ o.probabilidad_efectiva }} %</td>
+      <td data-etiqueta="Ponderado" class="dm-cifra">{{ o.ponderado_en_mxn|dinero:"MXN" }}</td>
+      <td data-etiqueta="Cierre" class="cr-ancha">{{ o.cierre_estimado|fecha_corta|default:"—" }}</td>
+      <td data-etiqueta="Por qué entra" class="co-tenue">{{ o.motivo_forecast.texto }}</td>
+    </tr>{% endfor %}</tbody>
+  </table>{% else %}<p class="dm-vacio">No hay oportunidades abiertas desde el umbral.</p>{% endif %}
+</section>
+{% endblock %}

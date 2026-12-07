@@ -1,0 +1,35 @@
+/* Lo que ningún componente dm- cubre en los catálogos. */
+.cat-titulo { display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap; }
+.cat-cabecera { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-block-end: .75rem; }
+.cat-cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .75rem; margin-block-end: 1rem; }
+.cat-cifras .dm-tarjeta { margin: 0; }
+.cat-cifras strong { display: block; font-size: 1.4rem; font-variant-numeric: tabular-nums; }
+.cat-rejilla { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 1rem; align-items: start; }
+.cat-mini { inline-size: 2.25rem; block-size: 2.25rem; object-fit: cover; border-radius: .375rem; vertical-align: middle; margin-inline-end: .5rem; }
+.cat-foto { max-inline-size: 100%; max-block-size: 16rem; aspect-ratio: 4 / 3; object-fit: contain; border-radius: .5rem; }
+.cat-rfc { font-family: ui-monospace, monospace; }
+.cat-sin-existencia { color: var(--dm-error-tinta); }
+/* Desglose por empresa bajo el disponible consolidado («Todas»): una línea propia, sin el color de alerta. */
+.cat-sin-existencia .cat-por-empresa, .cat-bajo .cat-por-empresa, .cat-por-empresa { display: block; color: var(--dm-tenue); font-weight: 400; }
+.cat-bajo { color: var(--dm-aviso-tinta); }
+/* La miniatura del listado se amplía al pasar el cursor (nucleo.css: .co-zoom). */
+.cat-zoom { vertical-align: middle; }
+
+.co-espec { display: grid; gap: .75rem; }
+.co-espec[hidden] { display: none; }
+.co-extras-filas { display: grid; gap: .5rem; }
+.co-extra-fila { display: grid; gap: .5rem; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto; align-items: center; }
+.co-extra-fila input { min-width: 0; }
+@media (max-width: 40rem) { .co-extra-fila { grid-template-columns: 1fr; } }
+
+.co-ubicaciones-filas { display: grid; gap: .75rem; }
+.co-ubicacion-fila { display: grid; gap: .5rem; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); align-items: end; }
+.co-ubicacion-fila[hidden], .co-ubicacion-fila [data-co-ubicacion-nueva][hidden] { display: none; }
+@media (max-width: 40rem) { .co-ubicacion-fila { grid-template-columns: 1fr; } }
+
+/* Bajo el mínimo en el listado y en el producto. */
+.dm-vistas a[href*="existencia=bajo"] .dm-vistas-nombre { color: var(--dm-aviso-tinta); font-weight: 700; }
+.dm-vistas a[href*="existencia=bajo"] .dm-cuenta { background: var(--dm-aviso-tinta); color: #fff; font-weight: 700; }
+.cat-bajo-chip { font-weight: 700; }
+.cat-alerta-minimo { margin-block: .75rem; }
+.cat-bajo { font-weight: 700; }

@@ -1,0 +1,74 @@
+{% extends plantilla_base %}{% load static djangom_formato %}
+{% comment %}Estado de cuenta de un contacto (vistas.cuenta; `e` es saldos.EstadoDeCuenta): saldo inicial, movimientos del
+periodo con su saldo corrido y saldo final. El periodo sale de la barra de djangom.periodo (mes, rango o atajo de
+calendario, nunca una ventana móvil); la barra conserva la cuenta y la moneda. El mismo estado sale en PDF y Excel.{% endcomment %}
+{% block title %}Estado de cuenta · {{ e.contacto.nombre }}{% endblock %}
+{% block cabeza %}{{ block.super }}
+<link rel="stylesheet" href="{% static 'djangom/pagos/pagos.css' %}">
+<link rel="stylesheet" href="{% static 'djangom/periodo/periodo.css' %}">
+<script src="{% static 'djangom/periodo/periodo.js' %}" defer></script>
+{% endblock %}
+{% block encabezado %}Estado de cuenta · {{ e.contacto.nombre }}{% endblock %}
+{% block acciones %}
+<a class="dm-btn" href="{% url 'djangom_pagos:cuenta_pdf' e.contacto.pk %}{% if consulta %}?{{ consulta }}{% endif %}">PDF</a>
+<a class="dm-btn" href="{% url 'djangom_pagos:cuenta_excel' e.contacto.pk %}{% if consulta %}?{{ consulta }}{% endif %}" data-descarga="Generando Excel…">Excel</a>
+{% if puede_devolver and saldo_hoy.a_favor %}<a class="dm-btn" href="{% url 'djangom_pagos:devolver' e.contacto.pk %}?direccion={{ e.direccion }}&amp;moneda={{ e.moneda }}">Devolver</a>{% endif %}
+{% if puede_cobrar %}<a class="dm-btn dm-btn-primario" href="{% url 'djangom_pagos:cobrar' %}?cliente={{ e.contacto.pk }}&amp;moneda={{ e.moneda }}">Registrar cobro</a>{% endif %}
+{% endblock %}
+{% block contenido %}
+<form class="dm-filtros" method="get" action="{% url 'djangom_pagos:cuenta' e.contacto.pk %}" aria-label="Elegir la cuenta">
+  {% for k, v in periodo.parametros %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+  <div class="dm-campo">
+    <label for="dm-pagos-direccion">Cuenta</label>
+    <select id="dm-pagos-direccion" name="direccion" data-autosubmit>
+      <option value="cobro"{% if es_cobro %} selected{% endif %}>Por cobrar</option>
+      <option value="pago"{% if not es_cobro %} selected{% endif %}>Por pagar</option>
+    </select>
+  </div>
+  <div class="dm-campo">
+    <label for="dm-pagos-moneda">Moneda</label>
+    <select id="dm-pagos-moneda" name="moneda" data-autosubmit>
+      {% for m in monedas %}<option value="{{ m }}"{% if e.moneda == m %} selected{% endif %}>{{ m }}</option>{% endfor %}
+    </select>
+  </div>
+  <noscript><button class="dm-btn" type="submit">Ver</button></noscript>
+</form>
+{% include "djangom/periodo/barra.html" %}
+<div class="dm-pagos-resumen" role="status">
+  <p><span>Saldo inicial</span> <strong class="dm-cifra">{{ e.saldo_inicial|dinero:e.moneda }}</strong></p>
+  <p><span>Cargos</span> <strong class="dm-cifra">{{ e.cargos|dinero:e.moneda }}</strong></p>
+  <p><span>Abonos</span> <strong class="dm-cifra">{{ e.abonos|dinero:e.moneda }}</strong></p>
+  <p><span>Saldo final</span> <strong class="dm-cifra">{{ e.saldo_final|dinero:e.moneda }}</strong></p>
+</div>
+<p class="dm-aviso" data-tono="neutro">Hoy: {% if es_cobro %}por cobrar{% else %}por pagar{% endif %} {{ saldo_hoy.por_cobrar|dinero:e.moneda }}{% if saldo_hoy.vencido %} · vencido {{ saldo_hoy.vencido|dinero:e.moneda }}{% endif %}{% if saldo_hoy.a_favor %} · a favor {{ saldo_hoy.a_favor|dinero:e.moneda }}{% endif %}.</p>
+<table class="dm-tabla">
+  <caption class="dm-pagos-oculto">Movimientos del {{ e.desde|fecha_corta }} al {{ e.hasta|fecha_corta }}</caption>
+  <thead>
+    <tr><th scope="col">Fecha</th><th scope="col">Concepto</th><th scope="col">Documento</th><th scope="col">Recibo</th>
+      <th scope="col" class="dm-cifra">Cargo</th><th scope="col" class="dm-cifra">Abono</th><th scope="col" class="dm-cifra">Saldo</th></tr>
+  </thead>
+  <tbody>
+    <tr><td data-etiqueta="Fecha">{{ e.desde|fecha_corta }}</td><td data-etiqueta="Concepto" colspan="5"><span class="dm-pagos-tenue">Saldo inicial</span></td>
+      <td data-etiqueta="Saldo" class="dm-cifra">{{ e.saldo_inicial|dinero:e.moneda }}</td></tr>
+  {% for m in e.movimientos %}
+    <tr>
+      <td data-etiqueta="Fecha">{{ m.fecha|fecha_corta }}</td>
+      <td data-etiqueta="Concepto">{{ m.concepto }}</td>
+      <td data-etiqueta="Documento">{% if m.url %}<a href="{{ m.url }}">{{ m.documento }}</a>{% else %}{{ m.documento }}{% endif %}</td>
+      <td data-etiqueta="Recibo">{% if m.pago %}<a href="{% url 'djangom_pagos:recibo' m.pago.grupo %}">{{ m.pago.folio }}</a>{% endif %}</td>
+      <td data-etiqueta="Cargo" class="dm-cifra">{% if m.cargo %}{{ m.cargo|dinero:e.moneda }}{% endif %}</td>
+      <td data-etiqueta="Abono" class="dm-cifra">{% if m.abono %}{{ m.abono|dinero:e.moneda }}{% endif %}</td>
+      <td data-etiqueta="Saldo" class="dm-cifra">{{ m.saldo|dinero:e.moneda }}</td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="7"><span class="dm-pagos-tenue">Sin movimientos en el periodo.</span></td></tr>
+  {% endfor %}
+  </tbody>
+  <tfoot>
+    <tr><th scope="row" colspan="4">Totales del periodo</th>
+      <td data-etiqueta="Cargos" class="dm-cifra"><strong>{{ e.cargos|dinero:e.moneda }}</strong></td>
+      <td data-etiqueta="Abonos" class="dm-cifra"><strong>{{ e.abonos|dinero:e.moneda }}</strong></td>
+      <td data-etiqueta="Saldo final" class="dm-cifra"><strong>{{ e.saldo_final|dinero:e.moneda }}</strong></td></tr>
+  </tfoot>
+</table>
+{% endblock %}

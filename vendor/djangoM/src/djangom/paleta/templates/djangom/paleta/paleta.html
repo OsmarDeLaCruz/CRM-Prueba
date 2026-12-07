@@ -1,0 +1,29 @@
+{% load static %}{% comment %}Paleta de comandos de djangom.paleta: el <dialog> (combobox + listbox), la ayuda de atajos y los
+íconos que pueden traer los resultados del servidor. Va una vez por página, al final del <body>. Comportamiento y
+atributos en static/djangom/paleta/paleta.js; estilos en paleta.css.{% endcomment %}
+<link rel="stylesheet" href="{% static 'djangom/paleta/paleta.css' %}">
+<script src="{% static 'djangom/paleta/paleta.js' %}" defer></script>
+<dialog class="dm-paleta" data-dm-paleta data-dm-fijo data-url-buscar="{{ url_buscar }}" data-minimo="{{ minimo }}" data-mac="{{ mac|yesno:'1,0' }}" aria-label="Buscar o ejecutar">
+  <div class="dm-paleta-entrada">
+    <svg class="dm-paleta-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input type="text" class="dm-paleta-campo" data-dm-paleta-campo role="combobox" aria-expanded="true" aria-controls="dm-paleta-lista" aria-autocomplete="list" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Buscar o ejecutar…" aria-label="Buscar o ejecutar">
+    <span class="dm-paleta-etiqueta" data-dm-paleta-etiqueta hidden></span>
+  </div>
+  <div class="dm-paleta-lista" id="dm-paleta-lista" role="listbox" aria-label="Resultados" data-dm-paleta-lista></div>
+  <p class="dm-paleta-vacio" data-dm-paleta-vacio hidden></p>
+  <p class="dm-paleta-anuncio" role="status" aria-live="polite" data-dm-paleta-anuncio></p>
+  <div class="dm-paleta-pie" aria-hidden="true">
+    <span><kbd>↑</kbd><kbd>↓</kbd> moverse</span><span><kbd>↵</kbd> ejecutar</span><span><kbd>Esc</kbd> cerrar</span>
+    <span class="dm-paleta-pie-fin"><kbd>?</kbd> atajos</span>
+  </div>
+</dialog>
+<dialog class="dm-paleta dm-paleta-ayuda" data-dm-paleta-ayuda data-dm-fijo aria-labelledby="dm-paleta-ayuda-titulo">
+  <div class="dm-paleta-ayuda-cabeza">
+    <h2 id="dm-paleta-ayuda-titulo">Atajos de teclado</h2>
+    <button type="button" class="dm-paleta-cerrar" data-dm-paleta-cerrar aria-label="Cerrar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
+  </div>
+  <div class="dm-paleta-ayuda-cuerpo" data-dm-paleta-ayuda-lista tabindex="-1"></div>
+</dialog>
+<template data-dm-paleta-iconos>{% for nombre, cuerpo in iconos %}<svg data-icono="{{ nombre }}" class="dm-paleta-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">{{ cuerpo|safe }}</svg>{% endfor %}</template>

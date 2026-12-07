@@ -1,0 +1,51 @@
+{% extends plantilla_base %}{% load static djangom_formato djangom_iconos djangom_registro %}
+{% comment %}Detalle de una solicitud de compra: cabecera con claves y etapas, partidas, actividad y relacionados (abasto.fichas.ficha_solicitud); acciones según estado y permiso, la siguiente como única primaria.{% endcomment %}
+{% block title %}Solicitud {{ s.folio }} · COEBSA{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'djangom/documentos/documentos.css' %}">{% endblock %}
+{% block contenido %}
+<div class="dm-ficha" data-dm-paleta-contexto="En {{ s.folio }}">
+<div class="dm-ficha-principal">
+{% cabecera_registro cab %}
+{% for destino, texto in acciones.transiciones %}<form method="post" action="{% url 'compras:solicitud_estado' s.pk %}">{% csrf_token %}<input type="hidden" name="destino" value="{{ destino }}"><button class="dm-btn{% if siguiente == destino %} dm-btn-primario{% endif %}" type="submit" data-dm-comando="{{ texto }} {{ s.folio }}">{{ texto }}</button></form>{% endfor %}
+{% if acciones.generar %}<a class="dm-btn{% if siguiente == 'generar' %} dm-btn-primario{% endif %}" href="{% url 'compras:generar_oc' %}?solicitud={{ s.pk }}" data-dm-comando="Generar orden de compra de {{ s.folio }}">Generar orden de compra</a>{% endif %}
+{% if acciones.urgente or acciones.rechazar or acciones.cancelar %}<details class="dm-documento-mas">
+  <summary class="dm-btn dm-btn-fantasma">Más</summary>
+  <div class="dm-documento-menu">
+{% if acciones.urgente %}<form method="post" action="{% url 'compras:solicitud_urgente' s.pk %}">{% csrf_token %}<input type="hidden" name="urgente" value="{% if s.urgencia == 'urgente' %}0{% else %}1{% endif %}"><button type="submit" data-dm-comando="{% if s.urgencia == 'urgente' %}Quitar urgencia de{% else %}Marcar urgente{% endif %} {{ s.folio }}">{% if s.urgencia == "urgente" %}Quitar urgencia{% else %}Marcar urgente{% endif %}</button></form>{% endif %}
+{% if acciones.rechazar %}<button class="dm-documento-peligro" type="button" data-dm-abrir="sc-motivo" data-dm-llenar='{"destino": "rechazada", "titulo": "Rechazar la solicitud {{ s.folio }}"}' data-dm-comando="Rechazar {{ s.folio }}">Rechazar</button>{% endif %}
+{% if acciones.cancelar %}<button class="dm-documento-peligro" type="button" data-dm-abrir="sc-motivo" data-dm-llenar='{"destino": "cancelada", "titulo": "Cancelar la solicitud {{ s.folio }}"}' data-dm-comando="Cancelar {{ s.folio }}">Cancelar</button>{% endif %}
+  </div>
+</details>{% endif %}
+{% endcabecera_registro %}
+{% if s.estado == "rechazada" %}<p class="dm-aviso" data-tono="error"><strong>Rechazada:</strong> {{ s.motivo_rechazo }}</p>{% endif %}
+<section class="dm-tarjeta" aria-labelledby="sc-partidas">
+  <h2 id="sc-partidas">Partidas</h2>
+  <table class="dm-tabla" data-compacta>
+    <thead><tr><th scope="col">Código</th><th scope="col">Descripción</th><th scope="col" class="dm-cifra">Cantidad</th><th scope="col" class="dm-cifra">Ordenado</th></tr></thead>
+    <tbody>{% for p in partidas %}<tr>
+      <td data-etiqueta="Código" data-movil="meta">{{ p.codigo|default:"—" }}</td>
+      <td data-etiqueta="Descripción" data-movil="titulo">{{ p.descripcion }}</td>
+      <td data-etiqueta="Cantidad" class="dm-cifra" data-movil="cifra">{{ p.cantidad|cantidad }}</td>
+      <td data-etiqueta="Ordenado" class="dm-cifra">{{ p.cantidad_ordenada|cantidad }}</td>
+    </tr>{% endfor %}</tbody>
+  </table>
+</section>
+{% if s.notas %}<section class="dm-tarjeta" aria-labelledby="sc-notas"><h2 id="sc-notas">Notas</h2><p>{{ s.notas|linebreaksbr }}</p></section>{% endif %}
+{% linea_tiempo eventos titulo="Actividad" vacio="Sin movimientos todavía." %}
+</div>
+<aside class="dm-ficha-lado" aria-label="Relacionados">
+  {% if s.atendida_por %}<section class="dm-tarjeta" aria-labelledby="sc-datos"><h2 id="sc-datos">Datos</h2><dl class="dm-dl"><dt>Atendió</dt><dd>{{ s.atendida_por.get_full_name|default:s.atendida_por.get_username }}</dd></dl></section>{% endif %}
+  {% for rel in relacionados %}{% relacionados rel %}{% endfor %}
+</aside>
+</div>
+{% if acciones.rechazar or acciones.cancelar %}
+<dialog class="dm-dialogo" id="sc-motivo">
+  <h2 data-dm-hueco="titulo">Motivo</h2>
+  <form class="dm-form" method="post" action="{% url 'compras:solicitud_estado' s.pk %}" data-dm-form>
+    {% csrf_token %}<input type="hidden" name="destino" value="">
+    {% include "djangom/ui/_campo.html" with campo=form_motivo.motivo %}
+    <div class="dm-acciones"><button class="dm-btn dm-btn-peligro" type="submit">Confirmar</button><button class="dm-btn" type="button" data-dm-cerrar>Volver</button></div>
+  </form>
+</dialog>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,21 @@
+{% extends "registration/caja.html" %}
+{% comment %}«Cambiar mi contraseña» (djangom.web.vistas_cuenta.cambiar_contrasena). Con `obligatorio`, la cuenta entró
+con una contraseña temporal y no puede usar el sistema hasta cambiarla.{% endcomment %}
+{% block title %}Cambiar mi contraseña{% endblock %}
+{% block encabezado %}Cambiar mi contraseña{% endblock %}
+{% block contenido %}
+{% if obligatorio %}<p class="dm-caja-nota">Tu contraseña es temporal: elige una nueva para seguir.</p>{% endif %}
+{% if form.non_field_errors %}<div class="dm-errores" role="alert">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+<form method="post" novalidate>{% csrf_token %}
+  {% if request.GET.next %}<input type="hidden" name="next" value="{{ request.GET.next }}">{% endif %}
+  {% for campo in form %}
+  <div class="dm-campo">
+    <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+    {{ campo }}
+    {% if campo.errors %}<ul class="dm-errores" id="{{ campo.auto_id }}_error">{% for e in campo.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  </div>
+  {% endfor %}
+  <button class="dm-btn dm-btn-primario" type="submit">Cambiar contraseña</button>
+</form>
+{% if not obligatorio %}<a class="dm-btn" href="{% url 'mi_cuenta' %}">Volver a mi cuenta</a>{% endif %}
+{% endblock %}

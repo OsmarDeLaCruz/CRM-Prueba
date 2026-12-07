@@ -1,0 +1,21 @@
+{% extends "registration/caja.html" %}
+{% comment %}«Mi cuenta» (djangom.web.vistas_cuenta.mi_cuenta). Mínima y sin marca: el proyecto pone la suya antes en
+TEMPLATES, dentro de su marco de página si quiere.{% endcomment %}
+{% block title %}Mi cuenta{% endblock %}
+{% block encabezado %}Mi cuenta{% endblock %}
+{% block contenido %}
+{% if messages %}{% for m in messages %}<p class="dm-caja-nota" role="status">{{ m }}</p>{% endfor %}{% endif %}
+{% if form.non_field_errors %}<div class="dm-errores" role="alert">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+<form method="post" novalidate>{% csrf_token %}
+  {% for campo in form %}
+  <div class="dm-campo">
+    <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+    {{ campo }}
+    {% if campo.help_text %}<p class="dm-ayuda" id="{{ campo.auto_id }}_helptext">{{ campo.help_text }}</p>{% endif %}
+    {% if campo.errors %}<ul class="dm-errores" id="{{ campo.auto_id }}_error">{% for e in campo.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  </div>
+  {% endfor %}
+  <button class="dm-btn dm-btn-primario" type="submit">Guardar</button>
+</form>
+<a class="dm-btn" href="{% url 'cambiar_contrasena' %}">Cambiar mi contraseña</a>
+{% endblock %}

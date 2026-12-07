@@ -1,0 +1,7 @@
+{% autoescape off %}Pediste poner una contraseña nueva en el portal{% if marca %} de {{ marca }}{% endif %}.
+
+Este enlace se usa una sola vez y caduca en {{ horas }} horas:
+
+{{ enlace }}
+
+Si no fuiste tú, ignóralo: tu contraseña sigue igual.{% endautoescape %}

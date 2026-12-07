@@ -1,0 +1,56 @@
+{% extends plantilla_base %}{% load static djangom_formato djangom_registro %}
+{% block title %}{{ proveedor.nombre }} · COEBSA{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'catalogos/catalogos.css' %}">
+{% if pestana == "historial" %}<link rel="stylesheet" href="{% static 'djangom/auditoria/auditoria.css' %}">{% endif %}
+{% if pestana == "documentos" %}<link rel="stylesheet" href="{% static 'djangom/adjuntos/adjuntos.css' %}"><script src="{% static 'djangom/adjuntos/adjuntos.js' %}" defer></script>{% endif %}{% endblock %}
+{% block encabezado %}{% endblock %}
+{% block contenido %}
+<div data-dm-paleta-contexto="En {{ proveedor.nombre }}">
+{% cabecera_registro cab %}{% if puede_editar %}
+<a class="dm-btn dm-btn-primario" href="{% url 'catalogos:proveedor_editar' proveedor.pk %}" data-dm-comando="Editar datos de {{ proveedor.nombre }}">Editar</a>
+<form method="post" action="{% url 'catalogos:proveedor_activo' proveedor.pk %}"{% if proveedor.activo %} data-confirmar="¿Desactivar «{{ proveedor.nombre }}»?" data-confirmar-detalle="Sale de las listas; su historia se conserva." data-confirmar-boton="Desactivar"{% endif %}>{% csrf_token %}<input type="hidden" name="activo" value="{% if proveedor.activo %}0{% else %}1{% endif %}"><button class="dm-btn dm-btn-fantasma" type="submit" data-dm-comando="{% if proveedor.activo %}Desactivar{% else %}Reactivar{% endif %} la ficha de {{ proveedor.nombre }}">{% if proveedor.activo %}Desactivar{% else %}Reactivar{% endif %}</button></form>
+{% endif %}{% endcabecera_registro %}
+{% if not puede_editar %}<p class="dm-aviso">Tu rol no puede editar proveedores.</p>{% endif %}
+{% include "djangom/ui/_pestanas.html" with pestanas=pestanas etiqueta="Secciones del proveedor" %}
+{% if pestana == "datos" %}
+<div class="dm-ficha"><div class="dm-ficha-principal">
+<div class="cat-rejilla">
+  <section class="dm-tarjeta"><h2>Datos generales</h2><dl class="dm-dl">
+    <dt>Teléfono</dt><dd>{% if proveedor.telefono %}<a href="{{ proveedor.llamada }}">{{ proveedor.telefono_legible }}</a>{% else %}—{% endif %}</dd>
+    <dt>Correo</dt><dd>{% if proveedor.correo %}<a href="mailto:{{ proveedor.correo }}">{{ proveedor.correo }}</a>{% else %}—{% endif %}</dd>
+    <dt>Sitio web</dt><dd>{{ proveedor.sitio|default:"—" }}</dd>
+    {% if proveedor.notas %}<dt>Notas</dt><dd>{{ proveedor.notas|linebreaksbr }}</dd>{% endif %}
+  </dl></section>
+  <section class="dm-tarjeta"><h2>Datos fiscales</h2>{% if proveedor.rfc %}<dl class="dm-dl">
+    <dt>RFC</dt><dd class="cat-rfc">{{ proveedor.rfc }}</dd>
+    <dt>Razón social</dt><dd>{{ proveedor.razon_social|default:"—" }}</dd>
+    <dt>Régimen</dt><dd>{% if proveedor.regimen_fiscal %}{{ proveedor.regimen_fiscal }} · {{ proveedor.get_regimen_fiscal_display }}{% else %}—{% endif %}</dd>
+    <dt>CP fiscal</dt><dd>{{ proveedor.cp_fiscal|default:"—" }}</dd>
+  </dl>{% else %}<p class="co-tenue">Sin datos fiscales.</p>{% endif %}</section>
+  <section class="dm-tarjeta"><h2>Compra</h2><dl class="dm-dl">
+    <dt>Moneda</dt><dd>{{ ficha.moneda|default:"MXN" }}</dd>
+    <dt>Días de crédito</dt><dd>{% if ficha.dias_credito %}{{ ficha.dias_credito }} día{{ ficha.dias_credito|pluralize }}{% else %}Contado{% endif %}</dd>
+    <dt>Tiempo de entrega</dt><dd>{% if ficha.tiempo_entrega_dias %}{{ ficha.tiempo_entrega_dias }} día{{ ficha.tiempo_entrega_dias|pluralize }}{% else %}—{% endif %}</dd>
+    <dt>Descuento fijo</dt><dd>{% if ficha.descuento_fijo %}{{ ficha.descuento_fijo|floatformat:"-2" }} %{% else %}—{% endif %}</dd>
+  </dl></section>
+</div>
+</div>
+{% if relacionados %}<aside class="dm-ficha-lado" aria-label="Documentos del proveedor">{% for rel in relacionados %}{% relacionados rel %}{% endfor %}</aside>{% endif %}
+</div>
+{% elif pestana == "contactos" %}{% include "catalogos/_personas.html" with contacto=proveedor %}
+{% elif pestana == "direcciones" %}{% include "catalogos/_direcciones.html" with contacto=proveedor %}
+{% elif pestana == "documentos" %}{% include "catalogos/_documentos.html" with objeto=proveedor %}
+{% elif pestana == "ordenes" %}
+<section class="dm-tarjeta"><h2>Órdenes de compra</h2>
+{% if ordenes %}<table class="dm-tabla" data-compacta><thead><tr><th scope="col">Folio</th><th scope="col">Fecha</th><th scope="col">Empresa</th><th scope="col">Estado</th><th scope="col" class="dm-cifra">Total</th></tr></thead><tbody>
+{% for o, url in ordenes %}<tr{% if url %} data-href="{{ url }}"{% endif %}>
+  <td data-etiqueta="Folio" data-movil="meta">{% if url %}<a href="{{ url }}">{{ o.folio }}</a>{% else %}{{ o.folio }}{% endif %}</td>
+  <td data-etiqueta="Fecha" data-movil="meta">{{ o.fecha|fecha_corta }}</td>
+  <td data-etiqueta="Empresa" data-movil="titulo"><a class="co-fila-titulo" href="{{ url }}">{{ o.coebsa.razon_social.nombre_corto|default:"—" }}</a></td>
+  <td data-etiqueta="Estado" data-movil="estado"><span class="dm-chip" data-tono="neutro">{{ o.get_estado_display }}</span></td>
+  <td data-etiqueta="Total" class="dm-cifra" data-movil="cifra">{{ o.total|dinero:o.moneda }}</td></tr>{% endfor %}
+</tbody></table>{% else %}<p class="co-tenue">Sin órdenes de compra.</p>{% endif %}</section>
+{% elif pestana == "historial" %}<div class="dm-tarjeta">{% include "djangom/auditoria/historial.html" with registros=registros titulo_historial="Historial" %}</div>
+{% endif %}
+</div>
+{% endblock %}

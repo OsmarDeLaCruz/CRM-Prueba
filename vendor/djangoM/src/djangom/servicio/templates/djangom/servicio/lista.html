@@ -1,0 +1,52 @@
+{% extends plantilla_base %}{% load static djangom_formato %}
+{% comment %}Lista de referencia (vistas.lista): filtros por GET, periodo de alta opcional y tabla compacta en el teléfono.{% endcomment %}
+{% block title %}Servicio{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'djangom/periodo/periodo.css' %}">
+<script src="{% static 'djangom/periodo/periodo.js' %}" defer></script>{% endblock %}
+{% block encabezado %}Servicio{% endblock %}
+{% block acciones %}
+<a class="dm-btn" href="{% url 'djangom_servicio:exportar' %}{% if consulta %}?{{ consulta }}{% endif %}">Exportar</a>
+{% if puede_editar %}<a class="dm-btn dm-btn-primario" href="{% url 'djangom_servicio:nuevo' %}">Nuevo ticket</a>{% endif %}
+{% endblock %}
+{% block contenido %}
+{% include "djangom/servicio/_pestanas.html" %}
+<form class="dm-filtros" method="get" role="search" aria-label="Filtrar tickets">
+  <div class="dm-campo"><label for="dm-servicio-q">Buscar</label>
+    <input id="dm-servicio-q" type="search" name="q" value="{{ filtros.q }}" placeholder="Folio, asunto o contacto"></div>
+  <div class="dm-campo"><label for="dm-servicio-grupo">Mostrar</label>
+    <select id="dm-servicio-grupo" name="grupo" data-autosubmit>{% for clave, nombre in grupos.items %}<option value="{{ clave }}"{% if filtros.grupo == clave %} selected{% endif %}>{{ nombre }}</option>{% endfor %}</select></div>
+  <div class="dm-campo"><label for="dm-servicio-estado">Estado</label>
+    <select id="dm-servicio-estado" name="estado" data-autosubmit><option value="">Todos</option>{% for e in estados %}<option value="{{ e.pk }}"{% if filtros.estado == e.pk %} selected{% endif %}>{{ e.nombre }}</option>{% endfor %}</select></div>
+  <div class="dm-campo"><label for="dm-servicio-prioridad">Prioridad</label>
+    <select id="dm-servicio-prioridad" name="prioridad" data-autosubmit><option value="">Todas</option>{% for valor, nombre in prioridades %}<option value="{{ valor }}"{% if filtros.prioridad == valor %} selected{% endif %}>{{ nombre }}</option>{% endfor %}</select></div>
+  <div class="dm-campo"><label for="dm-servicio-categoria">Categoría</label>
+    <select id="dm-servicio-categoria" name="categoria" data-autosubmit><option value="">Todas</option>{% for c in categorias %}<option value="{{ c.pk }}"{% if filtros.categoria == c.pk %} selected{% endif %}>{{ c.nombre }}</option>{% endfor %}</select></div>
+  <div class="dm-campo"><label for="dm-servicio-asignado">Asignado</label>
+    <select id="dm-servicio-asignado" name="asignado" data-autosubmit><option value="">Todos</option><option value="yo"{% if filtros.asignado == "yo" %} selected{% endif %}>Los míos</option><option value="sin"{% if filtros.asignado == "sin" %} selected{% endif %}>Sin asignar</option></select></div>
+  <label class="dm-campo"><span>Solo vencidos</span> <input type="checkbox" name="vencidos" value="1" data-autosubmit{% if filtros.vencidos %} checked{% endif %}></label>
+  {% if periodo %}{% include "djangom/periodo/filtro.html" with etiqueta_periodo="Alta" %}{% else %}<a class="dm-btn dm-btn-chico" href="?{% if consulta %}{{ consulta }}&amp;{% endif %}periodo=este_mes">Elegir periodo</a>{% endif %}
+  {% if filtros.aviso %}<span class="dm-periodo-aviso" role="status">{{ filtros.aviso }}</span>{% endif %}
+  <button class="dm-btn" type="submit">Filtrar</button>
+</form>
+{% if tickets %}
+<table class="dm-tabla" data-compacta>
+  <caption>{{ pagina.paginator.count }} ticket{{ pagina.paginator.count|pluralize }}</caption>
+  <thead><tr><th scope="col">Ticket</th><th scope="col">Contacto</th><th scope="col">Estado</th><th scope="col">Prioridad</th><th scope="col">Asignado</th><th scope="col">Vence</th></tr></thead>
+  <tbody>
+  {% for t in tickets %}
+    <tr>
+      <td data-movil="titulo"><a href="{% url 'djangom_servicio:detalle' t.pk %}">{{ t.folio }}</a> {{ t.asunto }}</td>
+      <td data-movil="meta">{{ t.contacto.nombre }}</td>
+      <td data-movil="estado"><span class="dm-chip" data-tono="{{ t.estado.tono }}">{{ t.estado.nombre }}</span>{% if t.reloj.vencido %} <span class="dm-chip" data-tono="error">Vencido</span>{% endif %}</td>
+      <td data-movil="meta">{{ t.get_prioridad_display }}</td>
+      <td data-movil="meta">{% if t.asignado %}{{ t.asignado.get_full_name|default:t.asignado.get_username }}{% elif puede_editar and not t.estado.final %}<form method="post" action="{% url 'djangom_servicio:tomar' t.pk %}">{% csrf_token %}<button class="dm-btn dm-btn-chico" type="submit" aria-label="Tomar {{ t.folio }}">Tomar</button></form>{% else %}Sin asignar{% endif %}</td>
+      <td data-movil="meta">{% if t.vence_resolucion %}{{ t.vence_resolucion|fecha_hora }}{% else %}Sin vencimiento{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% include "djangom/ui/_paginacion.html" %}
+{% else %}
+<div class="dm-vacio"><h2>Sin tickets</h2><p>Ningún ticket coincide con estos filtros.</p></div>
+{% endif %}
+{% endblock %}

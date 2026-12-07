@@ -1,0 +1,4 @@
+{% extends "djangom/base.html" %}
+{% block title %}Entrar{% endblock %}
+{% block encabezado %}Entrar{% endblock %}
+{% block contenido %}<form method="post">{% csrf_token %}{{ form.as_p }}<button class="dm-btn" type="submit">Entrar</button></form>{% endblock %}

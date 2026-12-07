@@ -1,0 +1,29 @@
+{% comment %}Un mensaje del asistente (djangom.asistente.vistas._vista): texto y, si corrió acciones, cada una con su
+entrada, su resultado y, si quedó pendiente de aprobación, el botón para aprobarla.{% endcomment %}
+<li class="dm-asistente-mensaje" data-rol="{{ m.rol }}"{% if m.motivo and m.motivo != "fin" %} data-motivo="{{ m.motivo }}"{% endif %}>
+  <p class="dm-asistente-quien">{{ m.get_rol_display }}</p>
+  {% if pasos %}
+  <ul class="dm-asistente-pasos">
+    {% for p in pasos %}
+    <li>
+      <details class="dm-asistente-paso" data-estado="{{ p.estado }}">
+        <summary><code>{{ p.accion }}</code> <span class="dm-chip" data-tono="{% if p.estado == 'ok' %}bien{% elif p.estado == 'confirmacion' %}aviso{% else %}error{% endif %}">{% if p.estado == 'ok' %}Hecha{% elif p.estado == 'confirmacion' %}Por aprobar{% elif p.estado == 'omitido' %}No se corrió{% else %}Falló{% endif %}</span></summary>
+        <div class="dm-asistente-paso-cuerpo">
+          <h3>Datos</h3><pre class="dm-asistente-json">{{ p.entrada_json }}</pre>
+          <h3>Resultado</h3><pre class="dm-asistente-json">{{ p.salida_json }}</pre>
+        </div>
+      </details>
+      {% if p.error %}<p class="dm-asistente-error">{{ p.error }}</p>{% endif %}
+      {% if p.aprobable %}
+      <form class="dm-asistente-aprobar" method="post" action="{% url 'djangom_asistente:aprobar' conversacion_id p.confirmacion %}" data-asistente-enviar>
+        {% csrf_token %}
+        <button class="dm-btn dm-btn-primario dm-btn-chico" type="submit">Aprobar</button>
+        {% url 'djangom_acciones_crm:confirmaciones' as revisar %}{% if revisar %}<a class="dm-asistente-enlace" href="{{ revisar }}">Revisar o rechazar</a>{% endif %}
+      </form>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  {% if m.texto %}<div class="dm-asistente-texto">{{ m.texto|linebreaks }}</div>{% endif %}
+</li>

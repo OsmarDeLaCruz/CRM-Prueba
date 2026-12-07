@@ -1,0 +1,28 @@
+/* Consentimiento OAuth y conexiones de agentes de djangom.mcp. Solo tokens --dm-* de djangom/ui/ui.css. */
+.dm-mcp-consentimiento { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; max-width: 46rem; }
+.dm-mcp-consentimiento > *, .dm-mcp-lista > li { min-width: 0; }
+.dm-mcp-detalle code { overflow-wrap: anywhere; }
+.dm-mcp-consentimiento h2 { margin: 0 0 12px; font-size: 18px; overflow-wrap: anywhere; }
+.dm-mcp-cliente { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.dm-mcp-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; }
+.dm-mcp-datos { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0 0 12px; }
+.dm-mcp-datos dt { color: var(--dm-tenue); font-size: 13.5px; }
+.dm-mcp-datos dd { margin: 0; overflow-wrap: anywhere; }
+.dm-mcp-modulos { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.dm-mcp-modulo { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 10px 0;
+  border-top: 1px solid var(--dm-linea); }
+.dm-mcp-modulo:first-child { border-top: 0; }
+.dm-mcp-modulo-nombre { font-weight: 600; }
+.dm-mcp-opciones { display: flex; gap: 14px; }
+.dm-mcp-opcion { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; cursor: pointer; }
+.dm-mcp-detalle { grid-column: 1 / -1; color: var(--dm-tenue); font-size: 13.5px; }
+.dm-mcp-detalle summary { cursor: pointer; }
+.dm-mcp-detalle ul { margin: 6px 0 0; padding-left: 18px; }
+.dm-mcp-detalle li { margin: 3px 0; overflow-wrap: anywhere; }
+.dm-mcp-nota { margin: 12px 0 0; color: var(--dm-tenue); font-size: 13.5px; }
+.dm-mcp-botones { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+.dm-mcp-lista { display: grid; gap: 16px; margin: 0; padding: 0; list-style: none; }
+.dm-mcp-fila { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.dm-mcp-fila h2 { margin: 0; font-size: 17px; overflow-wrap: anywhere; }
+.dm-mcp-meta { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 8px 0 12px; color: var(--dm-tenue); font-size: 13.5px; }
+.dm-mcp-revocar { margin: 0; display: flex; justify-content: flex-end; }

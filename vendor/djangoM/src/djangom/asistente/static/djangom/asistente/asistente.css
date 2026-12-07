@@ -1,0 +1,53 @@
+/* Chat de djangom.asistente. Solo tokens --dm-* de djangom/ui/ui.css. */
+.dm-asistente { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 900px) { .dm-asistente { grid-template-columns: 15rem minmax(0, 1fr); align-items: start; } }
+.dm-asistente-historial, .dm-asistente-historial ul, .dm-asistente-historial li { min-width: 0; }
+.dm-asistente-historial h2 { margin: 0 0 8px; font-size: 13.5px; color: var(--dm-tenue); }
+.dm-asistente-historial ul { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.dm-asistente-historial a { display: block; padding: 6px 10px; border-radius: var(--dm-radio-chico); color: var(--dm-tinta);
+  text-decoration: none; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.dm-asistente-historial a:hover { background: var(--dm-superficie); }
+.dm-asistente-historial a[aria-current="page"] { background: var(--dm-activo-fondo); color: var(--dm-activo-tinta); }
+@media (max-width: 899px) {
+  .dm-asistente-historial ul { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+  .dm-asistente-historial li { flex: 0 0 auto; max-width: 14rem; }
+  .dm-asistente-historial a { border: 1px solid var(--dm-linea); }
+}
+.dm-asistente-tenue { margin: 0; color: var(--dm-tenue); font-size: 13.5px; }
+.dm-asistente-chat { display: grid; gap: 12px; min-width: 0; }
+.dm-asistente-cabeza { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.dm-asistente-cabeza h2 { flex: 1 1 12rem; margin: 0; font-size: 16px; overflow-wrap: anywhere; }
+.dm-asistente-borrar { margin: 0; }
+.dm-asistente-mensajes { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.dm-asistente-mensaje { max-width: min(100%, 44rem); padding: 10px 14px; border: 1px solid var(--dm-linea);
+  border-radius: var(--dm-radio); background: var(--dm-fondo); color: var(--dm-tinta); min-width: 0; }
+.dm-asistente-mensaje[data-rol="usuario"] { justify-self: end; background: var(--dm-activo-fondo);
+  border-color: transparent; color: var(--dm-activo-tinta); }
+.dm-asistente-mensaje[data-rol="aprobacion"] { justify-self: center; padding: 4px 12px; font-size: 13.5px;
+  color: var(--dm-tenue); background: transparent; border-style: dashed; }
+.dm-asistente-mensaje[data-rol="aprobacion"] .dm-asistente-quien { display: none; }
+.dm-asistente-mensaje[data-motivo="error"], .dm-asistente-mensaje[data-motivo="gasto"],
+.dm-asistente-mensaje[data-motivo="refusal"] { border-color: var(--dm-error-linea); }
+.dm-asistente-mensaje[data-pendiente] { color: var(--dm-tenue); }
+.dm-asistente-quien { margin: 0 0 4px; font-size: 12.5px; font-weight: 600; color: var(--dm-tenue); }
+.dm-asistente-mensaje[data-rol="usuario"] .dm-asistente-quien { color: inherit; opacity: .8; }
+.dm-asistente-texto p { margin: 0 0 8px; overflow-wrap: anywhere; }
+.dm-asistente-texto p:last-child { margin-bottom: 0; }
+.dm-asistente-pasos { display: grid; gap: 6px; margin: 0 0 8px; padding: 0; list-style: none; }
+.dm-asistente-paso summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; cursor: pointer; font-size: 13.5px; }
+.dm-asistente-paso code { font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; }
+.dm-asistente-paso-cuerpo { display: grid; gap: 4px; margin-top: 6px; }
+.dm-asistente-paso-cuerpo h3 { margin: 4px 0 0; font-size: 12.5px; color: var(--dm-tenue); }
+.dm-asistente-json { max-height: 12rem; margin: 0; padding: 8px 10px; overflow: auto; border: 1px solid var(--dm-linea);
+  border-radius: var(--dm-radio-chico); background: var(--dm-superficie); color: var(--dm-tinta);
+  font: 12.5px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.dm-asistente-error { margin: 4px 0 0; color: var(--dm-error-tinta); font-size: 13.5px; overflow-wrap: anywhere; }
+.dm-asistente-aprobar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 6px 0 0; }
+.dm-asistente-enlace { font-size: 13.5px; color: var(--dm-tenue); }
+.dm-asistente-vacio { color: var(--dm-tenue); }
+.dm-asistente-vacio p { margin: 0; }
+.dm-asistente-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
+.dm-asistente-form textarea { flex: 1 1 14rem; min-width: 0; min-height: var(--dm-control); padding: 8px 10px;
+  border: 1px solid var(--dm-linea-fuerte); border-radius: var(--dm-radio-chico); background: var(--dm-fondo);
+  color: var(--dm-tinta); font: inherit; resize: vertical; }
+.dm-asistente-oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

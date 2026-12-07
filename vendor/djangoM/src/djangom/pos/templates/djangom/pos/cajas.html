@@ -1,0 +1,21 @@
+{% extends plantilla_base %}
+{% block title %}Cajas{% endblock %}
+{% block encabezado %}Cajas{% endblock %}
+{% block acciones %}
+<a class="dm-btn" href="{% url 'djangom_pos:turnos' %}">Turnos</a>
+<a class="dm-btn dm-btn-primario" href="{% url 'djangom_pos:caja_nueva' %}">Nueva caja</a>
+{% endblock %}
+{% block contenido %}
+{% if cajas %}
+<table class="dm-tabla" data-compacta>
+  <thead><tr><th>Nombre</th><th>Almacén</th><th>Lista</th><th>Cliente de mostrador</th><th>Estado</th></tr></thead>
+  <tbody>{% for c in cajas %}<tr>
+    <td data-movil="titulo"><a href="{% url 'djangom_pos:caja' c.pk %}">{{ c.nombre }}</a></td>
+    <td data-movil="meta">{{ c.almacen }}</td>
+    <td data-movil="meta">{{ c.lista|default:"" }}</td>
+    <td data-movil="meta">{{ c.cliente|default:"" }}</td>
+    <td data-movil="estado"><span class="dm-chip" data-tono="{% if c.activa %}bien{% else %}neutro{% endif %}">{% if c.activa %}Activa{% else %}Inactiva{% endif %}</span></td>
+  </tr>{% endfor %}</tbody>
+</table>
+{% else %}<p class="dm-vacio">Sin cajas.</p>{% endif %}
+{% endblock %}

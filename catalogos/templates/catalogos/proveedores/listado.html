@@ -1,0 +1,60 @@
+{% extends plantilla_base %}{% load static djangom_vistas djangom_seleccion %}
+{% block title %}Proveedores · COEBSA{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'catalogos/catalogos.css' %}">{% endblock %}
+{% block encabezado %}Proveedores{% endblock %}
+{% block acciones %}
+<a class="dm-btn" href="?{% if consulta %}{{ consulta }}&amp;{% endif %}exportar=1" data-descarga="Generando Excel…">Exportar a Excel</a>
+{% if puede_crear %}<a class="dm-btn" href="{% url 'catalogos:proveedor_nuevo' %}">Alta completa</a>
+<button class="dm-btn dm-btn-primario" type="button" data-dm-abrir="cat-dialogo-rapido">Nuevo proveedor</button>{% endif %}
+{% endblock %}
+{% block contenido %}
+{% vistas request %}
+<form class="dm-filtros" id="cat-prv-filtros" method="get" role="search" aria-label="Filtrar proveedores">
+  <details class="dm-filtros-plegable">
+    <summary>Filtros <span data-filtros-activos></span></summary>
+    <div class="dm-filtros-cuerpo">
+      <div class="dm-campo"><label for="cat-q">Buscar</label><input id="cat-q" type="search" name="q" value="{{ filtros.q }}" placeholder="Razón social, RFC o contacto" autocomplete="off" data-autosubmit></div>
+      {% if ciudades %}<div class="dm-campo"><label for="cat-ciudad">Ciudad</label><select id="cat-ciudad" name="ciudad" data-autosubmit>
+        <option value="">Todas</option>
+        {% for ciudad in ciudades %}<option value="{{ ciudad }}"{% if filtros.ciudad|lower == ciudad|lower %} selected{% endif %}>{{ ciudad }}</option>{% endfor %}
+      </select></div>{% endif %}
+      {% if marcas %}<div class="dm-campo"><label for="cat-marca">Marca</label><select id="cat-marca" name="marca" data-autosubmit>
+        <option value="">Todas</option>
+        {% for m in marcas %}<option value="{{ m.pk }}"{% if filtros.marca == m.pk %} selected{% endif %}>{{ m.nombre }}</option>{% endfor %}
+      </select></div>{% endif %}
+      <div class="dm-campo"><label for="cat-estado">Estatus</label><select id="cat-estado" name="estado" data-autosubmit>
+        {% for clave, nombre in estados.items %}<option value="{{ clave }}"{% if filtros.estado == clave %} selected{% endif %}>{{ nombre }}</option>{% endfor %}
+      </select></div>
+      <noscript><button class="dm-btn" type="submit">Filtrar</button></noscript>
+      {% if hay_filtros %}<a class="dm-btn" href="?">Quitar filtros</a>{% endif %}
+    </div>
+  </details>
+</form>
+{% chips_filtros form_filtros %}
+<div data-dm-resultados="cat-prv-filtros">
+{% if filas %}
+<table class="dm-tabla" data-compacta data-dm-seleccion="sel-proveedores">
+  <caption>{{ pagina.paginator.count }} proveedor{{ pagina.paginator.count|pluralize:"es" }}</caption>
+  <thead><tr><th scope="col" class="dm-seleccion-marca"><input type="checkbox" aria-label="Elegir todos los proveedores de la página"></th><th scope="col">Razón social</th><th scope="col">RFC</th><th scope="col">Ciudad</th><th scope="col">Contacto</th><th scope="col">Marcas</th><th scope="col" class="dm-cifra">Entrega</th><th scope="col">Crédito</th><th scope="col">Estatus</th></tr></thead>
+  <tbody>{% for c, f, p in filas %}
+    <tr data-href="{% url 'catalogos:proveedor_detalle' c.pk %}">
+      <td class="dm-seleccion-marca"><input type="checkbox" name="ids" value="{{ c.pk }}" form="sel-proveedores" aria-label="Elegir {{ c }}"></td>
+      <td data-etiqueta="Razón social" data-movil="titulo"><a href="{% url 'catalogos:proveedor_detalle' c.pk %}"><strong>{{ c.nombre }}</strong></a></td>
+      <td data-etiqueta="RFC" data-movil="meta">{% if c.rfc %}<span class="cat-rfc">{{ c.rfc }}</span>{% else %}—{% endif %}</td>
+      <td data-etiqueta="Ciudad" data-movil="meta">{{ c.ciudad|default:"—" }}</td>
+      <td data-etiqueta="Contacto">{{ p.nombre|default:"—" }}</td>
+      <td data-etiqueta="Marcas">{% if f %}{% for m in f.marcas.all|slice:":3" %}<span class="dm-chip" data-tono="neutro">{{ m.nombre }}</span> {% empty %}—{% endfor %}{% with n=f.marcas.all|length %}{% if n > 3 %}<span class="co-tenue">+{{ n|add:"-3" }}</span>{% endif %}{% endwith %}{% else %}—{% endif %}</td>
+      <td data-etiqueta="Entrega" class="dm-cifra" data-movil="meta">{% if f.tiempo_entrega_dias %}{{ f.tiempo_entrega_dias }} día{{ f.tiempo_entrega_dias|pluralize }}{% else %}—{% endif %}</td>
+      <td data-etiqueta="Crédito">{% if f.dias_credito %}{{ f.dias_credito }} día{{ f.dias_credito|pluralize }} · {{ f.moneda }}{% else %}Contado{% endif %}</td>
+      <td data-etiqueta="Estatus" data-movil="estado">{% if c.activo %}<span class="dm-estado" data-tono="bien">Activo</span>{% else %}<span class="dm-estado" data-tono="neutro">Inactivo</span>{% endif %}</td>
+    </tr>{% endfor %}
+  </tbody>
+</table>
+{% barra_seleccion "sel-proveedores" etiqueta="Acciones con los proveedores elegidos" %}<button class="dm-btn" formaction="?{% if consulta %}{{ consulta }}&amp;{% endif %}exportar=1">Exportar los elegidos</button>{% endbarra_seleccion %}
+{% include "djangom/ui/_paginacion.html" %}
+{% else %}
+<div class="dm-vacio">{% if hay_filtros %}<h2>Sin resultados</h2><p>Ningún proveedor coincide con estos filtros.</p><a class="dm-btn" href="{% url 'catalogos:proveedores' %}">Quitar filtros</a>{% else %}<h2>Todavía no hay proveedores</h2><p>Da de alta el primero o impórtalos desde Excel.</p>{% if puede_crear %}<button class="dm-btn" type="button" data-dm-abrir="cat-dialogo-rapido">Nuevo proveedor</button>{% endif %}{% endif %}</div>
+{% endif %}
+</div>
+{% if form_rapido %}{% url 'catalogos:proveedor_rapido' as accion_rapida %}{% include "catalogos/_rapido.html" with titulo_rapido="Nuevo proveedor" accion_rapida=accion_rapida %}{% endif %}
+{% endblock %}

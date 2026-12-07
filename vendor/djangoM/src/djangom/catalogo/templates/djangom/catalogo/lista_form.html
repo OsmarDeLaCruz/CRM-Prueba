@@ -1,0 +1,24 @@
+{% extends plantilla_base %}{% load static %}
+{% block title %}{% if lista %}Editar {{ lista.nombre }}{% else %}Nueva lista de precios{% endif %}{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'djangom/catalogo/catalogo.css' %}">{% endblock %}
+{% block encabezado %}{% if lista %}Editar {{ lista.nombre }}{% else %}Nueva lista de precios{% endif %}{% endblock %}
+{% block acciones %}<a class="dm-btn" href="{% if lista %}{% url 'djangom_catalogo:lista' lista.pk %}{% else %}{% url 'djangom_catalogo:listas' %}{% endif %}">Cancelar</a>{% endblock %}
+
+{% block contenido %}
+<section class="dm-tarjeta">
+  <form autocomplete="off" class="dm-form" method="post" novalidate {% if lista %}data-dm-form{% else %}data-dm-borrador{% endif %}>
+    {% csrf_token %}
+    {% if lista %}<input type="hidden" name="next" value="{% url 'djangom_catalogo:lista' lista.pk %}">{% endif %}
+    {% if form.non_field_errors %}<div class="dm-errores" role="alert"><ul>{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+    {% include "djangom/ui/_campo.html" with campo=form.nombre %}
+    {% include "djangom/ui/_campo.html" with campo=form.moneda %}
+    {% include "djangom/ui/_campo.html" with campo=form.desde %}
+    {% include "djangom/ui/_campo.html" with campo=form.hasta %}
+    {% include "djangom/ui/_campo.html" with campo=form.activa %}
+    {% include "djangom/ui/_campo.html" with campo=form.por_defecto %}
+    {% include "djangom/ui/_campo.html" with campo=form.notas %}
+    <p class="dm-ayuda">Vigencia vacía: sin límite. Marcar «por defecto» se la quita a la lista que la tenía.</p>
+    <div class="dm-acciones"><button class="dm-btn dm-btn-primario" type="submit">{% if lista %}Guardar cambios{% else %}Crear lista{% endif %}</button></div>
+  </form>
+</section>
+{% endblock %}

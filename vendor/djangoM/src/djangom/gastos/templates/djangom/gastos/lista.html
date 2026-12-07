@@ -1,0 +1,63 @@
+{% extends plantilla_base %}{% load static %}
+{% comment %}Listado de referencia (vistas.lista): filtros por GET, periodo opcional (mes específico o rango, sin ventanas móviles) y Excel.{% endcomment %}
+{% block title %}Gastos{% endblock %}
+{% block cabeza %}{{ block.super }}{% if periodo %}<link rel="stylesheet" href="{% static 'djangom/periodo/periodo.css' %}">
+<script src="{% static 'djangom/periodo/periodo.js' %}" defer></script>{% endif %}{% endblock %}
+{% block encabezado %}Gastos{% endblock %}
+{% block acciones %}
+<a class="dm-btn" href="{% url 'djangom_gastos:reporte' %}">Reporte</a>
+{% if puede_administrar %}<a class="dm-btn" href="{% url 'djangom_gastos:categorias' %}">Categorías</a>{% endif %}
+<a class="dm-btn" href="{% url 'djangom_gastos:exportar' %}{% if consulta %}?{{ consulta }}{% endif %}" data-descarga="Generando Excel…">Exportar a Excel</a>
+{% if puede_editar %}<a class="dm-btn dm-btn-primario" href="{% url 'djangom_gastos:nuevo' %}">Nuevo gasto</a>{% endif %}
+{% endblock %}
+{% block contenido %}
+<form class="dm-filtros" method="get" role="search" aria-label="Filtrar gastos">
+  <div class="dm-campo">
+    <label for="dm-gastos-q">Buscar</label>
+    <input id="dm-gastos-q" type="search" name="q" value="{{ filtros.q }}" placeholder="Folio, concepto o UUID" autocomplete="off">
+  </div>
+  {% include "djangom/gastos/_filtros.html" %}
+  {% if periodo %}
+  {% include "djangom/periodo/filtro.html" with etiqueta_periodo="Fecha" %}
+  <a class="dm-btn dm-btn-chico" href="?{{ sin_periodo }}">Quitar periodo</a>
+  {% else %}
+  <a class="dm-btn" href="?{{ con_periodo }}">Elegir periodo</a>
+  {% endif %}
+  <button class="dm-btn" type="submit">Filtrar</button>
+</form>
+{% if filtros.aviso %}<p class="dm-aviso" data-tono="aviso" role="status">{{ filtros.aviso }}</p>{% endif %}
+{% if gastos %}
+<table class="dm-tabla" data-compacta>
+  <caption>{{ pagina.paginator.count }} gasto{{ pagina.paginator.count|pluralize }}</caption>
+  <thead>
+    <tr><th scope="col">Folio</th><th scope="col">Concepto</th><th scope="col">Fecha</th><th scope="col">Persona</th>
+      <th scope="col">Categoría</th><th scope="col">Estado</th><th scope="col" class="dm-cifra">Total</th></tr>
+  </thead>
+  <tbody>
+  {% for g in gastos %}
+    <tr>
+      <td data-movil="titulo"><a href="{{ g.get_absolute_url }}">{{ g.folio }}</a></td>
+      <td data-movil="meta">{{ g.concepto }}</td>
+      <td data-movil="meta">{{ g.fecha|date:"d/m/Y" }}</td>
+      <td data-movil="meta">{{ g.hecho_por.get_full_name|default:g.hecho_por.get_username }}</td>
+      <td data-movil="meta">{{ g.categoria.nombre }}</td>
+      <td data-movil="estado"><span class="dm-chip" data-tono="{{ g.tono }}">{{ g.get_estado_display }}</span></td>
+      <td class="dm-cifra" data-movil="cifra">{{ g.total }} {{ g.moneda }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% if pagina.paginator.num_pages > 1 %}
+<nav class="dm-paginacion" aria-label="Páginas">
+  <span>Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
+  <ul>
+    {% if pagina.has_previous %}<li><a href="?{% if consulta %}{{ consulta }}&amp;{% endif %}pagina={{ pagina.previous_page_number }}" rel="prev">Anterior</a></li>{% endif %}
+    <li><span aria-current="page">{{ pagina.number }}</span></li>
+    {% if pagina.has_next %}<li><a href="?{% if consulta %}{{ consulta }}&amp;{% endif %}pagina={{ pagina.next_page_number }}" rel="next">Siguiente</a></li>{% endif %}
+  </ul>
+</nav>
+{% endif %}
+{% else %}
+<div class="dm-vacio"><h2>Sin gastos</h2><p>Ningún gasto coincide con estos filtros.</p></div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,25 @@
+{
+ "object": "instagram",
+ "entry": [
+  {
+   "id": "17841400000000001",
+   "time": 1502905976877,
+   "messaging": [
+    {
+     "sender": {
+      "id": "5260000000000001"
+     },
+     "recipient": {
+      "id": "17841400000000001"
+     },
+     "timestamp": 1502905976377,
+     "postback": {
+      "mid": "aWdfZG1fYm90b24",
+      "title": "Ver precios",
+      "payload": "PRECIOS"
+     }
+    }
+   ]
+  }
+ ]
+}

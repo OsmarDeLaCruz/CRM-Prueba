@@ -1,0 +1,16 @@
+{% extends "djangom/base.html" %}{% load djangom_paleta %}
+{% comment %}Página de tests/test_paleta.py: comandos de la página (uno deshabilitado, uno dentro de un diálogo cerrado),
+un destino con atajo, un campo de texto y la paleta.{% endcomment %}
+{% block title %}Paleta{% endblock %}
+{% block navegacion %}<header class="dm-barra-prueba" data-dm-paleta-contexto="En CTA-0001">{% paleta_disparador %}
+<nav class="dm-riel"><a href="#cuentas" data-dm-ir data-dm-atajo="c">Cuentas</a> <a href="#avisos" data-dm-ir="Avisos por aprobar" data-dm-atajo="a">Avisos</a> <a href="#inicio" data-dm-ir>Inicio</a></nav>
+<div class="dm-tablero-indice"><a href="#col-1" data-dm-ir="nueva" data-dm-atajo="x">Columna fuera del riel</a></div></header>
+{% endblock %}
+{% block encabezado %}Cuenta CTA-0001{% endblock %}
+{% block acciones %}<button type="button" class="dm-btn" id="origen">Origen</button>
+<button type="button" class="dm-btn dm-btn-primario" id="nueva" data-dm-comando="Nueva cuenta">Nueva</button>
+<button type="button" class="dm-btn" data-dm-comando>Registrar prórroga</button>
+<button type="button" class="dm-btn" data-dm-comando="Cancelar fianza" disabled>Cancelar</button>{% endblock %}
+{% block contenido %}<div class="dm-campo"><label for="texto">Nota</label><input id="texto" type="text"></div>
+<dialog id="oculto"><button type="button" data-dm-comando="Guardar oculto">Guardar</button></dialog>
+{% paleta %}{% endblock %}

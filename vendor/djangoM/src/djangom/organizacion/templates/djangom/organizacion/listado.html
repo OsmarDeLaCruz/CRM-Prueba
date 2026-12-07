@@ -1,0 +1,19 @@
+{% extends plantilla_base %}{% load djangom_organizacion %}
+{% comment %}Pantalla de referencia: cada CRM hace la suya sobre las acciones organizacion.*.{% endcomment %}
+{% block title %}Organizaciones{% endblock %}
+{% block encabezado %}Organizaciones{% endblock %}
+{% block acciones %}{% if puede_administrar %}<a class="dm-btn dm-btn-primario" href="{% url 'djangom_organizacion:nueva' %}">Nueva organización</a>{% endif %}{% endblock %}
+{% block contenido %}
+{% selector_organizacion %}
+{% if organizaciones %}<table class="dm-tabla" data-compacta>
+  <thead><tr><th>Nombre</th><th>Razón social</th><th>RFC</th><th>Estado</th></tr></thead>
+  <tbody>
+  {% for o in organizaciones %}<tr>
+    <td data-movil="titulo"><a href="{% url 'djangom_organizacion:detalle' o.pk %}">{{ o.nombre }}</a></td>
+    <td data-movil="meta">{{ o.razon_social }}</td>
+    <td data-movil="meta">{{ o.rfc }}</td>
+    <td data-movil="estado">{% if not o.activo %}<span class="dm-chip" data-tono="neutro">Inactiva</span>{% elif o.pk == activa %}<span class="dm-chip" data-tono="activo">Activa</span>{% endif %}</td>
+  </tr>{% endfor %}
+  </tbody>
+</table>{% else %}<p class="dm-vacio">Todavía no hay organizaciones: el CRM trabaja como una sola empresa.</p>{% endif %}
+{% endblock %}

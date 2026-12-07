@@ -1,0 +1,37 @@
+{% extends plantilla_base %}{% load static %}
+{% comment %}Los avisos del usuario (vistas_operacion.avisos), con marcar leído uno o todos.{% endcomment %}
+{% block title %}Avisos{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'djangom/automatizaciones/automatizaciones.css' %}">{% endblock %}
+{% block encabezado %}Avisos{% endblock %}
+{% block acciones %}{% if hay_sin_leer %}<form method="post" action="{% url 'djangom_automatizaciones:marcar_leido' %}">{% csrf_token %}<input type="hidden" name="todos" value="1"><button class="dm-btn" type="submit">Marcar todos como leídos</button></form>{% endif %}{% endblock %}
+{% block contenido %}
+{% include "djangom/automatizaciones/_nav.html" %}
+<form class="dm-filtros" method="get" aria-label="Filtrar avisos">
+  <div class="dm-campo">
+    <label for="dm-autom-ver">Mostrar</label>
+    <select id="dm-autom-ver" name="ver" data-autosubmit>{% for clave, texto in vistas.items %}<option value="{{ clave }}"{% if ver == clave %} selected{% endif %}>{{ texto }}</option>{% endfor %}</select>
+  </div>
+  <button class="dm-btn" type="submit">Filtrar</button>
+</form>
+{% if avisos %}
+<div class="dm-autom-tabla">
+<table class="dm-tabla">
+  <caption>{{ pagina.paginator.count }} aviso{{ pagina.paginator.count|pluralize }}</caption>
+  <thead><tr><th scope="col">Fecha</th><th scope="col">Aviso</th><th scope="col">Estado</th><th scope="col"><span class="dm-autom-oculto">Marcar</span></th></tr></thead>
+  <tbody>
+  {% for a in avisos %}
+    <tr>
+      <td data-etiqueta="Fecha">{{ a.fecha|date:"j M Y, H:i" }}</td>
+      <td data-etiqueta="Aviso"><div class="dm-autom-aviso">{% if a.enlace_seguro %}<a href="{{ a.enlace_seguro }}"><strong>{{ a.titulo }}</strong></a>{% else %}<strong>{{ a.titulo }}</strong>{% endif %}{% if a.texto %}<span class="dm-autom-tenue">{{ a.texto|truncatechars:240 }}</span>{% endif %}</div></td>
+      <td data-etiqueta="Estado"><span class="dm-chip" data-tono="{% if a.leido %}neutro{% else %}activo{% endif %}">{% if a.leido %}Leído{% else %}Sin leer{% endif %}</span></td>
+      <td data-etiqueta="Acción">{% if not a.leido %}<form method="post" action="{% url 'djangom_automatizaciones:marcar_leido' %}">{% csrf_token %}<input type="hidden" name="id" value="{{ a.pk }}"><button class="dm-btn dm-btn-chico" type="submit">Marcar leído</button></form>{% else %}<span class="dm-autom-tenue">—</span>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% include "djangom/ui/_paginacion.html" %}
+{% else %}
+<div class="dm-vacio"><h2>Sin avisos</h2><p>{% if ver == "todos" %}Las automatizaciones te dejarán aquí lo que debas saber.{% else %}No hay avisos con este filtro.{% endif %}</p></div>
+{% endif %}
+{% endblock %}

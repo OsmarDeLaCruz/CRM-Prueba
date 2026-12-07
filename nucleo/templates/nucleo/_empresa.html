@@ -1,0 +1,11 @@
+{% load djangom_iconos %}{% comment %}Selector de empresa activa: en la barra superior y, en teléfono, dentro del menú de cuenta (no cabe en la barra).{% endcomment %}
+<form class="co-empresa {{ clase }}" method="post" action="{% url 'cambiar_empresa' %}">
+  {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+  <label class="co-oculto" for="{{ id_campo }}">Empresa</label>
+  {% if empresa.color_primario %}<span class="co-punto" style="background: {{ empresa.color_primario }}" aria-hidden="true"></span>{% endif %}
+  <select id="{{ id_campo }}" name="empresa" data-co-autoenvio>
+    {% if not marco.empresas_asignadas %}<option value="">Todas las empresas</option>{% endif %}
+    {% for e in marco.empresas %}<option value="{{ e.pk }}"{% if empresa and empresa.pk == e.pk %} selected{% endif %}>{{ e.nombre_corto }}</option>{% endfor %}
+  </select>
+  <button class="dm-btn dm-btn-chico co-empresa-boton" type="submit">Cambiar</button>
+</form>

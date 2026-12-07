@@ -1,0 +1,31 @@
+{% extends plantilla_base %}{% load djangom_iconos %}
+{% comment %}Inicio por rol (nucleo.vistas_inicio.inicio): saludo con la fecha, las cifras que piden atención (cada una
+enlaza a su lista filtrada) y los accesos por área con su atajo g+letra. Sin comparaciones: no hay histórico.{% endcomment %}
+{% block title %}Inicio · COEBSA{% endblock %}
+{% block encabezado %}Hola, {{ request.user.first_name|default:request.user.get_username }}{% endblock %}
+{% block contenido %}
+<p class="co-saludo"><time datetime="{{ hoy|date:'Y-m-d' }}">{{ hoy|date:"l j \d\e F"|lower|capfirst }}</time> · {{ marco.empresa.nombre_corto|default:"Todas las empresas" }}{% if permisos.rol %} · {{ permisos.rol }}{% endif %}</p>
+{% if cifras %}<section class="co-bloque" aria-labelledby="co-resumen">
+  <h2 class="co-seccion" id="co-resumen">Lo que pide atención</h2>
+  <ul class="co-cifras">{% for c in cifras %}
+    <li class="co-cifra">{% if c.url %}<a href="{{ c.url }}">{% else %}<div>{% endif %}
+      <span class="co-cifra-titulo">{{ c.titulo }}</span>
+      <span class="co-cifra-valor dm-num">{{ c.valor }}</span>
+      <span class="co-cifra-pie">{% if c.alerta %}<span class="dm-estado" data-tono="aviso">Atender</span>{% elif c.valor == "0" %}<span class="dm-estado" data-tono="bien">Al día</span>{% endif %}{% if c.nota %}<span class="co-cifra-nota">{{ c.nota }}</span>{% endif %}</span>
+    {% if c.url %}</a>{% else %}</div>{% endif %}</li>{% endfor %}
+  </ul>
+</section>{% endif %}
+<section class="co-bloque" aria-labelledby="co-accesos">
+  <h2 class="co-seccion" id="co-accesos">Accesos rápidos</h2>
+  {% if grupos_accesos %}<div class="co-accesos-grupos">{% for titulo, lista, _ in grupos_accesos %}
+    <nav class="dm-tarjeta co-accesos-grupo" aria-label="{{ titulo|default:'Otros' }}">
+      <h3>{{ titulo|default:"Reportes y finanzas" }}</h3>
+      <ul>{% for e in lista %}<li><a href="{{ e.href }}">{% icon e.icono %}<span>{{ e.nombre }}</span>{% if e.atajo %}<span class="co-atajo" aria-hidden="true"><kbd>G</kbd><kbd>{{ e.atajo|upper }}</kbd></span>{% endif %}</a></li>{% endfor %}</ul>
+    </nav>{% endfor %}
+  </div>{% else %}<div class="dm-vacio">
+    <span class="dm-vacio-icono" aria-hidden="true">{% icon "usuarios" %}</span>
+    <h3>Tu rol todavía no tiene secciones</h3>
+    <p>Quien administra los usuarios en Configuración te asigna las áreas con las que trabajas.</p>
+  </div>{% endif %}
+</section>
+{% endblock %}

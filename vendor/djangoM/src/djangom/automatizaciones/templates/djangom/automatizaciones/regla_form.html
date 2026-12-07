@@ -1,0 +1,146 @@
+{% extends plantilla_base %}{% load static djangom_automatizaciones %}
+{% comment %}Alta y edición de una regla (vistas_reglas._formulario). Formulario de página: guardar llama a automatizaciones.crear o
+.editar; con error vuelve con 422, lo escrito y cada error en su campo. Los botones de pasos y condiciones los atiende
+automatizaciones.js sin recargar; sin JS, el servidor (`_op`) y la página vuelve igual, sin guardar. El primer botón
+es «guardar» oculto: Enter en un campo guarda, no mueve el primer paso.{% endcomment %}
+{% block title %}{{ titulo }}{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'djangom/automatizaciones/automatizaciones.css' %}">
+<script src="{% static 'djangom/automatizaciones/automatizaciones.js' %}" defer></script>{% endblock %}
+{% block encabezado %}{{ titulo }}{% endblock %}
+{% block contenido %}
+{% include "djangom/automatizaciones/_nav.html" %}
+<form autocomplete="off" class="dm-autom-form" method="post" novalidate data-autom-regla>
+  {% csrf_token %}
+  <button class="dm-autom-oculto" type="submit" name="_op" value="guardar" tabindex="-1" aria-hidden="true">Guardar</button>
+  {% if resumen_errores %}
+  <div class="dm-aviso" data-tono="error" role="alert" tabindex="-1" data-dm-resumen-errores>
+    <p><strong>No se guardó: revisa {% if resumen_errores|length == 1 %}el campo marcado{% else %}los campos marcados{% endif %}.</strong></p>
+    <ul>{% for nombre, texto in resumen_errores %}<li>{% if nombre != "__all__" %}<a href="#dm-autom-{{ nombre }}">{{ texto }}</a>{% else %}{{ texto }}{% endif %}</li>{% endfor %}</ul>
+  </div>
+  {% endif %}
+
+  <section class="dm-tarjeta" aria-labelledby="dm-autom-t-regla">
+    <h2 id="dm-autom-t-regla">Regla</h2>
+    <div class="dm-form">
+      {% include "djangom/automatizaciones/_texto.html" with nombre="nombre" etiqueta="Nombre" valor=estado.nombre ayuda="" %}
+      {% if not estado.flujo %}
+      <div class="dm-campo">
+        <label for="dm-autom-cuenta">Corre como la cuenta de servicio</label>
+        <select id="dm-autom-cuenta" name="cuenta" data-autom-refrescar{% if errores|de:"cuenta" %} aria-invalid="true" aria-describedby="dm-autom-cuenta-error"{% endif %}>
+          <option value="">Elige una cuenta</option>
+          {% for c in cuentas %}<option value="{{ c.usuario_id }}"{% if c.usuario_id|stringformat:"s" == estado.cuenta %} selected{% endif %}>{{ c.usuario.get_username }}{% if c.descripcion %} · {{ c.descripcion|truncatechars:40 }}{% endif %}</option>{% endfor %}
+        </select>
+        <button type="submit" class="dm-btn dm-btn-chico dm-autom-refrescar" name="_op" value="refrescar" data-autom-sin-js>Actualizar el catálogo</button>
+        {% include "djangom/automatizaciones/_errores.html" with nombre="cuenta" %}
+      </div>
+      <div class="dm-campo dm-autom-casillas" data-ancho="completo">
+        {% if not regla %}<label><input type="checkbox" name="activa" value="1"{% if estado.activa %} checked{% endif %}> Activarla al guardar</label>{% endif %}
+        <label><input type="checkbox" name="propio" value="1"{% if estado.propio %} checked{% endif %}> Se dispara también con lo que hace ella misma</label>
+      </div>
+      {% endif %}
+    </div>
+  </section>
+
+  {% if estado.flujo %}
+  <section class="dm-tarjeta" aria-labelledby="dm-autom-t-flujo">
+    <h2 id="dm-autom-t-flujo">Flujo en Python</h2>
+    <p>Esta regla es el flujo <code>{{ estado.flujo }}</code>: <strong>{{ texto_disparador }}</strong>. Su disparador, sus condiciones, su cuenta y sus pasos están en el código y se aplican con <code>automatizaciones sincronizar_flujos</code>; aquí solo cambia el nombre.</p>
+  </section>
+  {% else %}
+  <section class="dm-tarjeta dm-autom-disparador" id="dm-autom-disparador" aria-labelledby="dm-autom-t-cuando" tabindex="-1">
+    <h2 id="dm-autom-t-cuando">Cuando</h2>
+    {% include "djangom/automatizaciones/_errores.html" with nombre="disparador" %}
+    <div class="dm-form">
+      <div class="dm-campo">
+        <label for="dm-autom-disparador-tipo">Se dispara con</label>
+        <select id="dm-autom-disparador-tipo" name="disparador-tipo" data-autom-tipo>{% for t, texto in tipos_disparador %}<option value="{{ t }}"{% if t == d.tipo %} selected{% endif %}>{{ texto }}</option>{% endfor %}</select>
+        {% include "djangom/automatizaciones/_errores.html" with nombre="disparador-tipo" %}
+      </div>
+    </div>
+    <div class="dm-form" data-disparador="evento">
+      {% include "djangom/automatizaciones/_texto.html" with nombre="disparador-evento" etiqueta="Evento" valor=d.evento mono=True ph="ventas.enviada o pagos.*" ayuda="El nombre del evento; * vale por cualquier parte." %}
+      {% include "djangom/automatizaciones/_lista.html" with l=d.filtro_evento titulo="Solo si el evento cumple" ayuda="Campos como evento.salida.total o evento.object_id. Vacío: cualquier evento con ese nombre." %}
+    </div>
+    <div class="dm-form" data-disparador="mensaje">
+      <div class="dm-campo">
+        <label for="dm-autom-disparador-bot">Bot</label>
+        <select id="dm-autom-disparador-bot" name="disparador-bot"><option value="">Cualquier bot</option>{% for b in bots %}<option value="{{ b.pk }}"{% if d.bot == b.pk|stringformat:"s" %} selected{% endif %}>{{ b.nombre }}</option>{% endfor %}</select>
+        <p class="dm-autom-tenue">Cada mensaje de un cliente a ese bot dispara la regla; el texto llega en evento.salida.texto.</p>
+        {% include "djangom/automatizaciones/_errores.html" with nombre="disparador-bot" %}
+        <label for="dm-autom-disparador-bandeja">Bandeja (id, opcional)</label>
+        <input id="dm-autom-disparador-bandeja" name="disparador-bandeja" inputmode="numeric" value="{{ d.bandeja }}">
+        {% include "djangom/automatizaciones/_errores.html" with nombre="disparador-bandeja" %}
+        <label for="dm-autom-disparador-canal">Canal (opcional)</label>
+        <input id="dm-autom-disparador-canal" name="disparador-canal" value="{{ d.canal }}">
+        {% include "djangom/automatizaciones/_errores.html" with nombre="disparador-canal" %}
+      </div>
+      {% include "djangom/automatizaciones/_lista.html" with l=d.filtro_mensaje titulo="Solo si el mensaje cumple" ayuda="Campos como evento.salida.texto o evento.salida.origen. Vacío: cualquier mensaje." %}
+    </div>
+    <div class="dm-form" data-disparador="programado">
+      {% include "djangom/automatizaciones/_texto.html" with nombre="disparador-cron" etiqueta="Cron" valor=d.cron mono=True ph="0 8 * * 1" ayuda="Minuto, hora, día, mes y día de la semana, en la zona horaria del CRM." %}
+      <div class="dm-autom-legible" aria-live="polite">{% if cron_texto %}<p><strong>{{ cron_texto }}</strong></p>{% endif %}{% if cron_proximas %}<p>Siguientes: {% for f in cron_proximas %}{{ f|date:"D j M Y, H:i" }}{% if not forloop.last %} · {% endif %}{% endfor %}</p>{% elif d.cron %}<p>El cron no es válido.</p>{% endif %}</div>
+    </div>
+    <div class="dm-form" data-disparador="fecha">
+      {% if modelos_fecha %}
+      <div class="dm-campo">
+        <label for="dm-autom-disparador-modelo">Registro</label>
+        <select id="dm-autom-disparador-modelo" name="disparador-modelo" data-autom-refrescar>
+          <option value="">Elige uno</option>
+          {% for m in modelos_fecha %}<option value="{{ m }}"{% if m == d.modelo %} selected{% endif %}>{{ m }}</option>{% endfor %}
+        </select>
+        <button type="submit" class="dm-btn dm-btn-chico dm-autom-refrescar" name="_op" value="refrescar" data-autom-sin-js>Ver sus fechas</button>
+        {% include "djangom/automatizaciones/_errores.html" with nombre="disparador-modelo" %}
+      </div>
+      <div class="dm-campo">
+        <label for="dm-autom-disparador-campo">Fecha</label>
+        <select id="dm-autom-disparador-campo" name="disparador-campo">
+          <option value="">Elige una</option>
+          {% for c in campos_fecha %}<option value="{{ c }}"{% if c == d.campo %} selected{% endif %}>{{ c }}</option>{% endfor %}
+        </select>
+        {% include "djangom/automatizaciones/_errores.html" with nombre="disparador-campo" %}
+      </div>
+      {% include "djangom/automatizaciones/_texto.html" with nombre="disparador-dias" etiqueta="Días" valor=d.dias tipo="number" ph="0" ayuda="" %}
+      <div class="dm-campo">
+        <label for="dm-autom-disparador-sentido">Antes o después</label>
+        <select id="dm-autom-disparador-sentido" name="disparador-sentido"><option value="antes"{% if d.sentido == "antes" %} selected{% endif %}>antes de la fecha</option><option value="despues"{% if d.sentido != "antes" %} selected{% endif %}>después de la fecha</option></select>
+      </div>
+      {% include "djangom/automatizaciones/_lista.html" with l=d.filtro_fecha titulo="Solo los registros que cumplan" ayuda="Campos como objeto.estado." %}
+      {% else %}
+      <p class="dm-aviso" data-tono="neutro">Este CRM no tiene registros con fechas para automatizar (AUTOMATIZACIONES_MODELOS_FECHA).</p>
+      {% endif %}
+    </div>
+    <div class="dm-form" data-disparador="webhook">
+      <p>Cada regla tiene su URL y su secreto de firma: se muestran una sola vez, al guardar.{% if regla and regla.webhook_token_hash %} La URL actual no se puede volver a ver; rótala para tener una nueva.{% endif %}</p>
+      {% if regla and regla.webhook_token_hash %}<p><button type="submit" class="dm-btn dm-btn-chico" name="que" value="entrante" formaction="{% url 'djangom_automatizaciones:rotar' regla.pk %}" formnovalidate>Rotar URL y secreto</button></p>{% endif %}
+    </div>
+  </section>
+
+  <section class="dm-tarjeta" aria-labelledby="dm-autom-t-si">
+    <h2 id="dm-autom-t-si">Si</h2>
+    {% include "djangom/automatizaciones/_lista.html" with l=estado.condiciones titulo="Condiciones" ayuda="Si no se cumplen, la regla no corre. Sin condiciones, corre siempre." %}
+  </section>
+
+  <section class="dm-tarjeta" id="dm-autom-pasos" aria-labelledby="dm-autom-t-haz" tabindex="-1">
+    <h2 id="dm-autom-t-haz">Haz</h2>
+    {% include "djangom/automatizaciones/_errores.html" with nombre="pasos" %}
+    <ol class="dm-autom-pasos" data-autom-pasos>{% for p in estado.pasos %}{% include "djangom/automatizaciones/_paso.html" %}{% endfor %}</ol>
+    <div class="dm-autom-agregar">
+      <div class="dm-campo">
+        <label for="dm-autom-nuevo_tipo">Paso nuevo</label>
+        <select id="dm-autom-nuevo_tipo" name="nuevo_tipo">{% for t, texto in tipos_paso %}<option value="{{ t }}">{{ texto }}</option>{% endfor %}</select>
+      </div>
+      <button type="submit" class="dm-btn" name="_op" value="agregar" data-autom-agregar>Agregar paso</button>
+    </div>
+  </section>
+  {% endif %}
+
+  <div class="dm-acciones dm-autom-pie">
+    <button class="dm-btn dm-btn-primario" type="submit" name="_op" value="guardar">Guardar</button>
+    <a class="dm-btn" href="{% if regla %}{% url 'djangom_automatizaciones:regla' regla.pk %}{% else %}{% url 'djangom_automatizaciones:reglas' %}{% endif %}">Cancelar</a>
+  </div>
+  {% if not estado.flujo %}
+  {% for p in plantillas %}<template data-autom-plantilla="{{ p.tipo }}">{% include "djangom/automatizaciones/_paso.html" %}</template>{% endfor %}
+  <template data-autom-plantilla-fila>{% include "djangom/automatizaciones/_fila.html" with f=fila_vacia pre="__pre__" %}</template>
+  {% endif %}
+</form>
+{% endblock %}

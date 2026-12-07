@@ -1,0 +1,13 @@
+{% extends plantilla_base %}
+{% block title %}Entrar{% endblock %}
+{% block encabezado %}Entrar al portal{% endblock %}
+{% block contenido %}
+{% if listo %}<p class="dm-aviso" data-tono="bien">Tu contraseña quedó lista. Ya puedes entrar.</p>{% endif %}
+{% if error %}<p class="dm-aviso" data-tono="error" role="alert">{{ error }}</p>{% endif %}
+<form method="post" class="dm-form">{% csrf_token %}
+  <div class="dm-campo"><label for="correo">Correo</label><input id="correo" name="correo" type="email" autocomplete="username" required maxlength="254"></div>
+  <div class="dm-campo"><label for="contrasena">Contraseña</label><input id="contrasena" name="contrasena" type="password" autocomplete="current-password" required></div>
+  <button class="dm-btn dm-btn-primario" type="submit">Entrar</button>
+</form>
+<p><a href="{% url 'djangom_portal:recuperar' %}">Olvidé mi contraseña</a></p>
+{% endblock %}

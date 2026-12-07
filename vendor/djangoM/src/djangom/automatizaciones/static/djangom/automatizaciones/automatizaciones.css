@@ -1,0 +1,90 @@
+/* djangom.automatizaciones (fase E): solo lo que ningún componente de djangom.ui cubre. Colores en tokens --dm-*.
+   Mostrar solo los campos del disparador, la espera o la tarea elegidos va con :has(), sin JS. */
+
+.dm-autom-oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.dm-autom-tenue { color: var(--dm-tenue); }
+.dm-autom-error { color: var(--dm-error-tinta); overflow-wrap: anywhere; }
+.dm-autom-mono, .dm-autom-prop { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.dm-autom-prop { color: var(--dm-tenue); font-size: 12.5px; font-weight: 400; }
+.dm-autom-nav { margin-bottom: 16px; }
+.dm-filtros .dm-autom-buscar { flex: 2 1 240px; max-width: 360px; }
+
+/* Tablas: la primera columna es un nombre o un número, no un folio que no deba partirse. */
+.dm-autom-tabla .dm-tabla tbody td:first-child { white-space: normal; min-width: 10rem; }
+.dm-autom-ultima { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.dm-autom-aviso { display: grid; gap: 4px; }
+.dm-autom-historial { display: grid; gap: 12px; margin-top: 24px; }
+.dm-autom-historial > h2 { margin: 0; font-size: 18px; }
+.dm-autom-rejilla { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 16px; }
+.dm-autom-renglones { margin: 4px 0 0; padding-left: 18px; }
+.dm-autom-renglones code, .dm-autom-secretos code { overflow-wrap: anywhere; }
+.dm-autom-resumen-pasos { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
+.dm-autom-resumen-pasos span { overflow-wrap: anywhere; }
+.dm-autom-rotar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.dm-autom-texto { overflow-wrap: anywhere; }
+.dm-autom-json { margin: 6px 0 0; padding: 10px; max-height: 20rem; overflow: auto; border-radius: var(--dm-radio-chico);
+  background: var(--dm-fondo); font: 12.5px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap;
+  overflow-wrap: anywhere; }
+.dm-dl + .dm-autom-detalles, .dm-dl + .dm-aviso { margin-top: 12px; }
+.dm-autom-detalles summary { cursor: pointer; color: var(--dm-primario); font-size: 13.5px; }
+.dm-autom-pasos-tabla td { vertical-align: top; }
+.dm-autom-tarjetas { display: grid; gap: 16px; margin: 0; padding: 0; list-style: none; }
+.dm-autom-tarjetas h2 { margin: 0 0 4px; font-size: 17px; overflow-wrap: anywhere; }
+.dm-autom-tarjetas p { margin: 0 0 10px; }
+.dm-autom-decidir { display: grid; gap: 12px; max-width: 40rem; margin-top: 12px; }
+.dm-acciones > form { display: contents; }
+td > form { margin: 0; }
+
+/* Formulario */
+.dm-autom-form { display: grid; gap: 16px; }
+.dm-autom-form .dm-tarjeta h2 { margin: 0 0 12px; }
+.dm-autom-form .dm-tarjeta > .dm-form + .dm-form { margin-top: 16px; }
+@media screen and (min-width: 641px) {
+  .dm-autom-form .dm-campo:has(> [name="nombre"]) { grid-column: span 2; }
+}
+.dm-autom-casillas { display: flex; flex-wrap: wrap; gap: 8px 24px; }
+.dm-autom-legible p { margin: 0 0 4px; }
+.dm-autom-legible { align-self: end; color: var(--dm-tenue); font-size: 14px; }
+.dm-autom-refrescar { justify-self: start; }
+.dm-autom-js [data-autom-sin-js] { display: none; }
+.dm-autom-disparador:has([data-autom-tipo] option[value="evento"]:checked) [data-disparador]:not([data-disparador="evento"]),
+.dm-autom-disparador:has([data-autom-tipo] option[value="programado"]:checked) [data-disparador]:not([data-disparador="programado"]),
+.dm-autom-disparador:has([data-autom-tipo] option[value="fecha"]:checked) [data-disparador]:not([data-disparador="fecha"]),
+.dm-autom-disparador:has([data-autom-tipo] option[value="webhook"]:checked) [data-disparador]:not([data-disparador="webhook"]),
+.dm-autom-disparador:has([data-autom-tipo] option[value="mensaje"]:checked) [data-disparador]:not([data-disparador="mensaje"]) { display: none; }
+.dm-autom-paso:has([data-autom-esperar] option[value="duracion"]:checked) [data-solo="hasta"],
+.dm-autom-paso:has([data-autom-esperar] option[value="hasta"]:checked) [data-solo="duracion"],
+.dm-autom-paso:has([data-autom-ia] option[value="clasificar"]:checked) [data-solo="extraer"],
+.dm-autom-paso:has([data-autom-ia] option[value="redactar"]:checked) :is([data-solo="extraer"], [data-solo="clasificar"]),
+.dm-autom-paso:has([data-autom-ia] option[value="extraer"]:checked) [data-solo="clasificar"] { display: none; }
+
+.dm-autom-lista { display: grid; gap: 10px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.dm-autom-lista > legend { padding: 0; margin-bottom: 6px; font-size: 14.5px; font-weight: 600; }
+.dm-autom-lista > .dm-btn { justify-self: start; }
+.dm-autom-modo { max-width: 16rem; }
+.dm-autom-filas { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.dm-autom-fila { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 2fr) auto; gap: 8px 10px;
+  align-items: start; }
+.dm-autom-quitar-fila { margin-top: 27px; }
+
+.dm-autom-pasos { display: grid; gap: 12px; margin: 0 0 16px; padding: 0; list-style: none; }
+.dm-autom-paso { display: grid; gap: 12px; min-width: 0; padding: 16px; border: 1px solid var(--dm-linea-fuerte);
+  border-radius: var(--dm-radio); background: var(--dm-fondo); scroll-margin-top: 16px; }
+.dm-autom-paso-cabeza { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.dm-autom-paso-cabeza h3 { margin: 0; font-size: 16px; }
+.dm-autom-mover { display: flex; flex-wrap: wrap; gap: 6px; }
+.dm-autom-mover .dm-btn:disabled { opacity: .4; }
+.dm-autom-paso select[multiple] { min-height: 6.5rem; }
+.dm-autom-agregar { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
+.dm-autom-agregar .dm-campo { min-width: 14rem; }
+.dm-autom-pie { justify-content: flex-start; }
+
+@media screen and (max-width: 640px) {
+  .dm-autom-tabla .dm-tabla tbody td:first-child { min-width: 0; }
+  .dm-filtros .dm-autom-buscar { max-width: none; }
+  .dm-autom-fila { grid-template-columns: minmax(0, 1fr); padding-bottom: 10px; border-bottom: 1px solid var(--dm-linea); }
+  .dm-autom-quitar-fila { margin-top: 0; justify-self: start; }
+  .dm-autom-paso { padding: 12px; }
+  .dm-autom-agregar .dm-campo { min-width: 0; flex: 1 1 100%; }
+  .dm-autom-agregar .dm-btn, .dm-autom-pie .dm-btn { flex: 1 1 auto; }
+}

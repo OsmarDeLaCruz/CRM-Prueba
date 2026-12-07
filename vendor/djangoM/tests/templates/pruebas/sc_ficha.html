@@ -1,0 +1,5 @@
+{% extends "djangom/base.html" %}{% load djangom_sinconexion static %}
+{% block title %}Ficha {{ numero }}{% endblock %}
+{% block cabeza %}{% sinconexion_cabecera %}{% endblock %}
+{% block encabezado %}Ficha {{ numero }}{% endblock %}
+{% block contenido %}<p data-ficha>Detalle de la ficha {{ numero }}.</p>{% if numero == 2 %}<img src="{% static 'djangom/sinconexion/icono-192.png' %}" alt="" width="16" height="16">{% endif %}{% endblock %}

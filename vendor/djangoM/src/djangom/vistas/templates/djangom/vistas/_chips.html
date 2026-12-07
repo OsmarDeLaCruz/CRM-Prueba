@@ -1,0 +1,7 @@
+{% load static djangom_iconos %}{% comment %}Chips de filtros activos ({% chips_filtros form %}): la × de cada uno es la URL sin ese filtro.{% endcomment %}{% if chips %}
+{% if estilos %}<link rel="stylesheet" href="{% static 'djangom/vistas/vistas.css' %}">{% endif %}
+<ul class="dm-chips-filtros" aria-label="{{ etiqueta }}">
+  {% for c in chips %}<li class="dm-chip-filtro"><span class="dm-chip-filtro-etiqueta">{{ c.etiqueta }}</span> <b>{{ c.valor }}</b><a class="dm-chip-filtro-quitar" href="{{ c.quitar }}" aria-label="Quitar filtro {{ c.etiqueta }}: {{ c.valor }}" title="Quitar filtro">{% icon "x" tamano=14 %}</a></li>{% endfor %}
+  {% if chips|length > 1 %}<li><a class="dm-chips-quitar-todo" href="{{ quitar_todo }}">Quitar todo</a></li>{% endif %}
+</ul>
+{% endif %}

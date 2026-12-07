@@ -1,0 +1,6 @@
+{% load djangom_iconos %}{% comment %}Botón de la barra superior que abre la paleta (paleta.js escucha data-dm-paleta-abrir).
+data-dm-paleta-mod: paleta.js pone ⌘ o Ctrl según el sistema; el servidor ya lo adivinó por el User-Agent.{% endcomment %}
+<button type="button" class="dm-paleta-disparador" data-dm-paleta-abrir aria-haspopup="dialog" aria-keyshortcuts="{% if mac %}Meta+K{% else %}Control+K{% endif %}">
+  {% icon "search" "dm-paleta-ico" %}<span class="dm-paleta-disparador-texto">{{ texto }}</span>
+  <span class="dm-paleta-teclas" aria-hidden="true"><kbd data-dm-paleta-mod>{% if mac %}⌘{% else %}Ctrl{% endif %}</kbd><kbd>K</kbd></span>
+</button>

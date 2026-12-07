@@ -1,0 +1,18 @@
+{% extends plantilla_base %}{% load djangom_permisos %}
+{% block title %}Términos y condiciones · COEBSA{% endblock %}
+{% block encabezado %}Términos y condiciones{% endblock %}
+{% block acciones %}{% if user|puede:"configuracion.editar" %}<a class="dm-btn dm-btn-primario" href="{% url 'configuracion:terminos_nuevos' %}">Nuevos términos</a>{% endif %}{% endblock %}
+{% block contenido %}
+{% include "nucleo/_migas.html" with config=True actual="Términos y condiciones" %}
+{% if terminos %}<table class="dm-tabla" data-compacta>
+  <thead><tr><th scope="col">Nombre</th><th scope="col">Razón social</th><th scope="col">Estado</th><th scope="col"><span class="co-oculto">Acciones</span></th></tr></thead>
+  <tbody>{% for t in terminos %}
+    <tr>
+      <td data-etiqueta="Nombre" data-movil="titulo"><a class="co-fila-titulo" href="{% url 'configuracion:terminos_editar' t.pk %}"><strong>{{ t.nombre }}</strong>{% if t.por_defecto %} <span class="dm-chip" data-tono="activo">Por defecto</span>{% endif %}</a></td>
+      <td data-etiqueta="Razón social">{{ t.razon_social|default:"Todas" }}</td>
+      <td data-etiqueta="Estado" data-movil="estado">{% if t.activo %}<span class="dm-chip" data-tono="bien">Activos</span>{% else %}<span class="dm-chip" data-tono="neutro">Inactivos</span>{% endif %}</td>
+      <td data-etiqueta="Acciones" data-movil="accion"><a class="dm-btn dm-btn-chico" href="{% url 'configuracion:terminos_editar' t.pk %}">{% if user|puede:"configuracion.editar" %}Editar{% else %}Ver{% endif %}</a></td>
+    </tr>{% endfor %}
+  </tbody>
+</table>{% else %}<p class="dm-vacio">Todavía no hay términos y condiciones.</p>{% endif %}
+{% endblock %}

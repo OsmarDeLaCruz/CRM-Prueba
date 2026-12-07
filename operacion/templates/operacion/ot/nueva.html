@@ -1,0 +1,37 @@
+{% extends plantilla_base %}{% load static nucleo_estaticos %}
+{% comment %}Alta de OT (vistas_ot.nueva): cabecera y uno o más equipos o, en fabricación u otro servicio, piezas.
+«Agregar equipo» reenvía el formulario con un renglón más, sin perder lo capturado (funciona sin JS). Al cambiar el tipo,
+ot.js muestra los campos de pieza o de equipo (data-ot-tipos-pieza); sin JS, el renglón agregado ya sale con los del tipo.{% endcomment %}
+{% block title %}Nueva orden de trabajo · COEBSA{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static_v 'operacion/ot.css' %}">
+<script src="{% static_v 'operacion/ot.js' %}" defer></script>{% endblock %}
+{% block encabezado %}Nueva orden de trabajo{% endblock %}
+{% block contenido %}
+<nav class="co-migas" aria-label="Ruta"><ol><li><a href="{% url 'inicio' %}">Inicio</a></li><li><a href="{% url 'operacion:ordenes_trabajo' %}?lista=1">Órdenes de trabajo</a></li><li><span aria-current="page">Nueva</span></li></ol></nav>
+<p class="co-tenue co-subtitulo">Captura el formato del taller.</p>
+{% if cotizacion %}<p class="dm-aviso" data-tono="neutro">Desde la cotización {% if url_cotizacion %}<a href="{{ url_cotizacion }}">{{ cotizacion.folio }}</a>{% else %}{{ cotizacion.folio }}{% endif %}.</p>{% endif %}
+<form class="dm-form" method="post" novalidate data-ot-tipos-pieza="{{ tipos_por_pieza }}">
+  {% csrf_token %}
+  {% if cotizacion %}<input type="hidden" name="cotizacion" value="{{ cotizacion.pk }}">{% endif %}
+  {% if form.non_field_errors %}<ul class="dm-errores" role="alert">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  <section class="dm-tarjeta">
+    <h2>Cabecera</h2>
+    <div class="ot-cabecera-campos">
+    {% for campo in form %}{% if campo.name == "descripcion" or campo.name == "observaciones" %}{% include "djangom/ui/_campo.html" with campo=campo ancho="completo" %}{% else %}{% include "djangom/ui/_campo.html" with campo=campo %}{% endif %}{% endfor %}
+    </div>
+  </section>
+  {{ equipos.management_form }}
+  {% if equipos.non_form_errors %}<ul class="dm-errores">{% for e in equipos.non_form_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  {% for f in equipos %}
+  <section class="dm-tarjeta ot-equipo">
+    <h2 data-ot-nombre data-ot-equipo="Equipo {{ forloop.counter }}" data-ot-pieza="Pieza {{ forloop.counter }}">{% if por_pieza %}Pieza{% else %}Equipo{% endif %} {{ forloop.counter }}</h2>
+    {% include "operacion/ot/_equipo_campos.html" with ambos=True %}
+  </section>
+  {% endfor %}
+  <div class="dm-acciones">
+    <button class="dm-btn" type="submit" name="agregar_equipo" value="1" formnovalidate data-ot-nombre data-ot-equipo="Agregar equipo" data-ot-pieza="Agregar pieza">{% if por_pieza %}Agregar pieza{% else %}Agregar equipo{% endif %}</button>
+    <a class="dm-btn" href="{% url 'operacion:ordenes_trabajo' %}?lista=1">Cancelar</a>
+    <button class="dm-btn dm-btn-primario" type="submit">Crear orden</button>
+  </div>
+</form>
+{% endblock %}

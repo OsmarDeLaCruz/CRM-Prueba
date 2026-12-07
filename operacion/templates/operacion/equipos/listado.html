@@ -1,0 +1,91 @@
+{% extends plantilla_base %}{% load static djangom_formato djangom_iconos djangom_vistas operacion_extras %}
+{% block title %}Equipos entregados · COEBSA{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'operacion/operacion.css' %}">
+{% if periodo %}<link rel="stylesheet" href="{% static 'djangom/periodo/periodo.css' %}"><script src="{% static 'djangom/periodo/periodo.js' %}" defer></script>{% endif %}{% endblock %}
+{% block encabezado %}Equipos entregados{% endblock %}
+{% block acciones %}{% if puede_crear %}<a class="dm-btn dm-btn-primario" href="{% url 'operacion:equipo_nuevo' %}">{% icon "plus" tamano=16 %} Nueva acta</a>{% endif %}{% endblock %}
+{% block contenido %}
+<p class="co-tenue">Acta de nacimiento: con qué configuración exacta salió cada equipo.</p>
+
+<section class="dm-tarjeta op-serie" aria-labelledby="op-serie-titulo">
+  <h2 id="op-serie-titulo">Buscar equipo por número de serie</h2>
+  <form method="get" class="op-serie-form" role="search">
+    <label class="co-oculto" for="op-serie">Número de serie</label>
+    <input id="op-serie" type="search" name="serie" value="{{ serie }}" minlength="2" placeholder="Número de serie">
+    <button class="dm-btn" type="submit">{% icon "search" tamano=16 %} Buscar</button>
+  </form>
+  {% if por_serie is not None %}<p><a href="{% url 'operacion:equipo_serie' %}?numero={{ serie|urlencode }}">Ficha de la serie {{ serie }}</a>: todo lo que lleva exactamente ese número (acta, OT, remisiones, factura, servicios y documentos).</p>{% endif %}
+  {% if por_serie is not None %}{% if por_serie or base_por_serie or ot_por_serie %}
+  <ul class="op-serie-lista">{% for e in por_serie %}
+    <li class="op-serie-item">
+      <p><span class="dm-chip" data-tono="neutro">Acta de nacimiento</span> <a href="{% url 'operacion:equipo_detalle' e.pk %}"><strong>{{ e.folio }}</strong></a> <span class="dm-estado" data-tono="{{ tonos|get_item:e.estado|default:'neutro' }}">{{ e.get_estado_display }}</span> · {{ e.cliente.nombre|default:"Sin cliente" }}{% if e.fecha_entrega %} · entregado el {{ e.fecha_entrega|fecha_corta }}{% endif %}</p>
+      <dl class="dm-dl op-rejilla">
+        <div><dt>Equipo</dt><dd>{{ e.marca }} {{ e.modelo|default:"—" }}</dd></div>
+        <div><dt>Serie de bomba</dt><dd>{{ e.series_bomba|default:"—" }}</dd></div>
+        <div><dt>Sello</dt><dd>{{ e.tipo_sello|default:"—" }}</dd></div>
+        <div><dt>Material del sello</dt><dd>{{ e.material_sello|default:"—" }}</dd></div>
+        <div><dt>Elastómeros</dt><dd>{{ e.elastomeros|default:"—" }}</dd></div>
+        <div><dt>Recorte</dt><dd>{% if e.recorte_impulsor_aplica %}{{ e.recorte_impulsor_detalle|default:"Sí" }}{% else %}No{% endif %}</dd></div>
+        <div><dt>Base</dt><dd>{% if e.tiene_base %}{{ e.base_tipo_material|default:"Sí" }}{% else %}No{% endif %}</dd></div>
+        <div><dt>Cople</dt><dd>{% if e.tiene_cople %}{{ e.cople_tipo|default:"Sí" }}{% else %}No{% endif %}</dd></div>
+        <div><dt>Guarda</dt><dd>{% if e.tiene_guarda %}{{ e.guarda_material|default:"Sí" }}{% else %}No{% endif %}</dd></div>
+        <div><dt>Color</dt><dd>{{ e.color_pintura|default:"—" }}</dd></div>
+        <div><dt>Motor</dt><dd>{{ e.motor_hp_kw|default:"—" }}</dd></div>
+        <div><dt>Modificaciones</dt><dd>{{ e.modificaciones_especiales|default:"—"|truncatechars:80 }}</dd></div>
+      </dl>
+      <p class="dm-acciones"><a class="dm-btn dm-btn-chico" href="{% url 'operacion:equipo_detalle' e.pk %}#refaccion">Cotizar refacción idéntica</a> <a class="dm-btn dm-btn-chico" href="{% url 'operacion:equipo_detalle' e.pk %}">Ver acta</a></p>
+    </li>{% endfor %}
+    {% for e, url in base_por_serie %}<li class="op-serie-item">
+      <p><span class="dm-chip" data-tono="neutro">Base instalada</span> <a href="{{ url }}"><strong>{{ e.marca }} {{ e.modelo|default:"Equipo" }}</strong></a> · <a href="{{ url }}">{{ e.cliente.nombre }}</a></p>
+      <dl class="dm-dl op-rejilla">
+        <div><dt>Número de serie</dt><dd>{{ e.numero_serie }}</dd></div>
+        <div><dt>Área o proceso</dt><dd>{{ e.area|default:"—" }}</dd></div>
+      </dl>
+    </li>{% endfor %}
+    {% for o in ot_por_serie %}<li class="op-serie-item">
+      <p><span class="dm-chip" data-tono="neutro">OT histórica</span> <a href="{% url 'catalogos:historicos' %}?pestana=ot&amp;q={{ o.folio|urlencode }}"><strong>{{ o.folio }}</strong></a> · {% if o.cliente and ve_clientes %}<a href="{% url 'catalogos:cliente_detalle' o.cliente_id %}?pestana=historicos">{{ o.cliente.nombre }}</a>{% else %}{{ o.cliente.nombre|default:o.cliente_texto|default:"Sin cliente" }}{% endif %}{% if o.fecha %} · {{ o.fecha|fecha_corta }}{% endif %}</p>
+      <dl class="dm-dl op-rejilla">
+        <div><dt>Número de serie</dt><dd>{{ o.numero_serie }}</dd></div>
+        <div><dt>Bomba</dt><dd>{{ o.bomba|default:"—" }}</dd></div>
+        <div><dt>Motor</dt><dd>{{ o.motor|default:"—" }}</dd></div>
+        <div><dt>Sello</dt><dd>{{ o.sello|default:"—" }}</dd></div>
+      </dl>
+    </li>{% endfor %}
+  </ul>{% else %}<p class="dm-vacio">No hay ningún equipo con esa serie en {{ fuentes_serie }}.</p>{% endif %}{% endif %}
+</section>
+
+{% vistas request %}
+<form class="dm-filtros" id="eq-filtros" method="get" role="search" aria-label="Filtrar las actas">
+  <details class="dm-filtros-plegable">
+    <summary>Filtros <span data-filtros-activos></span></summary>
+    <div class="dm-filtros-cuerpo">
+      <div class="dm-campo"><label for="campo-q">Buscar</label><input id="campo-q" type="search" name="q" value="{{ q }}" placeholder="Folio, serie, marca, modelo o cliente" data-autosubmit></div>
+      <div class="dm-campo"><label for="campo-estado">Estado</label><select id="campo-estado" name="estado" data-autosubmit><option value="">Todos</option>{% for v, t in estados %}<option value="{{ v }}"{% if v == estado %} selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+      <div class="dm-campo"><label for="campo-cliente">Cliente</label><select data-autosubmit id="campo-cliente" name="cliente"><option value="">Todos</option>{% for c in clientes %}<option value="{{ c.pk }}"{% if cliente and cliente.pk == c.pk %} selected{% endif %}>{{ c.nombre }}</option>{% endfor %}</select></div>
+      {% if periodo %}{% include "djangom/periodo/filtro.html" with etiqueta_periodo="Fecha de entrega" %}<a class="dm-btn dm-btn-chico" href="?{{ sin_periodo }}">Quitar periodo</a>
+      {% else %}<a class="dm-btn" href="?{{ con_periodo }}">{% icon "calendar-grid" tamano=16 %} Elegir periodo</a>{% endif %}
+      <noscript><button class="dm-btn" type="submit">Filtrar</button></noscript>
+      {% if hay_filtros %}<a class="dm-btn" href="?">Quitar filtros</a>{% endif %}
+    </div>
+  </details>
+</form>
+{% chips_filtros form_chips %}
+{% if aviso_periodo %}<p class="dm-aviso" data-tono="aviso" role="status">{{ aviso_periodo }}</p>{% endif %}
+
+<div data-dm-resultados="eq-filtros">
+{% if actas %}<table class="dm-tabla" data-compacta>
+  <thead><tr><th scope="col">Folio del acta</th><th scope="col">Serie (bomba)</th><th scope="col">Cliente</th><th scope="col">Marca y modelo</th><th scope="col">Entrega</th><th scope="col">Estado</th></tr></thead>
+  <tbody>{% for a in actas %}<tr>
+    <td data-etiqueta="Folio" data-movil="meta"><a href="{% url 'operacion:equipo_detalle' a.pk %}"><strong>{{ a.folio }}</strong></a>{% if a.rev > 1 %} <span class="co-tenue">Rev. {{ a.rev }}</span>{% endif %}</td>
+    <td data-etiqueta="Serie">{{ a.series_bomba|default:"—" }}</td>
+    <td data-etiqueta="Cliente" data-movil="titulo"><a class="co-fila-titulo" href="{% url 'operacion:equipo_detalle' a.pk %}">{{ a.cliente.nombre|default:"—" }}</a></td>
+    <td data-etiqueta="Marca y modelo" data-movil="meta">{{ a.marca }} {{ a.modelo|default:"—" }}</td>
+    <td data-etiqueta="Entrega" data-movil="meta">{{ a.fecha_entrega|fecha_corta|default:"—" }}</td>
+    <td data-etiqueta="Estado" data-movil="estado"><span class="dm-estado" data-tono="{{ tonos|get_item:a.estado }}">{{ a.get_estado_display }}</span></td>
+  </tr>{% endfor %}</tbody>
+</table>
+{% include "djangom/ui/_paginacion.html" %}
+{% elif hay_filtros %}<div class="dm-vacio"><h2>Sin resultados</h2><p>Ningún acta coincide con estos filtros.</p><a class="dm-btn" href="?">Quitar filtros</a></div>
+{% else %}<div class="dm-vacio"><h2>Sin equipos registrados</h2><p>Las actas se generan al terminar una orden de trabajo o capturándolas aquí.</p>{% if puede_crear %}<a class="dm-btn" href="{% url 'operacion:equipo_nuevo' %}">Capturar un acta</a>{% endif %}</div>{% endif %}
+</div>
+{% endblock %}

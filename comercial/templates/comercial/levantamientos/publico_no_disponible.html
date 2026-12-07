@@ -1,0 +1,7 @@
+{% extends plantilla_base %}
+{% block title %}Enlace no disponible · COEBSA{% endblock %}
+{% block cabeza %}{{ block.super }}<meta name="robots" content="noindex">{% endblock %}
+{% block encabezado %}{% if motivo %}No se pudo guardar{% else %}Este enlace ya no está disponible{% endif %}{% endblock %}
+{% block contenido %}
+<section class="dm-tarjeta"><p>{% if motivo %}{{ motivo }}{% else %}Venció, se revocó o la solicitud ya se envió. Comunícate con tu asesor de COEBSA para recibir uno nuevo.{% endif %}</p></section>
+{% endblock %}

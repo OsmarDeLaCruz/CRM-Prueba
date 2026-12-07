@@ -1,0 +1,52 @@
+{% extends plantilla_base %}{% load djangom_permisos djangom_registro %}
+{% block title %}{{ titulo }} · COEBSA{% endblock %}
+{% block encabezado %}{{ titulo }}{% endblock %}
+{% block contenido %}
+{% include "nucleo/_migas.html" with config=True actual=titulo %}
+{% url 'configuracion:usuarios' as cancelar %}{% include "nucleo/configuracion/_form.html" with permiso_editar="usuarios.editar" cancelar=cancelar %}
+{% if cuenta %}<section class="dm-tarjeta co-separado" aria-labelledby="titulo-permisos">
+  <h2 id="titulo-permisos">Permisos de este usuario</h2>
+  {% if ajustable %}
+  <p class="co-tenue">Parten de su rol; lo que cambies aquí vale solo para esta cuenta y se borra si le cambias el rol. «Solo lo propio» lo decide el rol. Nada se aplica hasta que oprimas «Guardar permisos» (o «Guardar», si cambiaste el rol); lo único que se ve al momento es lo que daría el rol que elijas arriba.</p>
+  <p class="co-permisos-rol" data-co-rol-aviso role="status" hidden>Vista previa del rol elegido: se aplica al guardar los datos de la cuenta y borra los ajustes de abajo.</p>
+  {{ permisos_por_rol|json_script:"permisos-por-rol" }}
+  <form method="post" action="{% url 'configuracion:usuario_permisos' cuenta.pk %}" data-co-permisos>{% csrf_token %}
+    <fieldset class="co-campos"{% if not user|puede:"usuarios.editar" %} disabled{% endif %}>
+    <legend class="co-oculto">Módulos</legend>
+    <table class="dm-tabla" data-compacta>
+      <thead><tr><th scope="col">Módulo</th><th scope="col">Su rol</th><th scope="col">Ver</th><th scope="col">Crear</th><th scope="col">Editar</th><th scope="col"><span class="co-oculto">Estado</span></th></tr></thead>
+      <tbody>{% for f in filas_permisos %}<tr data-co-modulo="{{ f.clave }}">
+        <th scope="row">{{ f.nombre }}</th>
+        <td data-etiqueta="Su rol" data-co-rol-celda data-co-base="{{ f.rol_letras }}" data-co-base-texto="{{ f.rol }}"><strong data-co-nivel>{{ f.nivel }}</strong> <small class="co-tenue" data-co-base-nota{% if not f.ajustado %} hidden{% endif %}>Rol: {{ f.rol }}</small></td>
+        <td data-etiqueta="Ver"><input class="co-interruptor" type="checkbox" name="m-{{ f.clave }}" value="V"{% if f.ver %} checked{% endif %} aria-label="Ver {{ f.nombre }}"></td>
+        <td data-etiqueta="Crear"><input class="co-interruptor" type="checkbox" name="m-{{ f.clave }}" value="C"{% if f.crear %} checked{% endif %} aria-label="Crear en {{ f.nombre }}"></td>
+        <td data-etiqueta="Editar"><input class="co-interruptor" type="checkbox" name="m-{{ f.clave }}" value="E"{% if f.editar %} checked{% endif %} aria-label="Editar en {{ f.nombre }}"></td>
+        <td>{% if f.ajustado %}<span class="dm-estado" data-tono="aviso">Ajustado</span>{% endif %}</td>
+      </tr>{% endfor %}</tbody>
+    </table>
+    <h3 class="co-seccion co-separado">Banderas</h3>
+    <table class="dm-tabla" data-compacta>
+      <thead><tr><th scope="col">Bandera</th><th scope="col">Su rol</th><th scope="col">Activa</th><th scope="col"><span class="co-oculto">Estado</span></th></tr></thead>
+      <tbody>{% for b in filas_banderas %}<tr data-co-bandera="{{ b.clave }}">
+        <th scope="row">{{ b.nombre }}</th>
+        <td data-etiqueta="Su rol" data-co-rol-celda data-co-base="{{ b.rol_letras }}" data-co-base-texto="{{ b.rol }}"><strong data-co-nivel>{{ b.nivel }}</strong> <small class="co-tenue" data-co-base-nota{% if not b.ajustado %} hidden{% endif %}>Rol: {{ b.rol }}</small></td>
+        <td data-etiqueta="Activa"><input class="co-interruptor" type="checkbox" name="b-{{ b.clave }}" value="1"{% if b.activa %} checked{% endif %} aria-label="{{ b.nombre }}"></td>
+        <td>{% if b.ajustado %}<span class="dm-estado" data-tono="aviso">Ajustado</span>{% endif %}</td>
+      </tr>{% endfor %}</tbody>
+    </table>
+    </fieldset>
+    {% if user|puede:"usuarios.editar" %}<div class="dm-acciones"><button class="dm-btn" type="submit" data-co-guardar-permisos>Guardar permisos</button><span class="co-permisos-aviso" data-co-permisos-aviso role="status" hidden>Hay cambios sin guardar.</span></div>{% endif %}
+  </form>
+  {% if cambios_permisos %}{% linea_tiempo cambios_permisos titulo="Cambios de permisos" vacio="Sin cambios todavía." %}{% endif %}
+  {% else %}
+  <p class="co-tenue">{% if not cuenta.is_active %}La cuenta está desactivada.{% else %}Esta cuenta ve lo que dice su rol (Dirección y el superusuario ven todo; el portal solo el portal). Para cambiarlo, cambia su rol.{% endif %}</p>
+  {% endif %}
+</section>{% endif %}
+{% if cuenta %}<section class="dm-tarjeta co-separado">
+  <h2>Contraseña</h2>
+  <p class="co-tenue">Genera una contraseña temporal; al entrar, el sistema le pedirá cambiarla.</p>
+  <form method="post" action="{% url 'configuracion:usuario_restablecer' cuenta.pk %}">{% csrf_token %}
+    <button class="dm-btn" type="submit" data-confirmar="¿Restablecer la contraseña? La actual deja de servir.">Restablecer contraseña</button>
+  </form>
+</section>{% endif %}
+{% endblock %}

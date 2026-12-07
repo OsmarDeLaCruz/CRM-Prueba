@@ -1,0 +1,12 @@
+{% extends plantilla_base %}{% load djangom_iconos %}
+{% block title %}{{ entrada.nombre }} · COEBSA{% endblock %}
+{% block encabezado %}{{ entrada.nombre }}{% endblock %}
+{% block contenido %}
+<section class="dm-tarjeta">
+  <div class="dm-vacio">
+    <p class="co-construccion-icono" aria-hidden="true">{% icon entrada.icono %}</p>
+    <p><strong>Esta sección está en construcción.</strong></p>
+    <p>{{ entrada.descripcion }}{% if area %} Forma parte de {{ area }}.{% endif %}</p>
+  </div>
+</section>
+{% endblock %}

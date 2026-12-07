@@ -1,0 +1,24 @@
+/* djangom.graficas: lienzos adaptables. Sin colores ni fuentes: esos van en el SVG, con el Tema. */
+
+/* El contenedor es el propio .adaptable: mide lo que le deja su panel, sin pedirle nada a la página. */
+.adaptable { container-type: inline-size; }
+
+/* A su tamaño natural (el del lienzo) y centradas: solo se encogen, nunca se estiran (el texto crecería). */
+.adaptable svg { display: block; max-width: 100%; height: auto; margin-inline: auto; }
+/* Unas barras en un panel más ancho que su lienzo mayor (a todo el ancho desde 1440), a la izquierda: su primera
+   etiqueta empieza en el x del título y lo que sobra queda a la derecha. Centradas flotaban con 180 px de hueco
+   a cada lado (F50). Con menos holgura siguen centradas, como el embudo. */
+@container (width > 1040px) { .adaptable.medios svg { margin-inline: 0; } }
+
+/* Cada gráfica viene en varios lienzos (adaptable(), de mayor a menor); se ve el mayor que cabe en el panel con
+   su texto a 11 px o más: cada umbral es ~0.88 × el lienzo que deja de verse (LIENZOS_* en svg.py; la suite lo
+   comprueba). Una regla por línea: la prueba las lee. Sin container queries, el mayor. */
+.adaptable > :not(:first-child) { display: none; }
+@container (width < 916px) { .adaptable.anchos > .l1040 { display: none; } .adaptable.anchos > .l820 { display: block; } }
+@container (width < 722px) { .adaptable.anchos > .l820 { display: none; } .adaptable.anchos > .l680 { display: block; } }
+@container (width < 599px) { .adaptable.anchos > .l680 { display: none; } .adaptable.anchos > .l320 { display: block; } }
+@container (width < 916px) { .adaptable.medios > .l1040 { display: none; } .adaptable.medios > .l820 { display: block; } }
+@container (width < 722px) { .adaptable.medios > .l820 { display: none; } .adaptable.medios > .l720 { display: block; } }
+@container (width < 610px) { .adaptable.medios > .l720 { display: none; } .adaptable.medios > .l520 { display: block; } }
+@container (width < 440px) { .adaptable.medios > .l520 { display: none; } .adaptable.medios > .l420 { display: block; } }
+@container (width < 356px) { .adaptable.medios > .l420 { display: none; } .adaptable.medios > .l320 { display: block; } }

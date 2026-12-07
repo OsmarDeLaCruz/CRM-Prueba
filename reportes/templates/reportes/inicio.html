@@ -1,0 +1,18 @@
+{% extends plantilla_base %}{% load static djangom_iconos %}
+{% block title %}Reportes · COEBSA{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'finanzas/finanzas.css' %}">{% endblock %}
+{% block encabezado %}Reportes{% endblock %}
+{% block contenido %}
+{% include "nucleo/_migas.html" with actual="Reportes" %}
+<p class="co-tenue co-subtitulo">Indicadores comerciales y operativos con exportación a Excel y PDF.</p>
+{% if asistente %}<h2 class="fi-grupo">Análisis</h2>
+<ul class="fi-reportes">
+  <li><a class="dm-tarjeta" href="{% url 'djangom_asistente:inicio' %}"><strong>Asistente</strong><span>Pregunta en lenguaje natural sobre ventas, forecast, inventario y cotizaciones.</span></a></li>
+</ul>
+{% endif %}{% for grupo, lista in grupos %}
+<h2 class="fi-grupo">{{ grupo }}</h2>
+<ul class="fi-reportes">{% for r in lista %}
+  <li><a class="dm-tarjeta" href="{% url 'reportes:reporte' r.clave %}"><strong>{{ r.titulo }}</strong><span>{{ r.descripcion }}</span></a></li>{% endfor %}
+</ul>
+{% empty %}<p class="dm-vacio">Tu rol no tiene reportes disponibles.</p>{% endfor %}
+{% endblock %}

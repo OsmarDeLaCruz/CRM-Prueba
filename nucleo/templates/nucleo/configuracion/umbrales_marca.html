@@ -1,0 +1,21 @@
+{% extends plantilla_base %}{% load djangom_permisos %}
+{% block title %}Umbrales por marca · COEBSA{% endblock %}
+{% block encabezado %}Umbrales del forecast por marca{% endblock %}
+{% block contenido %}
+{% include "nucleo/_migas.html" with config=True actual="Umbrales por marca" %}
+<section class="dm-tarjeta">
+  <p class="co-tenue">La marca se compara sin distinguir mayúsculas con la de las partidas. Para que una marca vuelva al umbral general, márcala en «Quitar».</p>
+  <form class="dm-form" method="post">
+    {% csrf_token %}{{ formset.management_form }}
+    {% if formset.non_form_errors %}<ul class="dm-errores">{% for e in formset.non_form_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+    {% for f in formset %}<fieldset class="co-campos"{% if not user|puede:"configuracion.editar" %} disabled{% endif %}>
+      {{ f.id }}{% if f.non_field_errors %}<ul class="dm-errores">{% for e in f.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+      {% include "djangom/ui/_campo.html" with campo=f.marca %}{% include "djangom/ui/_campo.html" with campo=f.umbral %}{% if f.instance.pk %}{% include "djangom/ui/_campo.html" with campo=f.DELETE %}{% endif %}
+    </fieldset>{% endfor %}
+    <div class="dm-acciones">
+      <a class="dm-btn" href="{% url 'configuracion:parametros' %}">{% if user|puede:"configuracion.editar" %}Cancelar{% else %}Volver{% endif %}</a>
+      {% if user|puede:"configuracion.editar" %}<button class="dm-btn dm-btn-primario" type="submit">Guardar</button>{% endif %}
+    </div>
+  </form>
+</section>
+{% endblock %}

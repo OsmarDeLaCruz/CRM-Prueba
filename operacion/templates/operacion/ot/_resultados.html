@@ -1,0 +1,33 @@
+{% load djangom_formato %}{% comment %}Resultados del listado de OT: tabla (tarjetas en el teléfono) y paginación.{% endcomment %}
+{% if ordenes %}
+<p class="dm-documento-suma" role="status"><span>{{ pagina.paginator.count }} {{ pagina.paginator.count|pluralize:"orden,órdenes" }}</span></p>
+<div class="dm-documento-tabla">
+<table class="dm-tabla ot-listado" data-compacta>
+  <caption class="co-oculto">Órdenes de trabajo</caption>
+  <thead><tr><th scope="col">Folio</th><th scope="col">Fecha</th><th scope="col">{% if ve_cliente %}Cliente{% else %}Referencia{% endif %}</th>
+    <th scope="col">Estado</th><th scope="col">Material</th><th scope="col">Compromiso</th><th scope="col">Asignada a</th>{% if not marco.empresa %}<th scope="col">Razón social</th>{% endif %}</tr></thead>
+  <tbody>
+  {% for o in ordenes %}
+    <tr data-href="{% url 'operacion:ot_detalle' o.pk %}">
+      <td data-etiqueta="Folio" data-movil="meta"><a class="ot-folio" href="{% url 'operacion:ot_detalle' o.pk %}">{{ o.folio }}</a>{% if o.prioridad == "urgente" %}<br><span class="dm-estado" data-tono="error">Urgente</span>{% endif %}</td>
+      <td data-etiqueta="Fecha" data-movil="meta"><time datetime="{{ o.fecha|date:'Y-m-d' }}">{{ o.fecha|fecha_corta }}</time></td>
+      <td data-etiqueta="{% if ve_cliente %}Cliente{% else %}Referencia{% endif %}" class="ot-cliente" data-movil="titulo"><a class="co-fila-titulo" href="{% url 'operacion:ot_detalle' o.pk %}">{% if ve_cliente %}{{ o.cliente.nombre }}{% else %}{{ o.referencia|default:o.folio }}{% endif %}<br><span class="co-tenue">{{ o.get_tipo_display }}{% if not ve_cliente and o.vendedor %} · {{ o.vendedor.get_full_name|default:o.vendedor.get_username }}{% endif %}</span></a></td>
+      <td data-etiqueta="Estado" data-movil="estado"><span class="dm-estado" data-tono="{{ o.tono }}">{{ o.get_estado_display }}</span></td>
+      <td data-etiqueta="Material"><span class="dm-estado" data-tono="{{ o.sem_tono }}">{{ o.sem_texto }}</span></td>
+      <td data-etiqueta="Compromiso" data-movil="meta">{% if o.fecha_compromiso %}{% if o.abierta %}{{ o.fecha_compromiso|cuando }}{% else %}<time datetime="{{ o.fecha_compromiso|date:'Y-m-d' }}">{{ o.fecha_compromiso|fecha_corta }}</time>{% endif %}{% else %}<span class="co-tenue">—</span>{% endif %}</td>
+      <td data-etiqueta="Asignada a">{% if o.asignado_a %}<span title="{{ o.asignado_a.get_full_name }}">{{ o.asignado_a.first_name|default:o.asignado_a.get_username }}</span>{% else %}<span class="co-tenue">—</span>{% endif %}</td>
+      {% if not marco.empresa %}<td data-etiqueta="Razón social">{{ o.razon_social.nombre_corto }}</td>{% endif %}
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% include "djangom/ui/_paginacion.html" %}
+{% else %}
+<div class="dm-vacio">
+  {% if hay_filtros %}<h2>Sin resultados</h2><p>Ninguna orden coincide con estos filtros.</p>
+  <a class="dm-btn" href="{% url 'operacion:ordenes_trabajo' %}?lista=1">Quitar filtros</a>
+  {% else %}<h2>Sin órdenes de trabajo</h2><p>Crea una o acepta una cotización con equipos.</p>
+  {% if puede_crear %}<a class="dm-btn" href="{% url 'operacion:ot_nueva' %}">Nueva orden</a>{% endif %}{% endif %}
+</div>
+{% endif %}

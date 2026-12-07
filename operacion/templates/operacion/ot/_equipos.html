@@ -1,0 +1,44 @@
+{% load djangom_formato %}{% comment %}Equipos de la OT (o piezas, si es por pieza: fabricación u otro servicio): ficha de cada uno; con permiso,
+editar (en <details>), duplicar y quitar; con la OT de bombas terminada, el acta de cada equipo.{% endcomment %}
+<section class="ot-seccion" id="equipos" aria-labelledby="ot-equipos-titulo">
+  <h2 id="ot-equipos-titulo">{% if ot.por_pieza %}Piezas{% else %}Equipos{% endif %}</h2>
+  {% for e in equipos %}
+  <article class="dm-tarjeta ot-equipo" id="equipo-{{ e.pk }}">
+    <header class="ot-equipo-cabeza">
+      <h3>{{ ot.nombre_renglon }} {{ e.orden }} · {{ e.cantidad }} {{ e.cantidad|pluralize:"pieza,piezas" }}{% if e.es_reparacion %} · Reparación{% endif %}</h3>
+      <div class="dm-acciones">
+        {% if acciones.editar %}
+        <form method="post" action="{% url 'operacion:ot_equipo_duplicar' ot.pk e.pk %}">{% csrf_token %}<button class="dm-btn dm-btn-chico" type="submit">Duplicar</button></form>
+        {% if equipos|length > 1 %}<form method="post" action="{% url 'operacion:ot_equipo_quitar' ot.pk e.pk %}" data-confirmar="¿Quitar {% if ot.por_pieza %}la pieza{% else %}el equipo{% endif %} {{ e.orden }}?" data-confirmar-detalle="Su material queda en la OT sin equipo." data-confirmar-boton="Quitar" data-confirmar-peligro>{% csrf_token %}<button class="dm-btn dm-btn-chico dm-btn-peligro" type="submit">Quitar</button></form>{% endif %}
+        {% endif %}
+        {% for a in e.actas.all %}{% if ve_actas %}<a class="dm-btn dm-btn-chico" href="{% url 'operacion:equipo_detalle' a.pk %}">Acta {{ a.folio }}</a>{% else %}<span class="dm-chip" data-tono="bien">Acta {{ a.folio }}</span>{% endif %}{% endfor %}
+        {% if acciones.acta and not e.actas.all %}<form method="post" action="{% url 'operacion:ot_acta' ot.pk e.pk %}">{% csrf_token %}<button class="dm-btn dm-btn-chico" type="submit" data-dm-comando="Generar acta del equipo {{ e.orden }} de {{ ot.folio }}">Generar acta</button></form>{% endif %}
+      </div>
+    </header>
+    {% if e.datos %}<dl class="dm-dl ot-ficha">{% for t, v in e.datos %}<dt>{{ t }}</dt><dd>{{ v }}</dd>{% endfor %}</dl>{% else %}<p class="co-tenue">Sin datos {% if ot.por_pieza %}de la pieza{% else %}del equipo{% endif %} todavía.</p>{% endif %}
+    {% if e.trabajos_especiales %}<p class="dm-aviso" data-tono="aviso"><strong>Trabajos especiales:</strong> {{ e.trabajos_especiales|linebreaksbr }}</p>{% endif %}
+    {% if e.observaciones %}<p><strong>Observaciones:</strong> {{ e.observaciones|linebreaksbr }}</p>{% endif %}
+    {% if e.medidas %}{% include "operacion/ot/_medidas.html" %}{% endif %}
+    {% if e.numeros_serie %}<p><strong>{{ e.numeros_serie|length|pluralize:"Número de serie,Números de serie" }}:</strong> <span class="ot-series">{{ e.numeros_serie|join:", " }}</span></p>{% endif %}
+    {% if e.form %}
+    <details class="ot-editar">
+      <summary class="dm-btn dm-btn-chico">Editar {{ ot.nombre_renglon|lower }} {{ e.orden }}</summary>
+      <form class="dm-form" method="post" action="{% url 'operacion:ot_equipo_guardar' ot.pk e.pk %}" data-dm-form>
+        {% csrf_token %}{% with f=e.form %}{% include "operacion/ot/_equipo_campos.html" with por_pieza=ot.por_pieza %}{% endwith %}
+        <div class="dm-acciones"><button class="dm-btn" type="submit">Guardar {{ ot.nombre_renglon|lower }}</button></div>
+      </form>
+    </details>
+    {% endif %}
+  </article>
+  {% empty %}<p class="dm-vacio">Esta orden no tiene {% if ot.por_pieza %}piezas{% else %}equipos{% endif %}.</p>
+  {% endfor %}
+  {% if acciones.editar %}
+  <details class="dm-tarjeta ot-editar">
+    <summary class="dm-btn">Agregar {{ ot.nombre_renglon|lower }}</summary>
+    <form class="dm-form" method="post" action="{% url 'operacion:ot_equipo_nuevo' ot.pk %}" data-dm-form>
+      {% csrf_token %}{% with f=form_equipo %}{% include "operacion/ot/_equipo_campos.html" with por_pieza=ot.por_pieza %}{% endwith %}
+      <div class="dm-acciones"><button class="dm-btn" type="submit">Agregar {{ ot.nombre_renglon|lower }}</button></div>
+    </form>
+  </details>
+  {% endif %}
+</section>

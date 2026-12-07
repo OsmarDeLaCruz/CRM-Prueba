@@ -1,0 +1,94 @@
+{% extends base %}{% load static %}
+{% comment %}
+Copia de djangom/importar/importar.html (djangoM) sin la casilla «saltar» con `required`: el botón de confirmar ya
+es la decisión, y el navegador no lo deja mudo. Quitar al llevar el cambio a djangoM.
+Vista de importar (djangom.importar.vistas.VistaImportar): paso «subir» y paso «previa».
+Sin marca: clases dm- con su estilo en static/djangom/importar/importar.css (colores en tokens --dm-*).
+En la tabla, cada celda con error lleva aria-invalid y su mensaje debajo; en pantallas angostas cada fila se vuelve
+una tarjeta con la etiqueta de cada celda.
+{% endcomment %}
+{% block contenido %}
+<link rel="stylesheet" href="{% static 'djangom/importar/importar.css' %}">
+<main class="dm-importar">
+  <h1 class="dm-importar-titulo">{{ titulo }}</h1>
+  {% if mensaje %}<p class="dm-importar-alerta" role="alert">{{ mensaje }}</p>{% endif %}
+
+  {% if paso == "subir" %}
+  <form class="dm-importar-subir" method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    <input type="hidden" name="accion" value="revisar">
+    <label class="dm-importar-campo" for="dm-importar-archivo">
+      <span>Archivo de Excel (.xlsx, hasta {{ max_mb }} MB)</span>
+      <input type="file" id="dm-importar-archivo" name="archivo" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required>
+    </label>
+    <button class="dm-importar-btn dm-importar-btn-primario" type="submit">Revisar archivo</button>
+  </form>
+  <section class="dm-importar-ayuda" aria-labelledby="dm-importar-columnas">
+    <h2 id="dm-importar-columnas">Columnas que se leen</h2>
+    <p>La primera fila con estos encabezados es la de títulos; el orden no importa, ni los acentos ni las mayúsculas. Nada se guarda hasta que confirmes.</p>
+    <ul class="dm-importar-esperadas">
+      {% for c in columnas_esperadas %}<li>{{ c.nombre }}{% if c.requerida %} <span class="dm-importar-oblig">obligatoria</span>{% endif %}{% if c.ayuda %} <span class="dm-importar-tenue">· {{ c.ayuda }}</span>{% endif %}</li>{% endfor %}
+    </ul>
+  </section>
+
+  {% else %}
+  <p class="dm-importar-archivo">
+    <b>{{ resultado.nombre|default:"Archivo" }}</b>
+    <span class="dm-importar-tenue">· <span class="dm-importar-junto">hoja «{{ resultado.hoja }}»</span> · <span class="dm-importar-junto">títulos en la fila {{ resultado.fila_encabezado }}</span></span>
+  </p>
+  <ul class="dm-importar-conteo" aria-label="Resumen">
+    <li class="dm-importar-chip" data-estado="nuevo"><b>{{ conteo.nuevos }}</b> nuevos</li>
+    <li class="dm-importar-chip" data-estado="actualizado"><b>{{ conteo.actualizados }}</b> actualizan</li>
+    <li class="dm-importar-chip" data-estado="sin_cambios"><b>{{ conteo.sin_cambios }}</b> sin cambios</li>
+    <li class="dm-importar-chip" data-estado="error"><b>{{ conteo.con_error }}</b> con error</li>
+    {% if conteo.omitidas %}<li class="dm-importar-chip" data-estado="omitida"><b>{{ conteo.omitidas }}</b> omitidas</li>{% endif %}
+  </ul>
+  {% if resultado.ignorados %}<p class="dm-importar-nota">No se leen estas columnas: {{ resultado.ignorados|join:", " }}.</p>{% endif %}
+  {% for aviso in resultado.avisos %}<p class="dm-importar-nota">{{ aviso }}</p>{% endfor %}
+
+  <div class="dm-importar-tabla-caja">
+    <table class="dm-importar-tabla">
+      <caption class="dm-importar-tenue">{% if filas|length < filas_total %}Se muestran {{ filas|length }} de {{ filas_total }} filas: primero las que tienen error.{% else %}{{ filas_total }} fila{{ filas_total|pluralize }} con datos.{% endif %}</caption>
+      <thead>
+        <tr><th scope="col">Fila</th><th scope="col">Estado</th>{% for c in resultado.columnas %}<th scope="col">{{ c.nombre }}</th>{% endfor %}</tr>
+      </thead>
+      <tbody>
+        {% for f in filas %}
+        <tr data-estado="{{ f.estado }}">
+          <th scope="row" class="dm-importar-num"><span class="dm-importar-et">Fila </span>{{ f.numero }}</th>
+          <td class="dm-importar-estado"><span class="dm-importar-chip" data-estado="{{ f.estado }}">{{ f.estado_texto }}</span>
+            {% for e in f.generales %}<span class="dm-importar-error">{{ e }}</span>{% endfor %}
+            {% for a in f.avisos %}<span class="dm-importar-aviso">{{ a }}</span>{% endfor %}
+          </td>
+          {% for c in f.celdas %}
+          <td data-etiqueta="{{ c.etiqueta }}"{% if c.errores %} class="dm-importar-mal" aria-invalid="true"{% elif c.cambia %} class="dm-importar-cambia"{% endif %}>
+            <span class="dm-importar-valor">{{ c.texto|default:"—" }}</span>
+            {% for e in c.errores %}<span class="dm-importar-error">{{ e }}</span>{% endfor %}
+          </td>
+          {% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <form class="dm-importar-acciones" method="post">
+    {% csrf_token %}
+    <input type="hidden" name="token" value="{{ token }}">
+    {% if resultado.valido and not resultado.aplicables %}
+      <p class="dm-importar-nota">Todo está igual a lo que ya hay: no hay nada que importar.</p>
+    {% elif resultado.valido %}
+      <p class="dm-importar-tenue">Se guarda todo junto: si algo falla, no se guarda nada.</p>
+      <button class="dm-importar-btn dm-importar-btn-primario" type="submit" name="accion" value="confirmar">Importar {{ resultado.aplicables|length }} fila{{ resultado.aplicables|length|pluralize }}</button>
+    {% elif permitir_saltar and resultado.aplicables %}
+      <input type="hidden" name="saltar" value="1">
+      <p class="dm-importar-nota">Las {{ conteo.con_error }} filas con error se saltan y se importan las demás.</p>
+      <button class="dm-importar-btn dm-importar-btn-primario" type="submit" name="accion" value="confirmar">Importar sin las filas con error</button>
+    {% else %}
+      <p class="dm-importar-nota">Corrige las filas marcadas en el Excel y vuelve a subirlo. No se guardó nada.</p>
+    {% endif %}
+    <button class="dm-importar-btn" type="submit" name="accion" value="cancelar" formnovalidate>{% if resultado.valido or permitir_saltar and resultado.aplicables %}Cancelar{% else %}Subir otro archivo{% endif %}</button>
+  </form>
+  {% endif %}
+</main>
+{% endblock %}

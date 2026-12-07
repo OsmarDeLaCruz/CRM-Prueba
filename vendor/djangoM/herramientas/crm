@@ -1,0 +1,264 @@
+#!/usr/bin/env -S uv run --quiet --no-project --script
+# /// script
+# requires-python = ">=3.11"
+# ///
+"""Opera un CRM de djangoM en su servidor por SSH, solo por la puerta de las acciones y los arreglos.
+
+    crm [--config RUTA] [--mostrar] <cliente> catalogo [--json]
+    crm <cliente> esquema <accion>
+    crm <cliente> ejecutar <accion> --datos JSON [--de-verdad] [--clave K] [--confirmacion N] [--json]
+    crm <cliente> arreglo <comando> [--de-verdad --respaldo R] [--clave K] [argumentos del arreglo]
+    crm <cliente> arreglo --lista
+    crm <cliente> estado
+
+Config en ~/Chamba/<cliente>/despliegue/crm.toml (o --config); detalle y riesgos en docs/operacion-por-ssh.md.
+`ejecutar` y `arreglo` simulan salvo `--de-verdad`, y siempre corren como el `usuario` de la config (la cuenta
+`agente`). Cualquier otra orden (shell, dbshell, migrate, flush, loaddata, una orden libre) se rechaza: la llave SSH
+lo permitiría todo, así que la disciplina vive aquí. Cada corrida deja una línea en
+~/Chamba/<cliente>/.agents/operaciones.log. `--mostrar` imprime el comando sin correrlo.
+
+Solo stdlib, Python 3.11 o más (tomllib); el shebang lo pide a uv porque el python3 de macOS es 3.9. CHAMBA_RAIZ cambia la raíz (~/Chamba), para pruebas.
+"""
+
+import argparse
+import json
+import os
+import re
+import shlex
+import subprocess
+import sys
+import tomllib
+from datetime import datetime
+from pathlib import Path
+
+ORDENES = ("catalogo", "esquema", "ejecutar", "arreglo", "estado")
+MODOS = ("systemd", "coolify", "local")
+LLAVES = {"host", "modo", "ruta", "contenedor", "filtro", "usuario", "python", "entorno", "workdir"}
+# Se rechazan también como nombre de arreglo, antes de llegar al servidor (que de todos modos los rechaza).
+PROHIBIDAS = {"shell", "dbshell", "migrate", "flush", "loaddata", "sqlflush", "createsuperuser", "changepassword",
+              "runserver", "makemigrations", "squashmigrations", "reset_db", "shell_plus"}  # fmt: skip
+NOMBRE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
+COMANDO = re.compile(r"^[a-z_][a-z0-9_]*$")
+ACCION = re.compile(r"^[a-z_][a-z0-9_]*(\.[a-z_][a-z0-9_]*)+$")
+# Patrones conservadores para lo que va a ssh y docker: nada que empiece con '-' (se leería como opción) ni que pida
+# comillas raras.
+PATRONES = {
+    "host": re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.@-]*$"),
+    "contenedor": re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*$"),
+    "filtro": re.compile(r"^[a-z]+=[A-Za-z0-9][A-Za-z0-9_.:/=-]*$"),
+    "workdir": re.compile(r"^/[A-Za-z0-9_./-]*$"),
+    "ruta": re.compile(r"^/[A-Za-z0-9_./-]*$"),
+    "entorno": re.compile(r"^/[A-Za-z0-9_./-]*$"),
+    "usuario": NOMBRE,
+}
+# Opciones del arreglo que pone el envoltorio o que no se permiten (las dos primeras listas), y las que se aceptan solo
+# escritas completas. Django deja abreviar (`--usu` = `--usuario`), así que cualquier prefijo de estas se rechaza.
+PUESTAS = ("--usuario", "--simular", "--settings", "--pythonpath")
+COMPLETAS = ("--de-verdad", "--respaldo", "--clave")
+CLAVE_MAX = 100
+
+
+class Rechazo(Exception):
+    """Una orden o una config que el envoltorio no deja pasar. Sale con código 2."""
+
+
+def raiz() -> Path:
+    return Path(os.environ.get("CHAMBA_RAIZ") or Path.home() / "Chamba")
+
+
+def cargar_config(cliente: str, ruta: str | None) -> dict:
+    archivo = Path(ruta) if ruta else raiz() / cliente / "despliegue" / "crm.toml"
+    if not archivo.is_file():
+        raise Rechazo(f"no existe la config {archivo}")
+    with archivo.open("rb") as f:
+        cfg = tomllib.load(f)
+    return validar_config(cfg)
+
+
+def validar_config(cfg: dict) -> dict:
+    sobran = set(cfg) - LLAVES
+    if sobran:
+        raise Rechazo(f"llaves desconocidas en crm.toml: {', '.join(sorted(sobran))} (ahí no van secretos)")
+    modo = cfg.get("modo")
+    if modo not in MODOS:
+        raise Rechazo(f"modo debe ser uno de {', '.join(MODOS)}")
+    for llave, valor in cfg.items():
+        if not isinstance(valor, str) or not valor.strip():
+            raise Rechazo(f"{llave} debe ser un texto no vacío")
+        if valor.startswith("-"):
+            raise Rechazo(f"{llave} no puede empezar con '-'")
+        if llave in PATRONES and not PATRONES[llave].match(valor):
+            raise Rechazo(f"{llave} tiene caracteres no permitidos: {valor!r}")
+    if modo != "local" and "host" not in cfg:
+        raise Rechazo("falta host (alias de ~/.ssh/config)")
+    if modo in ("systemd", "local") and "ruta" not in cfg:
+        raise Rechazo(f"el modo {modo} necesita ruta")
+    if modo == "coolify" and ("contenedor" in cfg) == ("filtro" in cfg):
+        raise Rechazo("el modo coolify necesita contenedor o filtro (uno de los dos)")
+    if "entorno" in cfg and modo != "systemd":
+        raise Rechazo("entorno solo aplica al modo systemd")
+    return {"usuario": "agente", **cfg}
+
+
+def argumentos_manage(orden: str, args: list[str], usuario: str) -> tuple[list[str], str, str]:
+    """(argumentos de manage.py, etiqueta para la bitácora, simular|de-verdad|lectura). Lanza Rechazo."""
+    if orden not in ORDENES:
+        raise Rechazo(f"orden no permitida: {orden!r} (permitidas: {', '.join(ORDENES)})")
+    if orden == "catalogo":
+        extra = _solo_banderas(args, {"--json"})
+        return ["accion", "catalogo", "--usuario", usuario, *extra], "catalogo", "lectura"
+    if orden == "esquema":
+        if len(args) != 1 or not ACCION.match(args[0]):
+            raise Rechazo("uso: esquema <accion>")
+        return ["accion", "esquema", args[0]], f"esquema {args[0]}", "lectura"
+    if orden == "estado":
+        if args:
+            raise Rechazo("estado no lleva argumentos")
+        return ["djangom_estado"], "estado", "lectura"
+    if orden == "ejecutar":
+        return _ejecutar(args, usuario)
+    return _arreglo(args, usuario)
+
+
+def _solo_banderas(args: list[str], permitidas: set[str]) -> list[str]:
+    for a in args:
+        if a not in permitidas:
+            raise Rechazo(f"argumento no permitido: {a!r}")
+    return list(args)
+
+
+def _ejecutar(args: list[str], usuario: str):
+    p = _Parser(prog="crm <cliente> ejecutar")
+    p.add_argument("accion")
+    p.add_argument("--datos", required=True)
+    p.add_argument("--de-verdad", action="store_true")
+    p.add_argument("--clave", default="")
+    p.add_argument("--confirmacion", type=int)
+    p.add_argument("--json", action="store_true")
+    o = p.parse_args(args)
+    if len(o.clave) > CLAVE_MAX:
+        raise Rechazo(f"--clave pasa de {CLAVE_MAX} caracteres")
+    if not ACCION.match(o.accion):
+        raise Rechazo(f"nombre de acción inválido: {o.accion!r}")
+    try:
+        json.loads(o.datos)
+    except json.JSONDecodeError as error:
+        raise Rechazo(f"--datos no es JSON válido: {error}") from None
+    salida = ["accion", "ejecutar", o.accion, "--usuario", usuario, "--datos", o.datos]
+    if not o.de_verdad:
+        salida.append("--simular")
+    if o.clave:
+        salida += ["--clave", o.clave]
+    if o.confirmacion is not None:
+        salida += ["--confirmacion", str(o.confirmacion)]
+    if o.json:
+        salida.append("--json")
+    return salida, f"ejecutar {o.accion}", "de-verdad" if o.de_verdad else "simular"
+
+
+def _arreglo(args: list[str], usuario: str):
+    if args == ["--lista"]:
+        return ["arreglo", "--lista"], "arreglo --lista", "lectura"
+    if not args or not COMANDO.match(args[0]):
+        raise Rechazo("uso: arreglo <comando> [argumentos]  (o arreglo --lista)")
+    comando, resto = args[0], args[1:]
+    if comando in PROHIBIDAS or comando in {"arreglo", "accion"}:
+        raise Rechazo(f"{comando!r} no es un arreglo: no se corre por el envoltorio")
+    for a in resto:
+        if not a.startswith("--"):
+            continue
+        nombre = a.split("=", 1)[0]
+        if any(o.startswith(nombre) for o in PUESTAS):
+            raise Rechazo(f"{nombre} lo pone el envoltorio o no se permite (ni abreviado): quítalo")
+        if any(o.startswith(nombre) and o != nombre for o in COMPLETAS):
+            raise Rechazo(f"{nombre}: escribe la opción completa ({', '.join(COMPLETAS)})")
+    for i, a in enumerate(resto):
+        if a.startswith("--clave="):
+            clave = a.split("=", 1)[1]
+        elif a == "--clave" and i + 1 < len(resto):
+            clave = resto[i + 1]
+        else:
+            continue
+        if len(clave) > CLAVE_MAX:
+            raise Rechazo(f"--clave pasa de {CLAVE_MAX} caracteres")
+    de_verdad = "--de-verdad" in resto
+    resto = [a for a in resto if a != "--de-verdad"]
+    salida = ["arreglo", comando, "--usuario", usuario, "--de-verdad" if de_verdad else "--simular", *resto]
+    return salida, f"arreglo {comando}", "de-verdad" if de_verdad else "simular"
+
+
+class _Parser(argparse.ArgumentParser):
+    def __init__(self, **kwargs):
+        super().__init__(allow_abbrev=False, **kwargs)
+
+    def error(self, message):
+        raise Rechazo(message)
+
+
+def comando(cfg: dict, manage: list[str]) -> tuple[list[str], str | None]:
+    """(argv local, cwd). Nada pasa por un shell local; lo remoto es un solo texto con cada pieza en shlex.quote."""
+    modo = cfg["modo"]
+    if modo == "local":
+        python = shlex.split(cfg.get("python", sys.executable))
+        return [*python, "manage.py", *manage], cfg["ruta"]
+    q = shlex.quote
+    if modo == "systemd":
+        python = shlex.split(cfg.get("python", "uv run python"))
+        remoto = f"cd {q(cfg['ruta'])} && "
+        if "entorno" in cfg:
+            remoto += f"set -a && . {q(cfg['entorno'])} && set +a && "
+        remoto += " ".join(q(x) for x in [*python, "manage.py", *manage])
+    else:
+        python = shlex.split(cfg.get("python", "python"))
+        exec_ = ["docker", "exec"] + (["-w", cfg["workdir"]] if "workdir" in cfg else [])
+        if "contenedor" in cfg:
+            remoto = " ".join(q(x) for x in [*exec_, cfg["contenedor"], *python, "manage.py", *manage])
+        else:
+            busca = f"c=$(docker ps -q --filter {q(cfg['filtro'])} | head -n 1)"
+            falla = f"{{ echo {q('crm: ningún contenedor cumple el filtro ' + cfg['filtro'])} >&2; exit 3; }}"
+            corre = " ".join(q(x) for x in exec_) + ' "$c" ' + " ".join(q(x) for x in [*python, "manage.py", *manage])
+            remoto = f'{busca} && [ -n "$c" ] || {falla}; {corre}'
+    return ["ssh", "-o", "BatchMode=yes", "--", cfg["host"], remoto], None
+
+
+def anotar(cliente: str, etiqueta: str, modo: str, codigo: int) -> None:
+    carpeta = raiz() / cliente / ".agents"
+    carpeta.mkdir(parents=True, exist_ok=True)
+    fecha = datetime.now().astimezone().isoformat(timespec="seconds")
+    with (carpeta / "operaciones.log").open("a", encoding="utf-8") as f:
+        f.write(f"{fecha}\t{etiqueta}\t{modo}\tsalida={codigo}\n")
+
+
+def main(argv: list[str]) -> int:
+    p = _Parser(prog="crm", description="Opera un CRM de djangoM por SSH (ver docs/operacion-por-ssh.md).")
+    p.add_argument("--config")
+    p.add_argument("--mostrar", action="store_true", help="Imprime el comando y no lo corre.")
+    p.add_argument("cliente")
+    p.add_argument("orden")
+    p.add_argument("args", nargs=argparse.REMAINDER)
+    try:
+        o = p.parse_args(argv)
+        if not NOMBRE.match(o.cliente):
+            raise Rechazo(f"cliente inválido: {o.cliente!r}")
+        if o.orden not in ORDENES:
+            raise Rechazo(f"orden no permitida: {o.orden!r} (permitidas: {', '.join(ORDENES)})")
+        cfg = cargar_config(o.cliente, o.config)
+        manage, etiqueta, modo = argumentos_manage(o.orden, o.args, cfg["usuario"])
+        local, cwd = comando(cfg, manage)
+    except Rechazo as error:
+        print(f"crm: {error}", file=sys.stderr)
+        return 2
+    if o.mostrar:
+        print(shlex.join(local) + (f"   (en {cwd})" if cwd else ""))
+        return 0
+    try:
+        codigo = subprocess.run(local, cwd=cwd, check=False).returncode
+    except OSError as error:
+        print(f"crm: no se pudo correr {local[0]}: {error}", file=sys.stderr)
+        codigo = 127
+    anotar(o.cliente, etiqueta, modo, codigo)
+    return codigo
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

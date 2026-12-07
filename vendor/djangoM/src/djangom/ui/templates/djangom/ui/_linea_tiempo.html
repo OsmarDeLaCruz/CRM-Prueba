@@ -1,0 +1,22 @@
+{% comment %}Línea de tiempo por día (djangom.ui.registro.agrupar_por_dia). El tag agrupa solo:
+  {% load djangom_registro %}{% linea_tiempo eventos titulo="Actividad" vacio="Sin movimientos todavía." %}
+Con include hay que pasar los grupos ya armados: {% include "djangom/ui/_linea_tiempo.html" with grupos=grupos %}
+A la derecha va la hora si el grupo es de un solo día y la fecha corta si junta varios.{% endcomment %}
+<section class="dm-linea-tiempo">
+  {% if titulo %}<h2 class="dm-lt-titulo">{{ titulo }}</h2>{% endif %}
+  {% for grupo in grupos %}
+  <h3 class="dm-lt-dia">{{ grupo.rotulo }}</h3>
+  <ol class="dm-lt-eventos">
+    {% for fila in grupo.eventos %}{% with e=fila.evento %}<li class="dm-lt-evento">
+      <span class="dm-lt-icono"{% if e.tono %} data-tono="{{ e.tono }}"{% endif %} aria-hidden="true">{% if e.icono %}{{ e.icono }}{% else %}<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.5" fill="currentColor"/></svg>{% endif %}</span>
+      <div class="dm-lt-cuerpo">
+        <p class="dm-lt-titulo-evento">{% if e.url %}<a href="{{ e.url }}">{{ e.titulo }}</a>{% else %}{{ e.titulo }}{% endif %}</p>
+        {% if e.detalle or e.autor %}<p class="dm-lt-detalle">{{ e.detalle|default_if_none:"" }}{% if e.detalle and e.autor %} · {% endif %}{% if e.autor %}{{ e.autor }}{% endif %}</p>{% endif %}
+      </div>
+      <time datetime="{{ fila.iso }}" title="{{ fila.completo }}">{{ fila.marca }}</time>
+    </li>{% endwith %}{% endfor %}
+  </ol>
+  {% empty %}
+  <p class="dm-lt-vacio">{{ vacio|default:"Sin actividad todavía." }}</p>
+  {% endfor %}
+</section>

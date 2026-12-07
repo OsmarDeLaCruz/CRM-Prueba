@@ -1,0 +1,74 @@
+{% extends plantilla_base %}{% load static djangom_formato %}
+{% comment %}Detalle de referencia (vistas.detalle). `comentarios` ya viene filtrado por lo que este usuario puede leer.{% endcomment %}
+{% block title %}{{ t.folio }}{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'djangom/auditoria/auditoria.css' %}">
+{% if con_adjuntos %}<link rel="stylesheet" href="{% static 'djangom/adjuntos/adjuntos.css' %}">
+<script src="{% static 'djangom/adjuntos/adjuntos.js' %}" defer></script>{% endif %}{% endblock %}
+{% block encabezado %}{{ t.folio }} · {{ t.asunto }}{% endblock %}
+{% block acciones %}{% if puede_escribir %}<a class="dm-btn" href="{% url 'djangom_servicio:editar' t.pk %}">Editar</a>{% endif %}{% endblock %}
+{% block contenido %}
+<p>
+  <span class="dm-chip" data-tono="{{ t.estado.tono }}">{{ t.estado.nombre }}</span>
+  <span class="dm-chip" data-tono="neutro">{{ t.get_prioridad_display }}</span>
+  {% if t.reloj.vencido %}<span class="dm-chip" data-tono="error">Vencido</span>{% endif %}
+  {% if t.reloj.detenido and not t.estado.final %}<span class="dm-chip" data-tono="aviso">Reloj en pausa</span>{% endif %}
+  {% if t.contaminado %}<span class="dm-chip" data-tono="aviso">Texto de fuera</span>{% endif %}
+</p>
+<section class="dm-tarjeta" aria-labelledby="dm-servicio-datos">
+  <h2 id="dm-servicio-datos">Datos</h2>
+  <dl class="dm-dl">
+    <dt>Contacto</dt><dd>{% if puede_ver_contacto %}<a href="{% url 'djangom_contactos:detalle' t.contacto_id %}">{{ t.contacto.nombre }}</a>{% else %}{{ t.contacto.nombre }}{% endif %}</dd>
+    <dt>Categoría</dt><dd>{{ t.categoria.nombre|default:"Sin categoría" }}</dd>
+    <dt>Asignado</dt><dd>{% if t.asignado %}{{ t.asignado.get_full_name|default:t.asignado.get_username }}{% else %}Sin asignar{% if puede_editar and not t.estado.final %}
+      <form method="post" action="{% url 'djangom_servicio:tomar' t.pk %}">{% csrf_token %}<button class="dm-btn dm-btn-chico" type="submit">Tomar</button></form>{% endif %}{% endif %}</dd>
+    <dt>Vence la respuesta</dt><dd>{% if t.primera_respuesta %}Respondido el {{ t.primera_respuesta|fecha_hora }}{% elif t.vence_respuesta %}{{ t.vence_respuesta|fecha_hora }}{% else %}Sin vencimiento{% endif %}</dd>
+    <dt>Vence la resolución</dt><dd>{% if t.resuelto_en %}Resuelto el {{ t.resuelto_en|fecha_hora }}{% elif t.vence_resolucion %}{{ t.vence_resolucion|fecha_hora }}{% else %}Sin vencimiento{% endif %}</dd>
+    <dt>Descripción</dt><dd>{{ t.descripcion|linebreaksbr|default:"Sin descripción" }}</dd>
+  </dl>
+</section>
+{% if puede_escribir %}
+<section class="dm-tarjeta" aria-labelledby="dm-servicio-acciones">
+  <h2 id="dm-servicio-acciones">Acciones</h2>
+  {% if t.estado.final %}
+  <form autocomplete="off" method="post" action="{% url 'djangom_servicio:reabrir' t.pk %}" class="dm-form">{% csrf_token %}
+    <div class="dm-campo"><label for="dm-servicio-motivo">Motivo</label><input id="dm-servicio-motivo" name="motivo" maxlength="1000"></div>
+    <button class="dm-btn" type="submit">Reabrir</button>
+  </form>
+  {% endif %}
+  <form autocomplete="off" method="post" action="{% url 'djangom_servicio:estado' t.pk %}" class="dm-form">{% csrf_token %}
+    <div class="dm-campo"><label for="dm-servicio-estado">Estado</label>
+      <select id="dm-servicio-estado" name="estado">{% for e in estados %}<option value="{{ e.pk }}"{% if e.pk == t.estado_id %} selected{% endif %}>{{ e.nombre }}</option>{% endfor %}</select></div>
+    <button class="dm-btn" type="submit">Cambiar estado</button>
+  </form>
+  <form autocomplete="off" method="post" action="{% url 'djangom_servicio:prioridad' t.pk %}" class="dm-form">{% csrf_token %}
+    <div class="dm-campo"><label for="dm-servicio-prioridad">Prioridad</label>
+      <select id="dm-servicio-prioridad" name="prioridad">{% for valor, nombre in prioridades %}<option value="{{ valor }}"{% if valor == t.prioridad %} selected{% endif %}>{{ nombre }}</option>{% endfor %}</select></div>
+    <button class="dm-btn" type="submit">Cambiar prioridad</button>
+  </form>
+  <form autocomplete="off" method="post" action="{% url 'djangom_servicio:asignar' t.pk %}" class="dm-form">{% csrf_token %}
+    <div class="dm-campo"><label for="dm-servicio-asignado">Asignado</label>
+      <select id="dm-servicio-asignado" name="asignado"><option value="">Sin asignar</option>{% for u in asignables %}<option value="{{ u.pk }}"{% if u.pk == t.asignado_id %} selected{% endif %}>{{ u.get_full_name|default:u.get_username }}</option>{% endfor %}</select></div>
+    <button class="dm-btn" type="submit">Asignar</button>
+  </form>
+</section>
+{% endif %}
+<section class="dm-tarjeta" aria-labelledby="dm-servicio-comentarios">
+  <h2 id="dm-servicio-comentarios">Comentarios</h2>
+  {% for c in comentarios %}
+  <article data-comentario="{{ c.pk }}">
+    <p><strong>{% if c.externo %}{{ c.autor_externo|default:"Cliente" }}{% elif c.autor %}{{ c.autor.get_full_name|default:c.autor.get_username }}{% else %}El sistema{% endif %}</strong>
+      · {{ c.creado|fecha_hora }} <span class="dm-chip" data-tono="{% if c.publico %}activo{% else %}neutro{% endif %}">{% if c.publico %}Público{% else %}Interno{% endif %}</span></p>
+    <p>{{ c.texto|linebreaksbr }}</p>
+  </article>
+  {% empty %}<p>Sin comentarios.</p>{% endfor %}
+  {% if form_comentario %}
+  <form autocomplete="off" method="post" action="{% url 'djangom_servicio:comentar' t.pk %}" class="dm-form">{% csrf_token %}
+    {% include "djangom/ui/_campo.html" with campo=form_comentario.texto ancho="completo" %}
+    {% include "djangom/ui/_campo.html" with campo=form_comentario.publico %}
+    <button class="dm-btn dm-btn-primario" type="submit">Comentar</button>
+  </form>
+  {% endif %}
+</section>
+{% if con_adjuntos %}{% include "djangom/adjuntos/del_objeto.html" with objeto=t %}{% endif %}
+<div class="dm-tarjeta" id="historial">{% include "djangom/auditoria/historial.html" with registros=registros titulo_historial="Historial" %}</div>
+{% endblock %}

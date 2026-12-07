@@ -1,0 +1,71 @@
+{% extends plantilla_base %}{% load static djangom_formato %}
+{% block title %}Portal · COEBSA{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'comercial/levantamientos.css' %}">{% endblock %}
+{% block encabezado %}{{ cliente.nombre_comercial|default:cliente.nombre }}{% endblock %}
+{% block contenido %}
+{% include "djangom/ui/_pestanas.html" with pestanas=pestanas etiqueta="Secciones del portal" %}
+{% if actual == "piezas" %}
+<form class="dm-filtros co-separado" method="get" role="search" aria-label="Buscar piezas">
+  <input type="hidden" name="pestana" value="piezas">
+  <div class="dm-campo"><label for="pt-q">Buscar</label><input id="pt-q" type="search" name="q" value="{{ q }}" placeholder="Clave, descripción, alias o equipo"></div>
+  <button class="dm-btn" type="submit">Buscar</button>
+</form>
+{% if piezas %}
+<form class="dm-form co-separado" method="post" action="{% url 'portal:solicitar' %}">{% csrf_token %}
+  <ul class="co-piezas">{% for p, d in piezas %}
+    <li class="dm-tarjeta co-pieza">
+      <p class="co-tenue co-folio">{{ p.producto.codigo }}</p>
+      <p><strong>{{ p.alias_cliente|default:p.producto.nombre }}</strong></p>
+      {% if p.alias_cliente %}<p class="co-tenue">{{ p.producto.nombre }}</p>{% endif %}
+      {% if p.equipo_relacionado %}<p class="co-tenue">Equipo: {{ p.equipo_relacionado }}</p>{% endif %}
+      <p><span class="dm-chip" data-tono="{{ d.tono }}">{{ d.texto }}{% if d.cantidad is not None %} · {{ d.cantidad|cantidad }}{% endif %}</span></p>
+      <div class="dm-campo"><label for="pt-c{{ p.producto_id }}">Cantidad a cotizar</label>
+        <input id="pt-c{{ p.producto_id }}" type="number" name="cantidad_{{ p.producto_id }}" min="0" step="1" inputmode="numeric" placeholder="0"></div>
+    </li>{% endfor %}
+  </ul>
+  <section class="dm-tarjeta co-separado">
+    <div class="dm-campo" data-ancho="completo"><label for="pt-mensaje">Comentarios</label><textarea id="pt-mensaje" name="mensaje" maxlength="2000" rows="3"></textarea></div>
+    <div class="dm-acciones"><button class="dm-btn dm-btn-primario" type="submit">Enviar solicitud</button></div>
+  </section>
+</form>
+{% else %}<section class="dm-tarjeta co-separado"><p class="dm-vacio">{% if q %}Ninguna pieza coincide con «{{ q }}».{% else %}Todavía no hay piezas en tu portal.{% endif %}</p></section>{% endif %}
+{% elif actual == "equipos" %}
+{% if equipos %}<table class="dm-tabla co-separado" data-compacta>
+  <thead><tr><th scope="col">Equipo</th><th scope="col">Serie</th><th scope="col">Área</th><th scope="col">Origen</th><th scope="col">Acta</th><th scope="col">Entrega</th></tr></thead>
+  <tbody>{% for e in equipos %}<tr>
+    <td data-etiqueta="Equipo" data-movil="titulo">{{ e.equipo|default:"—" }}</td>
+    <td data-etiqueta="Serie" data-movil="meta">{{ e.serie|default:"—" }}</td><td data-etiqueta="Área"{% if e.area %} data-movil="meta"{% endif %}>{{ e.area|default:"—" }}</td>
+    <td data-etiqueta="Origen" data-movil="estado"><span class="dm-chip" data-tono="{{ e.tono }}">{{ e.origen }}</span></td>
+    <td data-etiqueta="Acta">{{ e.acta|default:"—" }}</td><td data-etiqueta="Entrega"{% if e.entrega %} data-movil="meta"{% endif %}>{{ e.entrega|fecha_corta|default:"—" }}</td>
+  </tr>{% endfor %}</tbody>
+</table>{% else %}<section class="dm-tarjeta co-separado"><p class="dm-vacio">Todavía no hay equipos registrados.</p></section>{% endif %}
+{% elif actual == "remisiones" %}
+{% if remisiones %}<table class="dm-tabla co-separado" data-compacta>
+  <thead><tr><th scope="col">Folio</th><th scope="col">Fecha</th><th scope="col">Tipo</th><th scope="col">Estado</th><th scope="col">Su OC</th></tr></thead>
+  <tbody>{% for r in remisiones %}<tr>
+    <td data-etiqueta="Folio" data-movil="meta">{{ r.folio }}</td><td data-etiqueta="Fecha" data-movil="meta">{{ r.fecha|fecha_corta }}</td>
+    <td data-etiqueta="Tipo" data-movil="titulo">{{ r.get_tipo_display }}</td><td data-etiqueta="Estado" data-movil="estado"><span class="dm-chip" data-tono="neutro">{{ r.get_estado_display }}</span></td>
+    <td data-etiqueta="Su OC">{{ r.oc_cliente|default:"—" }}</td>
+  </tr>{% endfor %}</tbody>
+</table>{% else %}<section class="dm-tarjeta co-separado"><p class="dm-vacio">Todavía no hay remisiones.</p></section>{% endif %}
+{% elif actual == "visita" %}
+<form class="dm-form co-separado" method="post" action="?pestana=visita" novalidate>{% csrf_token %}
+  <section class="dm-tarjeta">
+    <h2>Solicitar visita</h2>
+    <p class="co-tenue">Tu asesor de COEBSA recibe la solicitud y te contacta para confirmar la visita.</p>
+    {% if form_visita.non_field_errors %}<ul class="dm-errores">{% for e in form_visita.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+    <div class="co-campos">{% for campo in form_visita %}{% include "djangom/ui/_campo.html" with campo=campo %}{% endfor %}</div>
+    <div class="dm-acciones"><button class="dm-btn dm-btn-primario" type="submit">Enviar solicitud de visita</button></div>
+  </section>
+</form>
+{% else %}
+{% if solicitudes %}<table class="dm-tabla co-separado" data-compacta>
+  <thead><tr><th scope="col">Fecha</th><th scope="col">Pieza o visita</th><th scope="col">Cantidad</th><th scope="col">Estado</th></tr></thead>
+  <tbody>{% for s, tono in solicitudes %}<tr>
+    <td data-etiqueta="Fecha" data-movil="meta">{{ s.fecha|fecha_corta }}</td>{% if s.es_visita %}<td data-etiqueta="Visita" data-movil="titulo">Visita · {{ s.get_tipo_visita_display }} ({% if s.prioridad == "urgente" %}urgente{% else %}programada, {{ s.fecha_preferida|fecha_corta }}{% endif %})</td>
+    <td data-etiqueta="Cantidad" class="dm-cifra">—</td>{% else %}<td data-etiqueta="Pieza" data-movil="titulo">{{ s.producto.codigo }} · {{ s.producto.nombre }}</td>
+    <td data-etiqueta="Cantidad" class="dm-cifra" data-movil="cifra">{{ s.cantidad|cantidad }}</td>{% endif %}<td data-etiqueta="Estado" data-movil="estado"><span class="dm-chip" data-tono="{{ tono }}">{{ s.get_estado_display }}</span></td>
+  </tr>{% endfor %}</tbody>
+</table>{% else %}<section class="dm-tarjeta co-separado"><p class="dm-vacio">Todavía no has enviado solicitudes.</p></section>{% endif %}
+{% endif %}
+{% endblock %}

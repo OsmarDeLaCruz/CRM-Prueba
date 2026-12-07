@@ -1,0 +1,6 @@
+{% comment %}Modo oscuro de la cuenta (nucleo.vistas.cambiar_tema): un botón que alterna. En oscuro, el color de fondo que la
+cuenta eligió se contempla; «Según la empresa» (lo predeterminado) deja el fondo neutro.{% endcomment %}
+<form class="co-tema" method="post" action="{% url 'cambiar_tema' %}">
+  {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+  <button type="submit" name="oscuro" value="{% if marco.tema_oscuro %}0{% else %}1{% endif %}" class="co-tema-boton" aria-pressed="{% if marco.tema_oscuro %}true{% else %}false{% endif %}">{% if marco.tema_oscuro %}Modo claro{% else %}Modo oscuro{% endif %}</button>
+</form>

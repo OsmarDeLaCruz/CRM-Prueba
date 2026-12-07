@@ -1,0 +1,6 @@
+{% extends plantilla_base %}
+{% block title %}Enlace no válido{% endblock %}
+{% block encabezado %}Este enlace ya no sirve{% endblock %}
+{% block contenido %}
+<p>Los enlaces se usan una sola vez y caducan. Pide uno nuevo desde <a href="{% url 'djangom_portal:recuperar' %}">recuperar contraseña</a>.</p>
+{% endblock %}

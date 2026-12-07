@@ -1,0 +1,99 @@
+{% extends plantilla_base %}{% load static %}
+{% comment %}Detalle de referencia (vistas.detalle): datos, montos, comprobantes, cada transición que el usuario puede disparar y bitácora.{% endcomment %}
+{% block title %}{{ g.folio }}{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'djangom/auditoria/auditoria.css' %}">{% endblock %}
+{% block encabezado %}{{ g.folio }}{% endblock %}
+{% block acciones %}
+<a class="dm-btn" href="{% url 'djangom_gastos:lista' %}">Gastos</a>
+{% if puede_cambiar %}<a class="dm-btn" href="{% url 'djangom_gastos:editar' g.pk %}">Editar</a>{% endif %}
+{% if puede_enviar %}<form method="post" action="{% url 'djangom_gastos:enviar' g.pk %}">{% csrf_token %}<button class="dm-btn dm-btn-primario" type="submit">Enviar a aprobación</button></form>{% endif %}
+{% if puede_corregir %}<form method="post" action="{% url 'djangom_gastos:corregir' g.pk %}">{% csrf_token %}<button class="dm-btn" type="submit">Volver a borrador</button></form>{% endif %}
+{% if puede_revisar %}<form method="post" action="{% url 'djangom_gastos:aprobar' g.pk %}">{% csrf_token %}<button class="dm-btn dm-btn-primario" type="submit">Aprobar</button></form>{% endif %}
+{% endblock %}
+{% block contenido %}
+{% if g.estado == "rechazado" %}<p class="dm-aviso" data-tono="error"><strong>Rechazado:</strong> {{ g.motivo_rechazo }}</p>{% endif %}
+{% if g.estado == "cancelado" %}<p class="dm-aviso" data-tono="error"><strong>Cancelado:</strong> {{ g.motivo_cancelacion }}</p>{% endif %}
+{% if g.avisos %}<div class="dm-aviso" data-tono="aviso"><p><strong>Al registrarlo:</strong></p><ul>{% for a in g.avisos %}<li>{{ a }}</li>{% endfor %}</ul></div>{% endif %}
+<section class="dm-tarjeta">
+  <h2>Datos</h2>
+  <dl class="dm-dl">
+    <dt>Estado</dt><dd><span class="dm-chip" data-tono="{{ g.tono }}">{{ g.get_estado_display }}</span></dd>
+    <dt>Concepto</dt><dd>{{ g.concepto }}</dd>
+    <dt>Quién lo hizo</dt><dd>{{ g.hecho_por.get_full_name|default:g.hecho_por.get_username }}</dd>
+    <dt>Categoría</dt><dd>{{ g.categoria.nombre }}</dd>
+    <dt>Proveedor</dt><dd>{% if g.proveedor %}{{ g.proveedor.nombre }}{% else %}Sin proveedor{% endif %}</dd>
+    <dt>Fecha</dt><dd>{{ g.fecha|date:"d/m/Y" }}</dd>
+    <dt>Forma de pago</dt><dd>{{ g.get_forma_pago_display }}</dd>
+    {% if g.uuid %}<dt>UUID</dt><dd>{{ g.uuid }}</dd>{% endif %}
+    {% if g.notas %}<dt>Notas</dt><dd>{{ g.notas|linebreaksbr }}</dd>{% endif %}
+    {% if g.revisado_por %}<dt>Revisó</dt><dd>{{ g.revisado_por.get_full_name|default:g.revisado_por.get_username }}, {{ g.revisado_el|date:"d/m/Y" }}</dd>{% endif %}
+    {% if g.reembolso_referencia %}<dt>Reembolso</dt><dd>{{ g.reembolso_referencia }}, {{ g.reembolso_fecha|date:"d/m/Y" }}{% if g.reembolso_forma_pago %}, {{ g.get_reembolso_forma_pago_display }}{% endif %}{% if g.pago_id %}, recibo {{ g.pago.folio }}{% else %} (histórico, sin fila en pagos){% endif %}</dd>{% endif %}
+  </dl>
+</section>
+<section class="dm-tarjeta">
+  <h2>Importes</h2>
+  <dl class="dm-dl">
+    <dt>Subtotal</dt><dd class="dm-cifra">{{ g.subtotal }}</dd>
+    {% if g.descuento %}<dt>Descuento</dt><dd class="dm-cifra">{{ g.descuento }}</dd>{% endif %}
+    <dt>Impuestos trasladados</dt><dd class="dm-cifra">{{ g.traslados }}</dd>
+    {% if g.retenciones %}<dt>Impuestos retenidos</dt><dd class="dm-cifra">{{ g.retenciones }}</dd>{% endif %}
+    <dt>Total</dt><dd class="dm-cifra">{{ g.total }} {{ g.moneda }}</dd>
+    {% if g.moneda != "MXN" %}<dt>Tipo de cambio</dt><dd class="dm-cifra">{{ g.tipo_cambio }}</dd><dt>Total en pesos</dt><dd class="dm-cifra">{{ g.total_mxn }}</dd>{% endif %}
+  </dl>
+</section>
+<section class="dm-tarjeta">
+  <h2>Comprobantes</h2>
+  {% if comprobantes %}
+  <ul>
+    {% for a in comprobantes %}
+    <li><a href="{% url 'djangom_gastos:comprobante' g.pk a.pk %}">{{ a.nombre }}</a>{% if a.descripcion %} ({{ a.descripcion }}){% endif %}
+      {% if puede_cambiar %}<form method="post" action="{% url 'djangom_gastos:comprobante_quitar' g.pk a.pk %}">{% csrf_token %}<button class="dm-btn dm-btn-chico" type="submit">Quitar</button></form>{% endif %}</li>
+    {% endfor %}
+  </ul>
+  {% else %}<p>Sin comprobantes.</p>{% endif %}
+  {% if puede_cambiar %}
+  <form autocomplete="off" method="post" enctype="multipart/form-data" action="{% url 'djangom_gastos:comprobante_subir' g.pk %}">
+    {% csrf_token %}
+    <div class="dm-form"><div class="dm-campo"><label for="dm-gasto-archivo">Agregar comprobante</label><input id="dm-gasto-archivo" type="file" name="archivo" required></div></div>
+    <div class="dm-acciones"><button class="dm-btn" type="submit">Subir</button></div>
+  </form>
+  {% endif %}
+</section>
+{% if puede_revisar %}
+<form autocomplete="off" class="dm-tarjeta" method="post" action="{% url 'djangom_gastos:rechazar' g.pk %}">
+  {% csrf_token %}
+  <h2>Rechazar</h2>
+  <div class="dm-form"><div class="dm-campo"><label for="dm-gasto-rechazo">Motivo</label><input id="dm-gasto-rechazo" name="motivo" required maxlength="500"></div></div>
+  <div class="dm-acciones"><button class="dm-btn dm-btn-peligro" type="submit">Rechazar</button></div>
+</form>
+{% endif %}
+{% if puede_reembolsar %}
+<form autocomplete="off" class="dm-tarjeta" method="post" action="{% url 'djangom_gastos:reembolsar' g.pk %}">
+  {% csrf_token %}
+  <h2>Registrar reembolso</h2>
+  <div class="dm-form">
+    <div class="dm-campo"><label for="dm-gasto-referencia">Referencia del pago</label><input id="dm-gasto-referencia" name="referencia" required maxlength="100"></div>
+    <div class="dm-campo"><label for="dm-gasto-fecha">Fecha</label><input id="dm-gasto-fecha" type="date" name="fecha"></div>
+    <div class="dm-campo"><label for="dm-gasto-forma">Forma de pago</label><select id="dm-gasto-forma" name="forma_pago"><option value="">Sin indicar</option>{% for valor, texto in formas_sat %}<option value="{{ valor }}">{{ texto }}</option>{% endfor %}</select></div>
+  </div>
+  <div class="dm-acciones"><button class="dm-btn dm-btn-primario" type="submit">Registrar reembolso</button></div>
+</form>
+{% endif %}
+{% if puede_revertir_reembolso %}
+<form autocomplete="off" class="dm-tarjeta" method="post" action="{% url 'djangom_gastos:revertir_reembolso' g.pk %}">
+  {% csrf_token %}
+  <h2>Revertir el reembolso</h2>
+  <div class="dm-form"><div class="dm-campo"><label for="dm-gasto-motivo-reverso">Motivo</label><input id="dm-gasto-motivo-reverso" name="motivo" required maxlength="500"></div></div>
+  <div class="dm-acciones"><button class="dm-btn dm-btn-peligro" type="submit">Revertir</button></div>
+</form>
+{% endif %}
+{% if puede_cancelar %}
+<form autocomplete="off" class="dm-tarjeta" method="post" action="{% url 'djangom_gastos:cancelar' g.pk %}">
+  {% csrf_token %}
+  <h2>Cancelar</h2>
+  <div class="dm-form"><div class="dm-campo"><label for="dm-gasto-cancelar">Motivo</label><input id="dm-gasto-cancelar" name="motivo" required maxlength="500"></div></div>
+  <div class="dm-acciones"><button class="dm-btn dm-btn-peligro" type="submit">Cancelar gasto</button></div>
+</form>
+{% endif %}
+<section class="dm-tarjeta"><h2>Historial</h2>{% include "djangom/auditoria/historial.html" %}</section>
+{% endblock %}

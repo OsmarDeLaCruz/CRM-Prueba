@@ -1,0 +1,18 @@
+{% extends plantilla_base %}{% load djangom_formato %}
+{% block title %}Ajuste manual · COEBSA{% endblock %}
+{% block cabeza %}{{ block.super }}{% include "almacen/_cabeza.html" %}{% endblock %}
+{% block encabezado %}Ajuste manual de inventario{% endblock %}
+{% block contenido %}
+{% include "almacen/_migas.html" with actual="Ajuste manual" %}
+<p class="co-tenue co-subtitulo">Genera un movimiento de ajuste. Queda registrado con tu usuario y el motivo. Nunca deja existencias negativas.</p>
+{% if fijo %}<p class="dm-aviso">Existencia actual de <strong>{{ fijo.codigo }}</strong>: {{ existencia|cantidad }} {{ fijo.unidad_legible }}</p>{% endif %}
+<section class="dm-tarjeta">
+<form class="dm-form" method="post" data-dm-form>{% csrf_token %}
+  {% if form.non_field_errors %}<ul class="dm-errores">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  {% for campo in form %}{% include "djangom/ui/_campo.html" with campo=campo %}{% endfor %}
+  {% include "almacen/_claves.html" %}
+  <div class="dm-acciones"><a class="dm-btn" href="{% if fijo %}{% url 'almacen:producto_kardex' fijo.pk %}{% else %}{% url 'almacen:inventario' %}{% endif %}">Cancelar</a>
+  <button class="dm-btn dm-btn-primario" type="submit">Registrar ajuste</button></div>
+</form>
+</section>
+{% endblock %}

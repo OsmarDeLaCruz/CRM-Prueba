@@ -1,0 +1,35 @@
+{
+ "object": "whatsapp_business_account",
+ "entry": [
+  {
+   "id": "102290129340398",
+   "changes": [
+    {
+     "value": {
+      "messaging_product": "whatsapp",
+      "metadata": {
+       "display_phone_number": "15550783881",
+       "phone_number_id": "106540352242922"
+      },
+      "messages": [
+       {
+        "from": "16505551234",
+        "id": "wamid.SISTEMA",
+        "timestamp": "1750030080",
+        "type": "system",
+        "system": {
+         "body": "User changed",
+         "wa_id": "16505559999",
+         "type": "user_changed_user_id",
+         "user_id": "US.777",
+         "previous_user_id": "US.13491208655302741918"
+        }
+       }
+      ]
+     },
+     "field": "messages"
+    }
+   ]
+  }
+ ]
+}

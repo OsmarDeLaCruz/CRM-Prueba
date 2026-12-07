@@ -1,0 +1,42 @@
+{% extends plantilla_base %}{% load static djangom_formato djangom_iconos djangom_registro %}
+{% block title %}Acta {{ acta.folio }} · COEBSA{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'operacion/operacion.css' %}">
+<script src="{% static 'operacion/operacion.js' %}" defer></script>{% endblock %}
+{% block contenido %}
+<div class="dm-ficha" data-dm-paleta-contexto="En {{ acta.folio }}">
+<div class="dm-ficha-principal">
+{% cabecera_registro cab %}
+{% if puede_editar and acta.estado != "entregado" %}<form method="post" action="{% url 'operacion:equipo_estado' acta.pk %}" data-confirmar="¿Marcar el acta como entregada?" data-confirmar-detalle="Ya no se podrá editar; una corrección será una revisión nueva." data-confirmar-boton="Marcar entregada">{% csrf_token %}<input type="hidden" name="destino" value="entregado"><button class="dm-btn{% if siguiente == 'entregar' %} dm-btn-primario{% endif %}" type="submit"{% if faltantes %} disabled{% endif %} data-dm-comando="Marcar entregada {{ acta.folio }}">Marcar entregada</button></form>{% endif %}
+{% if editable %}<button class="dm-btn{% if siguiente == 'guardar' %} dm-btn-primario{% endif %}" type="submit" form="op-acta" data-dm-comando="Guardar {{ acta.folio }}">Guardar</button>{% endif %}
+{% if puede_editar and acta.estado == "borrador" %}<form method="post" action="{% url 'operacion:equipo_estado' acta.pk %}">{% csrf_token %}<input type="hidden" name="destino" value="validado"><button class="dm-btn dm-btn-fantasma" type="submit" data-dm-comando="Marcar validada {{ acta.folio }}">{% icon "check" tamano=16 %} Marcar validada</button></form>{% endif %}
+{% if puede_editar and acta.estado == "entregado" %}<button class="dm-btn" type="button" data-dm-abrir="op-dlg-revision" data-dm-comando="Nueva revisión de {{ acta.folio }}">Nueva revisión</button>{% endif %}
+{% if url_cotizar %}<a class="dm-btn dm-btn-fantasma" href="{{ url_cotizar }}" data-dm-comando="Cotizar refacción idéntica de {{ acta.folio }}">Cotizar refacción</a>{% endif %}
+<a class="dm-btn dm-btn-fantasma" href="{% url 'operacion:equipo_pdf' acta.pk %}" target="_blank" rel="noopener" data-dm-comando="PDF de {{ acta.folio }}">{% icon "download" tamano=16 %} PDF</a>
+{% endcabecera_registro %}
+{% if puede_editar %}{% if acta.estado == "entregado" %}<p class="dm-aviso" data-tono="neutro">El acta entregada no se edita. Para corregirla, saca una revisión nueva: vuelve a borrador como Rev. {{ acta.rev|add:1 }} y pide de nuevo las firmas.</p>
+{% elif faltantes %}<div class="dm-aviso" data-tono="aviso" role="status"><p><strong>Falta para entregar:</strong> {{ faltantes|join:", " }}.</p></div>{% endif %}{% endif %}
+
+<form id="op-acta" class="dm-form op-acta" method="post" action="{% url 'operacion:equipo_detalle' acta.pk %}">{% csrf_token %}
+  {% if form.non_field_errors %}<ul class="dm-errores">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  {% include "operacion/equipos/_secciones.html" %}
+  {% if editable %}<div class="dm-acciones"><button class="dm-btn" type="submit">Guardar</button></div>{% endif %}
+</form>
+
+{% include "operacion/equipos/_detalle_anexos.html" %}
+
+{% linea_tiempo eventos titulo="Actividad" vacio="Sin movimientos todavía." %}
+</div>
+<aside class="dm-ficha-lado" aria-label="Relacionados">
+  {% for rel in relacionados %}{% relacionados rel %}{% endfor %}
+  {% if not relacionados %}<section class="dm-relacionados"><h3 class="dm-rel-titulo"><span>Relacionados</span> <span class="dm-cuenta">0</span></h3><p class="dm-rel-vacio">Acta capturada a mano, sin OT ni remisión.</p></section>{% endif %}
+</aside>
+</div>
+
+{% if puede_editar and acta.estado == "entregado" %}<dialog id="op-dlg-revision" class="dm-dialogo">
+  <form class="dm-form" method="post" action="{% url 'operacion:equipo_revision' acta.pk %}">{% csrf_token %}
+    <h2>Nueva revisión del acta</h2>
+    <div class="dm-campo"><label for="campo-motivo">Qué se corrige</label><textarea id="campo-motivo" name="motivo" rows="3" required></textarea></div>
+    <div class="dm-acciones"><button class="dm-btn" type="button" data-dm-cerrar>Volver</button><button class="dm-btn dm-btn-primario" type="submit">Sacar revisión {{ acta.rev|add:1 }}</button></div>
+  </form>
+</dialog>{% endif %}
+{% endblock %}

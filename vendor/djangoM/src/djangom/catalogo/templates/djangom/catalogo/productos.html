@@ -1,0 +1,60 @@
+{% extends plantilla_base %}{% load static djangom_formato %}
+{% comment %}Listado del catálogo: búsqueda por código y nombre sin acentos, filtros, exportar a Excel y paginación.{% endcomment %}
+{% block title %}Catálogo{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'djangom/catalogo/catalogo.css' %}">{% endblock %}
+{% block encabezado %}Catálogo{% endblock %}
+{% block acciones %}
+<a class="dm-btn" href="{% url 'djangom_catalogo:listas' %}">Listas de precios</a>
+<a class="dm-btn" href="{% url 'djangom_catalogo:categorias' %}">Categorías</a>
+{% if puede.editar %}<a class="dm-btn dm-btn-primario" href="{% url 'djangom_catalogo:producto_nuevo' %}">Nuevo producto</a>{% endif %}
+{% endblock %}
+
+{% block contenido %}
+<form class="dm-filtros" method="get" role="search" aria-label="Buscar en el catálogo">
+  <div class="dm-campo dm-cat-buscar">
+    <label for="{{ filtro.q.id_for_label }}">Buscar</label>
+    <input type="search" name="q" id="{{ filtro.q.id_for_label }}" value="{{ filtro.q.value|default:'' }}" placeholder="Código o nombre" maxlength="120">
+  </div>
+  <div class="dm-campo"><label for="{{ filtro.categoria.id_for_label }}">{{ filtro.categoria.label }}</label>{{ filtro.categoria }}</div>
+  <div class="dm-campo"><label for="{{ filtro.tipo.id_for_label }}">{{ filtro.tipo.label }}</label>{{ filtro.tipo }}</div>
+  <div class="dm-campo"><label for="{{ filtro.estado.id_for_label }}">{{ filtro.estado.label }}</label>{{ filtro.estado }}</div>
+  <button class="dm-btn" type="submit">Filtrar</button>
+  {% if hay_filtros %}<a class="dm-btn" href="{% url 'djangom_catalogo:productos' %}">Quitar filtros</a>{% endif %}
+</form>
+
+{% if pagina.object_list %}
+<table class="dm-tabla dm-cat-productos">
+  <caption>{{ pagina.paginator.count }} producto{{ pagina.paginator.count|pluralize }}</caption>
+  <thead>
+    <tr><th scope="col">Código</th><th scope="col">Nombre</th><th scope="col">Categoría</th><th scope="col">Unidad</th>
+      <th scope="col">Clave SAT</th><th scope="col" class="dm-cifra">Precio base</th></tr>
+  </thead>
+  <tbody>
+    {% for p in pagina %}
+    <tr data-href="{% url 'djangom_catalogo:producto' p.pk %}">
+      <td data-etiqueta="Código"><a href="{% url 'djangom_catalogo:producto' p.pk %}">{{ p.codigo }}</a></td>
+      <td data-etiqueta="Nombre"><span>{{ p.nombre }}{% if p.tipo == "servicio" %} <span class="dm-chip" data-tono="activo">Servicio</span>{% endif %}{% if not p.activo %} <span class="dm-chip" data-tono="neutro">Archivado</span>{% endif %}</span></td>
+      <td data-etiqueta="Categoría">{{ p.ruta_categoria|default:"—" }}</td>
+      <td data-etiqueta="Unidad">{{ p.unidad_legible }}</td>
+      <td data-etiqueta="Clave SAT">{{ p.clave_prod_serv }}</td>
+      <td data-etiqueta="Precio base" class="dm-cifra">{% if p.sin_precio %}<span class="dm-chip" data-tono="aviso">Sin precio</span>{% else %}{{ p.precio|precio:p.moneda }}{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% include "djangom/catalogo/_paginacion.html" %}
+{% else %}
+<div class="dm-vacio">
+  {% if hay_filtros %}<h2>Sin resultados</h2><p>Nada en el catálogo con estos filtros.</p>
+  <a class="dm-btn" href="{% url 'djangom_catalogo:productos' %}">Quitar filtros</a>
+  {% else %}<h2>El catálogo está vacío</h2><p>Da de alta el primer producto o súbelos desde Excel.</p>
+  {% if puede.editar %}<a class="dm-btn dm-btn-primario" href="{% url 'djangom_catalogo:producto_nuevo' %}">Nuevo producto</a>{% endif %}{% endif %}
+</div>
+{% endif %}
+
+<div class="dm-acciones dm-cat-pie">
+  <a class="dm-btn dm-btn-chico" href="?{% if query %}{{ query }}&amp;{% endif %}exportar=xlsx" data-descarga="Generando Excel…">Exportar a Excel</a>
+  {% if puede.editar %}<a class="dm-btn dm-btn-chico" href="{% url 'djangom_catalogo:importar' %}">Importar desde Excel</a>{% endif %}
+  {% if puede.administrar %}<a class="dm-btn dm-btn-chico" href="{% url 'djangom_catalogo:ajuste' %}">Ajuste masivo de precios</a>{% endif %}
+</div>
+{% endblock %}

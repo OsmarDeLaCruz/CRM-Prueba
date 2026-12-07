@@ -1,0 +1,52 @@
+{% comment %}
+Barra de periodo: todo por GET y sin estado en JS.
+Flechas, segmentado y menú son enlaces ya armados en djangom.periodo.barra_periodo; cada uno conserva los demás
+parámetros GET de la página (menos page y formato). La flecha siguiente se apaga si ese periodo aún no empieza.
+Sin marca: clases dm- con su estilo en static/djangom/periodo/periodo.css (colores en tokens --dm-* que el proyecto
+sobreescribe); el pegado bajo la barra superior lo pone el proyecto.
+
+Uso: {% include "djangom/periodo/barra.html" %}
+Contexto:
+- `periodo` (siempre): el de periodo_de(request.GET, hoy); ya trae hoy, prefijo y los demás parámetros.
+- `barra` (opcional): barra_periodo(periodo, request.GET, anios=[…]) para dar los años del menú.
+- `acciones` (opcional): nombre de una plantilla que se incluye a la derecha (exportar).
+En Rango, con solo Hasta (periodo.abierto == "hasta") el Desde queda vacío, no con el piso que usa la consulta;
+con solo Desde, el Hasta queda vacío.
+{% endcomment %}{% with b=barra|default:periodo.barra %}{% with p=b.periodo %}
+<nav class="dm-barra-periodo" aria-label="Periodo">
+  <div class="dm-periodo-nav">
+    {% if b.anterior.url %}<a class="dm-iconbtn" href="{{ b.anterior.url }}" title="{{ b.anterior.titulo }}" aria-label="{{ b.anterior.titulo }}" data-periodo-anterior><span aria-hidden="true">‹</span></a>{% else %}<span class="dm-iconbtn dm-off" role="link" aria-disabled="true" title="{{ b.anterior.titulo }}" aria-label="{{ b.anterior.titulo }}" data-periodo-anterior><span aria-hidden="true">‹</span></span>{% endif %}
+    {% if p.modo == "rango" %}
+    <form class="dm-periodo-rango" method="get">
+      {% for k, v in b.otros %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+      <input type="hidden" name="{{ p.nombres.periodo }}" value="rango">
+      <input type="date" name="{{ p.nombres.desde }}" value="{% if p.abierto != 'hasta' %}{{ p.desde|date:'Y-m-d' }}{% endif %}" min="{{ p.piso|date:'Y-m-d' }}" max="{{ p.techo|date:'Y-m-d' }}" aria-label="Desde">
+      <span aria-hidden="true">–</span>
+      <input type="date" name="{{ p.nombres.hasta }}" value="{% if p.abierto != 'desde' %}{{ p.hasta|date:'Y-m-d' }}{% endif %}" min="{{ p.piso|date:'Y-m-d' }}" max="{{ p.techo|date:'Y-m-d' }}" aria-label="Hasta">
+      <button class="dm-btn" type="submit">Ver</button>
+    </form>
+    {% else %}
+    <details class="dm-periodo-menu">
+      <summary class="dm-periodo-actual"><b>{{ p.titulo }}</b>{% if p.detalle %} <span class="dm-periodo-detalle">{{ p.detalle }}</span>{% endif %}<span class="dm-sr-only">. {{ b.menu_titulo }}</span></summary>
+      <div class="dm-periodo-menu-cuerpo">
+        <div class="dm-periodo-menu-titulo">{{ b.menu_titulo }}</div>
+        {% if p.modo == "anio" %}
+        <div class="dm-periodo-grid dm-anio">
+          {% for c in b.anios %}{% if c.url %}<a href="{{ c.url }}"{% if c.on %} class="dm-on" aria-current="true"{% endif %}>{{ c.texto }}</a>{% else %}<span class="dm-off" aria-disabled="true">{{ c.texto }}</span>{% endif %}{% endfor %}
+        </div>
+        {% else %}
+        <div class="dm-periodo-grid dm-{{ p.modo }}">
+          {% for fila in b.filas %}<span class="dm-periodo-anio">{{ fila.anio }}</span>{% for c in fila.celdas %}{% if c.url %}<a href="{{ c.url }}" title="{{ c.titulo }}" aria-label="{{ c.titulo }}"{% if c.on %} class="dm-on" aria-current="true"{% endif %}>{{ c.texto }}</a>{% else %}<span class="dm-off" title="{{ c.titulo }}: aún no empieza" aria-label="{{ c.titulo }}: aún no empieza">{{ c.texto }}</span>{% endif %}{% endfor %}{% endfor %}
+        </div>
+        {% endif %}
+      </div>
+    </details>
+    {% endif %}
+    {% if b.siguiente.url %}<a class="dm-iconbtn" href="{{ b.siguiente.url }}" title="{{ b.siguiente.titulo }}" aria-label="{{ b.siguiente.titulo }}" data-periodo-siguiente><span aria-hidden="true">›</span></a>{% else %}<span class="dm-iconbtn dm-off" role="link" aria-disabled="true" title="{{ b.siguiente.titulo }}" aria-label="{{ b.siguiente.titulo }}" data-periodo-siguiente><span aria-hidden="true">›</span></span>{% endif %}
+  </div>
+  <div class="dm-seg" role="group" aria-label="Tipo de periodo">{% for m in b.modos %}<a href="{{ m.url }}"{% if m.on %} class="dm-on" aria-current="true"{% endif %}>{{ m.texto }}</a>{% endfor %}</div>
+  {% if b.estado %}<span class="dm-periodo-estado" title="{{ b.estado }}">{{ b.estado }}</span>{% endif %}
+  {% if p.aviso %}<span class="dm-periodo-aviso" role="status">{{ p.aviso }}</span>{% endif %}
+  {% if acciones %}<div class="dm-barra-acciones">{% include acciones %}</div>{% endif %}
+</nav>
+{% endwith %}{% endwith %}

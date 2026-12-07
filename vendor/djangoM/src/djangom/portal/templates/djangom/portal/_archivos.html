@@ -1,0 +1,2 @@
+<h2>Archivos</h2>
+<ul>{% for a in adjuntos %}<li><a href="{% url 'djangom_portal:descargar' a.pk %}">{{ a.nombre }}</a></li>{% endfor %}</ul>

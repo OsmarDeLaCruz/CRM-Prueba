@@ -1,0 +1,16 @@
+{% extends plantilla_base %}{% load static %}
+{% block title %}Aceptar {{ cot.folio }} · COEBSA{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'djangom/documentos/documentos.css' %}"><link rel="stylesheet" href="{% static 'comercial/cotizaciones.css' %}">{% endblock %}
+{% block encabezado %}Aceptar y convertir {{ cot.folio }}{% endblock %}
+{% block contenido %}
+<section class="dm-tarjeta">
+  <form class="dm-form" method="post" action="{% url 'comercial:cotizacion_convertir' cot.pk %}">
+    {% csrf_token %}
+    {% include "comercial/cotizaciones/_convertir.html" %}
+    <div class="dm-acciones">
+      <button class="dm-btn dm-btn-primario" type="submit">Aceptar y convertir</button>
+      <a class="dm-btn" href="{% url 'comercial:cotizacion_detalle' cot.pk %}">Volver</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

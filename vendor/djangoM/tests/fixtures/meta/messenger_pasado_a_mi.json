@@ -1,0 +1,25 @@
+{
+ "object": "page",
+ "entry": [
+  {
+   "id": "1909458034523498",
+   "time": 1793850000000,
+   "messaging": [
+    {
+     "sender": {
+      "id": "2348927398743287"
+     },
+     "recipient": {
+      "id": "1909458034523498"
+     },
+     "timestamp": 1793850000000,
+     "pass_thread_control": {
+      "previous_owner_app_id": "999",
+      "new_owner_app_id": "123456",
+      "metadata": "nota"
+     }
+    }
+   ]
+  }
+ ]
+}

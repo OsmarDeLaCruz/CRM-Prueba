@@ -1,0 +1,23 @@
+{% extends plantilla_base %}{% load static %}
+{% comment %}Una aprobación propia (vistas_operacion.aprobacion): la ruta del aviso al aprobador
+(AUTOMATIZACIONES_APROBACION_ENLACE). Pendiente, con el formulario; decidida o caducada, con lo que pasó.{% endcomment %}
+{% block title %}{{ aprobacion.titulo }}{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'djangom/automatizaciones/automatizaciones.css' %}">{% endblock %}
+{% block encabezado %}{{ aprobacion.titulo }}{% endblock %}
+{% block contenido %}
+{% include "djangom/automatizaciones/_nav.html" %}
+<section class="dm-tarjeta" aria-labelledby="dm-autom-t-aprobacion">
+  <h2 id="dm-autom-t-aprobacion">{% if pendiente %}Pendiente{% else %}{{ aprobacion.get_estado_display }}{% endif %}</h2>
+  {% if aprobacion.texto %}<p class="dm-autom-texto">{{ aprobacion.texto|linebreaksbr }}</p>{% endif %}
+  <dl class="dm-dl">
+    <div><dt>Regla</dt><dd>{{ aprobacion.ejecucion.regla.nombre }}</dd></div>
+    <div><dt>Pedida</dt><dd>{{ aprobacion.creada|date:"j M Y, H:i" }}</dd></div>
+    <div><dt>Caduca</dt><dd>{{ aprobacion.caduca_en|date:"j M Y, H:i" }} ({% if aprobacion.al_caducar == "continuar" %}y sigue{% else %}y se rechaza{% endif %})</dd></div>
+    {% if aprobacion.decidida_en %}<div><dt>Decidida</dt><dd>{{ aprobacion.decidida_en|date:"j M Y, H:i" }}{% if aprobacion.decidida_por %} por {{ aprobacion.decidida_por.get_full_name|default:aprobacion.decidida_por.get_username }}{% endif %}</dd></div>{% endif %}
+    {% if aprobacion.motivo %}<div><dt>Motivo</dt><dd>{{ aprobacion.motivo }}</dd></div>{% endif %}
+  </dl>
+  {% if pendiente %}{% include "djangom/automatizaciones/_decidir.html" with a=aprobacion %}
+  {% elif aprobacion.estado == "pendiente" %}<p class="dm-aviso" data-tono="aviso">Ya caducó: nadie la decidió a tiempo.</p>{% endif %}
+</section>
+<p><a href="{% url 'djangom_automatizaciones:aprobaciones' %}">Volver a las aprobaciones</a></p>
+{% endblock %}

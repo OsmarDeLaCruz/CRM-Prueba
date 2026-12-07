@@ -1,0 +1,43 @@
+{% load djangom_formato %}{% comment %}Resultados del listado de órdenes de compra: la suma del filtro (sin canceladas salvo con
+el filtro «Cancelada»), la tabla y la paginación. En el teléfono cada fila es tarjeta (data-etiqueta).{% endcomment %}
+{% if ordenes %}
+<p class="dm-documento-suma" role="status">
+  <span>{{ pagina.paginator.count }} {{ pagina.paginator.count|pluralize:"orden,órdenes" }}</span>
+  {% for t in totales %}<span class="dm-cifra">{{ t.total|dinero:t.moneda }}</span>{% endfor %}
+  <span class="dm-documento-tenue">{% if filtros.estado == "cancelada" %}en órdenes canceladas{% else %}sin contar canceladas{% endif %}</span>
+</p>
+<div class="dm-documento-tabla">
+<table class="dm-tabla">
+  <caption class="dm-documento-oculto">Órdenes de compra</caption>
+  <thead>
+    <tr><th scope="col">Folio</th><th scope="col">Fecha</th><th scope="col">Proveedor</th><th scope="col">Comprador</th>
+      <th scope="col">Estado</th><th scope="col" class="dm-cifra">Total</th></tr>
+  </thead>
+  <tbody>
+  {% for o in ordenes %}
+    <tr data-href="{% url 'djangom_compras:detalle' o.pk %}">
+      <td data-etiqueta="Folio"><a href="{% url 'djangom_compras:detalle' o.pk %}">{{ o.folio }}</a></td>
+      <td data-etiqueta="Fecha"><time datetime="{{ o.fecha|date:'Y-m-d' }}">{{ o.fecha|fecha_corta }}</time></td>
+      <td data-etiqueta="Proveedor"><span class="dm-documento-cliente">{{ o.proveedor.nombre }}</span></td>
+      <td data-etiqueta="Comprador">{% if o.comprador %}{{ o.comprador.get_full_name|default:o.comprador.get_username }}{% else %}<span class="dm-documento-tenue">—</span>{% endif %}</td>
+      <td data-etiqueta="Estado"><span class="dm-documento-chips"><span class="dm-chip" data-tono="{{ o.tono }}">{{ o.get_estado_display }}</span>{% if o.atrasada %}<span class="dm-chip" data-tono="aviso">Atrasada</span>{% endif %}</span></td>
+      <td data-etiqueta="Total" class="dm-cifra"><span>{{ o.total|dinero:o.moneda }}</span></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% include "djangom/compras/_paginacion.html" %}
+{% else %}
+<div class="dm-vacio">
+  {% if hay_filtros %}
+  <h2>Sin resultados</h2>
+  <p>Ninguna orden coincide con estos filtros.</p>
+  <a class="dm-btn" href="{% url 'djangom_compras:listado' %}">Quitar filtros</a>
+  {% else %}
+  <h2>Todavía no hay órdenes de compra</h2>
+  <p>Captura lo que le pides a un proveedor; al llegar, regístralo como recepción.</p>
+  {% if puede_editar %}<a class="dm-btn dm-btn-primario" href="{% url 'djangom_compras:nueva' %}">Nueva orden</a>{% endif %}
+  {% endif %}
+</div>
+{% endif %}

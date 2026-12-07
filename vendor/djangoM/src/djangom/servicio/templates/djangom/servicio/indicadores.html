@@ -1,0 +1,28 @@
+{% extends plantilla_base %}{% load static %}
+{% comment %}Indicadores de referencia (vistas.ver_indicadores). Las definiciones están en servicio/indicadores.py.{% endcomment %}
+{% block title %}Indicadores de servicio{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'djangom/periodo/periodo.css' %}">
+<script src="{% static 'djangom/periodo/periodo.js' %}" defer></script>{% endblock %}
+{% block encabezado %}Indicadores de servicio{% endblock %}
+{% block contenido %}
+{% include "djangom/servicio/_pestanas.html" %}
+<section class="dm-tarjeta" aria-labelledby="dm-servicio-cola">
+  <h2 id="dm-servicio-cola">Cola viva hoy</h2>
+  <p>Todo lo que sigue abierto, sin importar cuándo se creó. No cambia con el periodo.</p>
+  <dl class="dm-dl">
+    <dt>Abiertos</dt><dd>{{ cifras.abiertos }}</dd>
+    <dt>Vencidos</dt><dd>{{ cifras.vencidos }}</dd>
+  </dl>
+</section>
+{% include "djangom/periodo/barra.html" %}
+<section class="dm-tarjeta" aria-labelledby="dm-servicio-flujo">
+  <h2 id="dm-servicio-flujo">Flujo del periodo</h2>
+  <p>Lo que ocurrió dentro del periodo elegido.</p>
+  <dl class="dm-dl">
+    <dt>Creados en el periodo</dt><dd>{{ cifras.creados }}</dd>
+    <dt>Resueltos en el periodo</dt><dd>{{ cifras.resueltos }}</dd>
+    <dt>Tiempo medio de primera respuesta</dt><dd>{% if cifras.horas_primera_respuesta is None %}Sin datos{% else %}{{ cifras.horas_primera_respuesta }} h{% endif %}</dd>
+    <dt>Tiempo medio de resolución</dt><dd>{% if cifras.horas_resolucion is None %}Sin datos{% else %}{{ cifras.horas_resolucion }} h{% endif %}</dd>
+  </dl>
+</section>
+{% endblock %}

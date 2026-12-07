@@ -1,0 +1,102 @@
+{% extends plantilla_base %}{% load static djangom_formato djangom_iconos djangom_vistas djangom_seleccion %}
+{% comment %}Listado de cotizaciones (vistas_cotizaciones.listado). Filtros por GET: búsqueda (folio, cliente o producto),
+estado, vendedor (oculto si Ventas solo ve las suyas), razón social, moneda y periodo (mes específico o rango, nunca una
+ventana móvil). Cada folio es un enlace real; el cambio rápido de estado solo ofrece transiciones válidas.{% endcomment %}
+{% block title %}Cotizaciones · COEBSA{% endblock %}
+{% block cabeza %}{{ block.super }}
+<link rel="stylesheet" href="{% static 'djangom/documentos/documentos.css' %}">
+<link rel="stylesheet" href="{% static 'comercial/cotizaciones.css' %}">
+{% if periodo %}<link rel="stylesheet" href="{% static 'djangom/periodo/periodo.css' %}">
+<script src="{% static 'djangom/periodo/periodo.js' %}" defer></script>{% endif %}
+{% endblock %}
+{% block encabezado %}Cotizaciones{% endblock %}
+{% block acciones %}
+{% if duplicadas_por_revisar is not None %}<a class="dm-btn" href="{% url 'comercial:alertas_duplicadas' %}">Duplicadas{% if duplicadas_por_revisar %} ({{ duplicadas_por_revisar }}){% endif %}</a>{% endif %}
+<a class="dm-btn" href="{% url 'comercial:cotizaciones_exportar' %}{% if consulta %}?{{ consulta }}{% endif %}" data-descarga="Generando Excel…">Exportar a Excel</a>
+{% if puede_cotizar %}<a class="dm-btn dm-btn-primario" href="{% url 'comercial:cotizacion_nueva' %}">Nueva cotización</a>{% endif %}
+{% endblock %}
+{% block contenido %}
+{% vistas request %}
+<form class="dm-filtros" id="co-cot-filtros" method="get" action="{% url 'comercial:cotizaciones' %}" role="search" aria-label="Filtrar cotizaciones">
+  <details class="dm-filtros-plegable">
+    <summary>Filtros <span data-filtros-activos></span></summary>
+    <div class="dm-filtros-cuerpo">
+      <div class="dm-campo dm-documento-buscar">
+        <label for="co-cot-q">Buscar</label>
+        <input id="co-cot-q" type="search" name="q" value="{{ filtros.q }}" placeholder="Folio, cliente o producto" autocomplete="off" data-autosubmit>
+      </div>
+      <div class="dm-campo"><label for="co-cot-estado">Estado</label>
+        <select id="co-cot-estado" name="estado" data-autosubmit><option value="">Todos</option>
+          {% for clave, nombre in estados %}<option value="{{ clave }}"{% if filtros.estado == clave %} selected{% endif %}>{{ nombre }}</option>{% endfor %}
+        </select></div>
+      {% if vendedores %}<div class="dm-campo"><label for="co-cot-vendedor">Vendedor</label>
+        <select id="co-cot-vendedor" name="vendedor" data-autosubmit><option value="">Todos</option>
+          {% for u in vendedores %}<option value="{{ u.pk }}"{% if filtros.vendedor == u.pk %} selected{% endif %}>{{ u.get_full_name|default:u.get_username }}</option>{% endfor %}
+        </select></div>{% endif %}
+      <div class="dm-campo"><label for="co-cot-razon">Razón social</label>
+        <select id="co-cot-razon" name="razon" data-autosubmit><option value="">Todas</option>
+          {% for r in razones %}<option value="{{ r.pk }}"{% if filtros.razon == r.pk %} selected{% endif %}>{{ r.nombre_corto }}</option>{% endfor %}
+        </select></div>
+      {% if filtros.cliente %}<input type="hidden" name="cliente" value="{{ filtros.cliente }}">{% endif %}
+      {% if periodo %}{% include "djangom/periodo/filtro.html" with etiqueta_periodo="Fecha" %}<a class="dm-btn dm-btn-chico" href="?{{ sin_periodo }}">Quitar periodo</a>
+      {% else %}<a class="dm-btn" href="?{{ con_periodo }}">{% icon "calendar-grid" tamano=16 %} Elegir periodo</a>{% endif %}
+      <details class="dm-filtros-mas">
+        <summary>Más filtros <span data-filtros-activos></span></summary>
+        <div class="dm-filtros-mas-cuerpo">
+          <div class="dm-campo"><label for="co-cot-moneda">Moneda</label>
+            <select id="co-cot-moneda" name="moneda" data-autosubmit><option value="">Todas</option>
+              {% for clave, nombre in monedas %}<option value="{{ clave }}"{% if filtros.moneda == clave %} selected{% endif %}>{{ nombre }}</option>{% endfor %}
+            </select></div>
+        </div>
+      </details>
+      <noscript><button class="dm-btn" type="submit">Filtrar</button></noscript>
+      {% if hay_filtros %}<a class="dm-btn" href="?">Quitar filtros</a>{% endif %}
+    </div>
+  </details>
+</form>
+{% chips_filtros form_filtros %}
+{% if aviso_periodo %}<p class="dm-aviso" data-tono="aviso" role="status">{{ aviso_periodo }}</p>{% endif %}
+<div data-dm-resultados="co-cot-filtros">
+{% if filas %}
+<p class="dm-documento-suma" role="status"><span>{{ pagina.paginator.count }} cotizaci{{ pagina.paginator.count|pluralize:"ón,ones" }}</span></p>
+<div class="dm-documento-tabla co-cot-caja">
+<table class="dm-tabla co-cot-tabla" data-compacta data-dm-seleccion="sel-cotizaciones">
+  <caption class="co-oculto">Cotizaciones</caption>
+  <thead><tr><th scope="col" class="dm-seleccion-marca"><input type="checkbox" aria-label="Elegir todas las cotizaciones de la página"></th><th scope="col">Folio</th><th scope="col">Fecha</th><th scope="col">Cliente y vendedor</th>
+    <th scope="col" class="dm-cifra">Total</th><th scope="col">Estado</th>{% if con_etiquetas %}<th scope="col">Etiquetas</th>{% endif %}
+    {% if puede_cotizar %}<th scope="col">Acciones</th>{% endif %}</tr></thead>
+  <tbody>
+  {% for f in filas %}{% with c=f.cot %}
+    <tr>
+      <td class="dm-seleccion-marca"><input type="checkbox" name="ids" value="{{ c.pk }}" form="sel-cotizaciones" aria-label="Elegir {{ c.folio }}"></td>
+      <td data-etiqueta="Folio" data-movil="meta"><span><a class="co-cot-folio" href="{% url 'comercial:cotizacion_detalle' c.pk %}">{{ c.folio }}</a>{% if c.version > 1 %} <span class="dm-documento-tenue">v{{ c.version }}</span>{% endif %}</span>
+        <span class="dm-documento-tenue co-cot-razon">{{ c.razon_social.nombre_corto }}</span></td>
+      <td data-etiqueta="Fecha" data-movil="meta"><time datetime="{{ c.venta.fecha|date:'Y-m-d' }}">{{ c.venta.fecha|fecha_corta }}</time></td>
+      <td data-etiqueta="Cliente" data-movil="titulo"><a class="dm-documento-cliente co-cot-cliente" href="{% url 'comercial:cotizacion_detalle' c.pk %}">{{ c.venta.cliente.nombre }}</a>
+        {% if c.venta.vendedor %}<span class="dm-documento-tenue co-cot-vendedor">{{ c.venta.vendedor.get_full_name|default:c.venta.vendedor.get_username }}</span>{% endif %}</td>
+      <td data-etiqueta="Total" class="dm-cifra" data-movil="cifra"><span>{{ c.venta.total|dinero:c.venta.moneda }}</span>{% if not c.aplica_iva %}<span class="dm-documento-tenue co-cot-mxn">Sin IVA</span>{% endif %}{% if f.mxn %}<span class="dm-documento-tenue co-cot-mxn">≈ {{ f.mxn|dinero:"MXN" }} MXN</span>{% endif %}</td>
+      <td data-etiqueta="Estado" data-movil="estado"><span class="dm-estado" data-tono="{{ f.tono }}">{% if c.estado == "reemplazada" %}Reemplazada{% else %}{{ c.get_estado_display }}{% endif %}</span>
+        {% if f.abierta and f.vigencia.fecha %}<span class="co-cot-vigencia"><span class="co-oculto">Vence: </span>{{ f.vigencia.fecha|cuando }}</span>{% endif %}</td>
+      {% if con_etiquetas %}<td data-etiqueta="Etiquetas">{% for e in c.etiquetas %}<span class="dm-chip" data-tono="neutro">{{ e }}</span> {% empty %}<span class="dm-documento-tenue">—</span>{% endfor %}</td>{% endif %}
+      {% if puede_cotizar %}<td data-etiqueta="Acciones" data-movil="accion">{% if f.abierta %}
+        <details class="dm-documento-mas co-cot-rapido"><summary class="dm-btn dm-btn-chico">Cambiar estado</summary>
+          <div class="dm-documento-menu">{% for destino, texto in f.rapidos %}
+            <form method="post" action="{% url 'comercial:cotizacion_estado' c.pk %}">{% csrf_token %}<input type="hidden" name="destino" value="{{ destino }}"><input type="hidden" name="next" value="{{ aqui }}"><button type="submit">{{ texto }}</button></form>{% endfor %}
+            <a href="{% url 'comercial:cotizacion_detalle' c.pk %}#acciones">Aceptar, perder o cancelar…</a>
+          </div></details>{% endif %}</td>{% endif %}
+    </tr>
+  {% endwith %}{% endfor %}
+  </tbody>
+</table>
+</div>
+{% barra_seleccion "sel-cotizaciones" etiqueta="Acciones con las cotizaciones elegidas" %}<button class="dm-btn" formaction="{% url 'comercial:cotizaciones_exportar' %}{% if consulta %}?{{ consulta }}{% endif %}">Exportar las elegidas</button>{% endbarra_seleccion %}
+{% include "djangom/ui/_paginacion.html" %}
+{% else %}
+<div class="dm-vacio">
+  {% if hay_filtros %}<h2>Sin resultados</h2><p>Ninguna cotización coincide con estos filtros.</p><a class="dm-btn" href="{% url 'comercial:cotizaciones' %}">Quitar filtros</a>
+  {% else %}<h2>Todavía no hay cotizaciones</h2><p>Al aceptarse, una cotización se convierte en remisión, orden de trabajo, apartado o compra.</p>
+  {% if puede_cotizar %}<a class="dm-btn" href="{% url 'comercial:cotizacion_nueva' %}">Nueva cotización</a>{% endif %}{% endif %}
+</div>
+{% endif %}
+</div>
+{% endblock %}

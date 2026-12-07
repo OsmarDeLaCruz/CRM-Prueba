@@ -1,0 +1,14 @@
+{% extends plantilla_base %}
+{% block title %}Nuevo levantamiento · COEBSA{% endblock %}
+{% block encabezado %}Nuevo levantamiento{% endblock %}
+{% block contenido %}
+<nav class="co-migas" aria-label="Ruta"><ol><li><a href="{% url 'inicio' %}">Inicio</a></li><li><a href="{% url 'comercial:levantamientos' %}">Levantamientos</a></li><li><span aria-current="page">Nuevo</span></li></ol></nav>
+<section class="dm-tarjeta">
+  <p class="co-tenue">Captura lo que ya sepas; el resto se completa en el detalle o lo llena el cliente con el enlace público.</p>
+  <form class="dm-form" method="post">{% csrf_token %}
+    {% if form.non_field_errors %}<ul class="dm-errores">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+    <div class="co-campos">{% for campo in form %}{% include "djangom/ui/_campo.html" with campo=campo %}{% endfor %}</div>
+    <div class="dm-acciones"><a class="dm-btn" href="{% url 'comercial:levantamientos' %}">Cancelar</a><button class="dm-btn dm-btn-primario" type="submit">Crear levantamiento</button></div>
+  </form>
+</section>
+{% endblock %}

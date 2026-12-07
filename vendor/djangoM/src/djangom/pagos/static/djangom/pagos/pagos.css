@@ -1,0 +1,18 @@
+/* djangom.pagos: solo lo que ningún componente de djangom.ui cubre. Estado: en incubación. Colores en tokens --dm-*. */
+.dm-pagos-tenue { color: var(--dm-tenue); }
+.dm-pagos-oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.dm-pagos-resumen { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; margin: 12px 0; }
+.dm-pagos-resumen p { margin: 0; }
+.dm-pagos-tramos { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.dm-pagos-aplicar { width: 9rem; max-width: 100%; min-height: var(--dm-control); padding: 6px 10px; text-align: right;
+  border: 1px solid var(--dm-apagado); border-radius: var(--dm-radio-chico); font: inherit; }
+.dm-pagos-en-linea { display: flex; gap: 6px; align-items: center; }
+/* El motivo llena lo que deja el botón: a 320 px quedaba de 185 px con el botón abajo, desalineado de la tarjeta. */
+.dm-pagos-en-linea input { flex: 1 1 8rem; min-width: 0; max-width: 16rem; min-height: var(--dm-control-chico); padding: 4px 8px;
+  border: 1px solid var(--dm-apagado); border-radius: var(--dm-radio-chico); font: inherit; }
+.dm-pagos-en-linea .dm-btn { flex: none; }
+@media screen and (max-width: 640px) { .dm-pagos-en-linea input { max-width: none; } }
+@media (max-width: 900px), (pointer: coarse) { .dm-pagos-en-linea input, .dm-pagos-aplicar { font-size: 16px; } }
+/* El pedido a que se aplica un anticipo se lee «Pedido PED-00002 · debe $133,171.00»: en una columna de 15rem se
+   cortaba en «debe $133» a 1200 px. Dos columnas desde tableta; en el teléfono la rejilla es de una. */
+@media screen and (min-width: 641px) { .dm-form > .dm-pagos-doble { grid-column: span 2; } }

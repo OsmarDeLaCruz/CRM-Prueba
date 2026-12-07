@@ -1,0 +1,8 @@
+{% load djangom_formato %}<section class="dm-tarjeta"><h2>{{ titulo }}</h2>
+{% if filas %}<table class="dm-tabla" data-compacta><thead><tr><th scope="col">Folio</th><th scope="col">Fecha</th><th scope="col">Empresa</th><th scope="col">Estado</th></tr></thead><tbody>
+{% for d, url in filas %}<tr{% if url %} data-href="{{ url }}"{% endif %}>
+  <td data-etiqueta="Folio" data-movil="meta">{% if url %}<a href="{{ url }}">{{ d.folio }}</a>{% else %}{{ d.folio }}{% endif %}</td>
+  <td data-etiqueta="Fecha" data-movil="meta">{{ d.fecha|fecha_corta }}</td>
+  <td data-etiqueta="Empresa" data-movil="titulo"><a class="co-fila-titulo" href="{{ url }}">{{ d.razon_social.nombre_corto }}</a></td>
+  <td data-etiqueta="Estado" data-movil="estado"><span class="dm-chip" data-tono="neutro">{{ d.get_estado_display }}</span></td></tr>{% endfor %}
+</tbody></table>{% else %}<p class="co-tenue">{{ vacio }}</p>{% endif %}</section>

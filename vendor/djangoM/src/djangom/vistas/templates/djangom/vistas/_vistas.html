@@ -1,0 +1,44 @@
+{% load static djangom_iconos %}{% comment %}Pestañas de vistas ({% vistas request %}). Son navegación, no role="tablist": cada una recarga la
+lista con su consulta y la activa lleva aria-current. Los diálogos usan data-dm-abrir de djangom.ui (dialogos.js).{% endcomment %}{% if barra %}
+{% if estilos %}<link rel="stylesheet" href="{% static 'djangom/vistas/vistas.css' %}">{% endif %}
+<div class="dm-vistas">
+  <nav class="dm-vistas-pestanas" aria-label="{{ etiqueta }}" data-dm-vistas>
+    {% for p in barra.pestanas %}<a href="{{ p.url }}" data-tipo="{{ p.tipo }}"{% if p.activa %} aria-current="page"{% endif %} title="{{ p.nombre }}{% if p.tipo == 'compartida' %} · Compartida por {{ p.vista.usuario }}{% endif %}">{% if p.tipo != 'predefinida' and p.vista.compartida %}{% icon "usuarios" tamano=14 %}<span class="dm-vistas-sr">Compartida: </span>{% endif %}<span class="dm-vistas-nombre">{{ p.nombre }}</span>{% if p.cuenta is not None %} <span class="dm-cuenta">{{ p.cuenta|stringformat:"d" }}</span>{% endif %}</a>{% endfor %}
+  </nav>
+  <div class="dm-vistas-acciones">
+    {% if barra.puede_guardar %}<button class="dm-btn dm-btn-fantasma dm-btn-chico" type="button" data-dm-abrir="dm-vista-guardar">{% icon "plus" tamano=16 %} Guardar vista</button>{% endif %}
+    {% with v=barra.propia %}{% if v %}
+    <button class="dm-btn dm-btn-fantasma dm-btn-chico" type="button" data-dm-abrir="dm-vista-editar">{% icon "edit" tamano=16 %} Editar vista</button>
+    <form method="post" action="{% url 'djangom_vistas:borrar' v.pk %}" data-confirmar="¿Borrar la vista «{{ v.nombre }}»?" data-confirmar-detalle="Los registros no cambian; solo se quita la pestaña{% if v.compartida %} para todo el equipo{% endif %}." data-confirmar-boton="Borrar vista" data-confirmar-peligro>
+      {% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
+      <button class="dm-btn dm-btn-fantasma dm-btn-chico" type="submit">{% icon "trash" tamano=16 %} Borrar</button>
+    </form>
+    {% endif %}{% endwith %}
+  </div>
+</div>
+{% if barra.puede_guardar %}
+<dialog class="dm-dialogo dm-vistas-dialogo" id="dm-vista-guardar">
+  <form autocomplete="off" method="post" action="{% url 'djangom_vistas:guardar' %}">
+    {% csrf_token %}
+    <h2>Guardar vista</h2>
+    <p class="dm-vistas-ayuda">Guarda los filtros de ahora como una pestaña de esta lista.</p>
+    <input type="hidden" name="ruta" value="{{ barra.lista.ruta }}">
+    <input type="hidden" name="consulta" value="{{ barra.consulta }}">
+    <input type="hidden" name="next" value="{{ next }}">
+    <div class="dm-campo"><label for="dm-vista-guardar-nombre">Nombre</label><input id="dm-vista-guardar-nombre" name="nombre" maxlength="80" required autofocus autocomplete="off"></div>
+    <label class="dm-vistas-check"><input type="checkbox" name="compartida" value="1"> Compartir con el equipo</label>
+    <div class="dm-vistas-pie"><button class="dm-btn" type="button" data-dm-cerrar>Cancelar</button><button class="dm-btn dm-btn-primario" type="submit">Guardar</button></div>
+  </form>
+</dialog>
+{% endif %}{% with v=barra.propia %}{% if v %}
+<dialog class="dm-dialogo dm-vistas-dialogo" id="dm-vista-editar">
+  <form autocomplete="off" method="post" action="{% url 'djangom_vistas:editar' v.pk %}">
+    {% csrf_token %}
+    <h2>Editar vista</h2>
+    <input type="hidden" name="next" value="{{ next }}">
+    <div class="dm-campo"><label for="dm-vista-editar-nombre">Nombre</label><input id="dm-vista-editar-nombre" name="nombre" value="{{ v.nombre }}" maxlength="80" required autocomplete="off"></div>
+    <label class="dm-vistas-check"><input type="checkbox" name="compartida" value="1"{% if v.compartida %} checked{% endif %}> Compartir con el equipo</label>
+    <div class="dm-vistas-pie"><button class="dm-btn" type="button" data-dm-cerrar>Cancelar</button><button class="dm-btn dm-btn-primario" type="submit">Guardar</button></div>
+  </form>
+</dialog>
+{% endif %}{% endwith %}{% endif %}

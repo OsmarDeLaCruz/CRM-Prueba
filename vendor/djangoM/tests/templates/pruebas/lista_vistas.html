@@ -1,0 +1,14 @@
+{% extends "djangom/base.html" %}{% load djangom_vistas %}
+{% block title %}Registros{% endblock %}
+{% block encabezado %}Registros{% endblock %}
+{% block acciones %}<button class="dm-btn dm-btn-primario" type="button">Nuevo registro</button>{% endblock %}
+{% block contenido %}
+{% vistas request %}
+<form class="dm-filtros" method="get" role="search" aria-label="Filtrar registros">
+  {% for campo in form.visible_fields %}<div class="dm-campo">{{ campo.label_tag }}{{ campo }}</div>{% endfor %}
+  {% for campo in form.hidden_fields %}{{ campo }}{% endfor %}
+  <button class="dm-btn" type="submit">Filtrar</button>
+</form>
+{% chips_filtros form %}
+<p class="dm-vacio">Aquí va la tabla de registros.</p>
+{% endblock %}

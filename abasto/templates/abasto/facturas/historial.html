@@ -1,0 +1,32 @@
+{% extends plantilla_base %}{% load static djangom_formato djangom_iconos %}
+{% comment %}Historial de compras por proveedor (vistas_facturas.historial): lo facturado en el periodo, renglón por
+renglón, con totales por moneda; exportable a Excel.{% endcomment %}
+{% block title %}Historial de compras por proveedor · COEBSA{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'djangom/periodo/periodo.css' %}"><script src="{% static 'djangom/periodo/periodo.js' %}" defer></script>{% endblock %}
+{% block encabezado %}Historial de compras por proveedor{% endblock %}
+{% block acciones %}{% if filas %}<a class="dm-btn" href="?{{ consulta }}&amp;exportar=xlsx">{% icon "download" tamano=16 %} Excel</a>{% endif %}{% endblock %}
+{% block contenido %}
+{% url 'compras:facturas' as lista_url %}{% include "abasto/compras/_migas.html" with lista="Facturas de proveedor" lista_url=lista_url actual="Historial por proveedor" %}
+<form class="dm-filtros" method="get" aria-label="Elegir proveedor y periodo">
+  {% include "djangom/periodo/filtro.html" %}
+  <div class="dm-campo"><label for="hp-proveedor">Proveedor</label><select id="hp-proveedor" name="proveedor" required><option value="">Elige el proveedor</option>{% for p in form.fields.proveedor.queryset %}<option value="{{ p.pk }}"{% if request.GET.proveedor == p.pk|stringformat:"d" %} selected{% endif %}>{{ p.nombre }}</option>{% endfor %}</select></div>
+  <div class="dm-acciones"><button class="dm-btn dm-btn-primario" type="submit">Ver historial</button></div>
+</form>
+{% if aviso_periodo %}<p class="dm-aviso">{{ aviso_periodo }}</p>{% endif %}
+{% if form.is_bound %}{% if filas %}
+<p class="co-tenue">{{ periodo.etiqueta }} · total {% for moneda, total in totales %}{{ total|dinero:moneda }}{% if not forloop.last %} · {% endif %}{% endfor %} antes de impuestos.</p>
+<table class="dm-tabla" data-compacta>
+  <thead><tr><th scope="col">Fecha</th><th scope="col">Factura</th><th scope="col">Clave</th><th scope="col">Descripción</th><th scope="col" class="dm-cifra">Cantidad</th><th scope="col" class="dm-cifra">Costo</th><th scope="col" class="dm-cifra">Importe</th><th scope="col">Estado</th></tr></thead>
+  <tbody>{% for f in filas %}<tr>
+    <td data-etiqueta="Fecha">{{ f.fecha|fecha_corta }}</td>
+    <td data-etiqueta="Factura"><a href="{% url 'compras:factura' f.factura.pk %}">{{ f.numero }}</a></td>
+    <td data-etiqueta="Clave">{{ f.codigo|default:"—" }}</td>
+    <td data-etiqueta="Descripción" data-movil="titulo">{{ f.descripcion }}</td>
+    <td data-etiqueta="Cantidad" class="dm-cifra">{% if f.cantidad is not None %}{{ f.cantidad|cantidad }}{% else %}—{% endif %}</td>
+    <td data-etiqueta="Costo" class="dm-cifra">{% if f.costo is not None %}{{ f.costo|precio:f.moneda }}{% else %}—{% endif %}</td>
+    <td data-etiqueta="Importe" class="dm-cifra" data-movil="cifra">{{ f.importe|dinero:f.moneda }}</td>
+    <td data-etiqueta="Estado">{{ f.estado }}</td>
+  </tr>{% endfor %}</tbody>
+</table>
+{% else %}<p class="dm-vacio">{% for e in form.errors.values %}{{ e.0 }}{% empty %}Ese proveedor no tiene facturas en el periodo.{% endfor %}</p>{% endif %}{% endif %}
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends plantilla_base %}
+{% comment %}Periodos de referencia (vistas.periodos): calcular cualquier mes y cerrar o reabrir los que ya tienen fila.{% endcomment %}
+{% block title %}Periodos de comisiones{% endblock %}
+{% block encabezado %}Periodos de comisiones{% endblock %}
+{% block acciones %}<a class="dm-btn" href="{% url 'djangom_comisiones:lista' %}">Comisiones</a>{% endblock %}
+{% block contenido %}
+{% if administra %}
+<form autocomplete="off" class="dm-filtros" method="post" action="{% url 'djangom_comisiones:calcular' %}">
+  {% csrf_token %}
+  <div class="dm-campo"><label for="dm-comisiones-mes">Mes</label><input id="dm-comisiones-mes" name="mes" placeholder="AAAA-MM" pattern="\d{4}-\d{2}" required></div>
+  <button class="dm-btn dm-btn-primario" type="submit">Calcular</button>
+</form>
+{% endif %}
+{% if periodos %}
+<table class="dm-tabla" data-compacta>
+  <caption>{{ pagina.paginator.count }} periodo{{ pagina.paginator.count|pluralize }}</caption>
+  <thead><tr><th scope="col">Mes</th><th scope="col">Organización</th><th scope="col">Estado</th><th scope="col" class="dm-cifra">Neto al cerrar</th>{% if administra %}<th scope="col">Acción</th>{% endif %}</tr></thead>
+  <tbody>{% for p in periodos %}<tr>
+    <td data-movil="titulo">{{ p.mes|date:"m/Y" }}</td>
+    <td data-movil="meta">{{ p.organizacion|default:"" }}</td>
+    <td data-movil="estado"><span class="dm-chip" data-tono="{% if p.cerrado %}bien{% else %}neutro{% endif %}">{{ p.get_estado_display }}</span></td>
+    <td class="dm-cifra" data-movil="cifra">{% if p.cerrado %}{{ p.total }}{% endif %}</td>
+    {% if administra %}<td data-movil="accion">
+      {% if p.cerrado %}
+      <form autocomplete="off" method="post" action="{% url 'djangom_comisiones:reabrir' %}" class="dm-filtros">{% csrf_token %}<input type="hidden" name="mes" value="{{ p.mes|date:'Y-m' }}">
+        <div class="dm-campo"><label for="dm-reabrir-{{ p.pk }}">Motivo</label><input id="dm-reabrir-{{ p.pk }}" name="motivo" required maxlength="500"></div>
+        <button class="dm-btn dm-btn-chico" type="submit">Reabrir</button></form>
+      {% else %}
+      <form method="post" action="{% url 'djangom_comisiones:calcular' %}">{% csrf_token %}<input type="hidden" name="mes" value="{{ p.mes|date:'Y-m' }}"><button class="dm-btn dm-btn-chico" type="submit">Recalcular</button></form>
+      <form method="post" action="{% url 'djangom_comisiones:cerrar' %}">{% csrf_token %}<input type="hidden" name="mes" value="{{ p.mes|date:'Y-m' }}"><button class="dm-btn dm-btn-chico" type="submit">Cerrar</button></form>
+      {% endif %}
+    </td>{% endif %}
+  </tr>{% endfor %}</tbody>
+</table>
+{% include "djangom/comisiones/_paginacion.html" %}
+{% else %}
+<div class="dm-vacio"><h2>Sin periodos</h2><p>Un mes aparece aquí al calcularlo por primera vez.</p></div>
+{% endif %}
+{% endblock %}

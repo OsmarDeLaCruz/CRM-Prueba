@@ -1,0 +1,29 @@
+<section class="dm-tarjeta" id="direcciones" aria-labelledby="cat-direcciones">
+  <div class="cat-titulo">
+    <h2 id="cat-direcciones">Direcciones</h2>
+    {% if puede_editar %}<button class="dm-btn dm-btn-chico" type="button" data-dm-abrir="cat-dialogo-direccion" data-dm-llenar="{{ llenar_direccion_nueva }}">Agregar dirección</button>{% endif %}
+  </div>
+  {% if direcciones %}
+  <table class="dm-tabla" data-compacta>
+    <thead><tr><th scope="col">Tipo</th><th scope="col">Dirección</th>{% if puede_editar %}<th scope="col"><span class="co-oculto">Acciones</span></th>{% endif %}</tr></thead>
+    <tbody>{% for d, llenar in direcciones %}
+      <tr>
+        <td data-etiqueta="Tipo" data-movil="meta"><span class="dm-chip" data-tono="neutro">{{ d.get_tipo_display }}</span>{% if d.principal %} <span class="dm-chip" data-tono="activo">Principal</span>{% endif %}</td>
+        <td data-etiqueta="Dirección" data-movil="titulo">{{ d.texto }}</td>
+        {% if puede_editar %}<td data-etiqueta="Acciones" data-movil="accion"><div class="co-en-linea">
+          <button class="dm-btn dm-btn-chico" type="button" data-dm-abrir="cat-dialogo-direccion" data-dm-llenar="{{ llenar }}">Editar</button>
+          <form method="post" action="{% url 'catalogos:direccion_quitar' d.pk %}" data-confirmar="¿Quitar esta dirección?" data-confirmar-detalle="{{ d.texto }}" data-confirmar-boton="Quitar" data-confirmar-peligro>{% csrf_token %}<button class="dm-btn dm-btn-chico dm-btn-peligro" type="submit">Quitar</button></form>
+        </div></td>{% endif %}
+      </tr>{% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="co-tenue">Sin direcciones.</p>{% endif %}
+</section>
+{% if puede_editar %}<dialog class="dm-dialogo" id="cat-dialogo-direccion">
+  <h2 data-dm-hueco="titulo">Nueva dirección</h2>
+  <form class="dm-form" method="post" action="{% url 'catalogos:direccion_nueva' contacto.pk %}" data-dm-form>
+    {% csrf_token %}
+    {% for campo in form_direccion.visible_fields %}{% if campo.name == "calle" %}{% include "djangom/ui/_campo.html" with campo=campo ancho="completo" %}{% else %}{% include "djangom/ui/_campo.html" with campo=campo %}{% endif %}{% endfor %}
+    <div class="dm-acciones"><button class="dm-btn dm-btn-primario" type="submit">Guardar</button><button class="dm-btn" type="button" data-dm-cerrar>Cancelar</button></div>
+  </form>
+</dialog>{% endif %}

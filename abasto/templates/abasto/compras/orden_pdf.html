@@ -1,0 +1,68 @@
+{% load djangom_formato nucleo_formato %}<!DOCTYPE html>
+{% comment %}PDF de la orden de compra de COEBSA (vistas_ordenes.html_pdf): la hoja de estilos de djangom.documentos, el emisor de la
+razón social de la orden (nucleo.emisor), proveedor, partidas, totales ya calculados, condiciones y firmas.{% endcomment %}
+<html lang="es">
+<head><meta charset="utf-8"><title>Orden de compra {{ orden.folio }}</title><style>{{ css }} .co-entrega { display: block; font-size: 8pt; color: #555; } .dm-doc-caja dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 0; } .dm-doc-caja dd { margin: 0; }</style></head>
+<body class="dm-doc{% if cancelada %} dm-doc-cancelada{% endif %}">
+{% if cancelada %}<div class="dm-doc-sello" aria-hidden="true">Cancelada</div>{% endif %}
+<header class="dm-doc-cabeza">
+  {% include "djangom/documentos/_emisor_pdf.html" %}
+  <div class="dm-doc-folio">
+    <p class="dm-doc-tipo">Orden de compra</p>
+    <p class="dm-doc-numero">{{ orden.folio }}</p>
+    <dl><dt>Fecha</dt><dd>{{ orden.fecha|fecha_corta }}</dd></dl>
+  </div>
+</header>
+<section class="dm-doc-partes">
+  <div class="dm-doc-caja">
+    <p class="dm-doc-titulo">Proveedor</p>
+    <p class="dm-doc-fuerte">{{ proveedor.razon_social|default:proveedor.nombre }}</p>
+    {% if proveedor.razon_social and proveedor.razon_social != proveedor.nombre %}<p>{{ proveedor.nombre }}</p>{% endif %}
+    {% if proveedor.rfc %}<p>RFC {{ proveedor.rfc }}</p>{% endif %}
+    {% if proveedor.telefono or proveedor.correo %}<p>{{ proveedor.telefono|telefono_legible }}{% if proveedor.telefono and proveedor.correo %} · {% endif %}{{ proveedor.correo }}</p>{% endif %}
+  </div>
+  <div class="dm-doc-caja">
+    <dl>
+      <dt>Moneda</dt><dd>{{ orden.moneda }}</dd>
+      <dt>Condiciones</dt><dd>{{ ficha.condiciones_pago|default:orden.get_condicion_display }}{% if not ficha.condiciones_pago and orden.dias_credito %} a {{ orden.dias_credito }} días{% endif %}</dd>
+      {% if ficha.tiempo_entrega %}<dt>Tiempo de entrega</dt><dd>{{ ficha.tiempo_entrega }}</dd>{% endif %}
+      {% if orden.fecha_esperada %}<dt>Entrega estimada</dt><dd>{{ orden.fecha_esperada|fecha_corta }}</dd>{% endif %}
+      {% if ficha.referencia_cotizacion_proveedor %}<dt>Su cotización</dt><dd>{{ ficha.referencia_cotizacion_proveedor }}</dd>{% endif %}
+      {% if ficha.para_cliente_id or ficha.orden_trabajo_id %}<dt>Para</dt><dd>{{ para }}</dd>{% endif %}
+    </dl>
+  </div>
+</section>
+<table class="dm-doc-tabla">
+  <thead><tr><th>Código</th><th class="dm-doc-num">Cantidad</th><th>Descripción</th>{% if ver_costos %}<th class="dm-doc-num">Precio</th>{% if con_descuento %}<th class="dm-doc-num">Desc.</th>{% endif %}<th class="dm-doc-num">Importe</th>{% endif %}</tr></thead>
+  <tbody>{% for p in partidas %}<tr>
+    <td><span class="dm-doc-codigo">{{ p.codigo }}</span></td>
+    <td class="dm-doc-num">{{ p.cantidad|cantidad }}</td>
+    <td>{{ p.descripcion|linebreaksbr }}{% if p.coebsa.tiempo_entrega %}<span class="co-entrega">Entrega: {{ p.coebsa.tiempo_entrega }}</span>{% endif %}</td>
+    {% if ver_costos %}<td class="dm-doc-num">{{ p.costo_unitario|precio:orden.moneda }}</td>
+    {% if con_descuento %}<td class="dm-doc-num">{% if p.descuento_porcentaje %}{{ p.descuento_porcentaje|cantidad }} %{% endif %}</td>{% endif %}
+    <td class="dm-doc-num">{{ p.importe|dinero:orden.moneda }}</td>{% endif %}
+  </tr>{% endfor %}</tbody>
+</table>
+<section class="dm-doc-cierre">
+  <div class="dm-doc-letra">
+    {% if ver_costos %}<p class="dm-doc-titulo">Importe con letra</p><p><em>{{ con_letra }}</em></p>{% endif %}
+    {% if orden.notas %}<p class="dm-doc-titulo dm-doc-separado">Notas</p><p>{{ orden.notas|linebreaksbr }}</p>{% endif %}
+  </div>
+  {% if ver_costos %}<table class="dm-doc-totales">
+    <tr><th>Subtotal</th><td>{{ orden.subtotal|dinero:orden.moneda }}</td></tr>
+    {% if orden.descuento %}<tr><th>Descuento</th><td>−{{ orden.descuento|dinero:orden.moneda }}</td></tr>{% endif %}
+    {% for texto, importe, retenido in desglose %}<tr><th>{{ texto }}</th><td>{% if retenido %}−{% endif %}{{ importe|dinero:orden.moneda }}</td></tr>{% endfor %}
+    <tr class="dm-doc-total"><th>Total</th><td>{{ orden.total|dinero:orden.moneda }}</td></tr>
+  </table>{% endif %}
+</section>
+<section class="dm-doc-caja dm-doc-separado">
+  <p class="dm-doc-titulo">Autorización de orden de compra</p>
+  {% if ficha.primera_firma %}
+  <p>{% if ficha.autorizada_por and ficha.autorizada_por_id != ficha.primera_firma_id %}Primera firma: {% else %}Autorizó: {% endif %}<strong>{{ ficha.primera_firma.get_full_name|default:ficha.primera_firma.get_username }}</strong></p>
+  {% if ficha.autorizada_por and ficha.autorizada_por_id != ficha.primera_firma_id %}<p>Segunda firma: <strong>{{ ficha.autorizada_por.get_full_name|default:ficha.autorizada_por.get_username }}</strong></p>{% endif %}
+  {% if ficha.autorizada_en %}<p>Autorizada el {{ ficha.autorizada_en|fecha_corta }}</p>{% else %}<p>Falta la firma de un autorizador.</p>{% endif %}
+  {% else %}<p>Sin autorizar.</p>{% endif %}
+</section>
+<p class="dm-doc-pie">Favor de facturar a nombre de {{ emisor.razon_social|default:emisor.nombre }}{% if emisor.rfc %} (RFC {{ emisor.rfc }}){% endif %} y citar el folio {{ orden.folio }}.</p>
+</body>
+</html>

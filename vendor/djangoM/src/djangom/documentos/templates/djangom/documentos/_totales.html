@@ -1,0 +1,14 @@
+{% load djangom_formato %}{% comment %}Totales de un documento (venta u orden de compra): subtotal, descuento, impuestos
+agrupados (documentos.pdf.desglose) y total, con el importe con letra. Los pinta el detalle y la captura
+(vistas_captura.previa los vuelve a pintar tras cada recálculo en el servidor). Contexto: `documento` (con sus montos,
+guardados o de la vista previa, y su `moneda`), `desglose`, `con_letra` y, en la captura, `error_general`.{% endcomment %}
+<div class="dm-documento-totales">
+  {% if error_general %}<p class="dm-aviso" data-tono="error" role="alert">{{ error_general }}</p>{% endif %}
+  <dl>
+    <div><dt>Subtotal</dt><dd class="dm-cifra">{{ documento.subtotal|dinero:documento.moneda }}</dd></div>
+    {% if documento.descuento %}<div><dt>Descuento</dt><dd class="dm-cifra">−{{ documento.descuento|dinero:documento.moneda }}</dd></div>{% endif %}
+    {% for texto, importe, retenido in desglose %}<div><dt>{{ texto }}</dt><dd class="dm-cifra">{% if retenido %}−{% endif %}{{ importe|dinero:documento.moneda }}</dd></div>{% endfor %}
+    <div class="dm-documento-total"><dt>Total</dt><dd class="dm-cifra">{{ documento.total|dinero:documento.moneda }}</dd></div>
+  </dl>
+  <p class="dm-documento-letra">{{ con_letra }}</p>
+</div>

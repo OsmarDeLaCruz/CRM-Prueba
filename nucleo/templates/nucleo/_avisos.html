@@ -1,0 +1,5 @@
+{% load djangom_iconos %}<summary aria-label="{% if total %}{{ total }} pendiente{{ total|pluralize }}{% else %}Pendientes: ninguno{% endif %}"{% if total %} class="co-con-pendientes"{% endif %}>{% icon "bell" %}{% if total %}<span class="co-contador">{{ total }}</span>{% endif %}</summary>
+<div class="co-panel"><p class="co-panel-titulo">Pendientes</p>
+  {% if pendientes %}<ul>{% for texto, n, url in pendientes %}<li>{% if url %}<a href="{{ url }}">{% endif %}<span class="co-aviso-n">{{ n }}</span> {{ texto }}{% if url %}</a>{% endif %}</li>{% endfor %}</ul>
+  {% else %}<p class="co-tenue">Sin pendientes por ahora.</p>{% endif %}
+</div>

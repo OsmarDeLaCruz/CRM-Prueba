@@ -1,0 +1,19 @@
+{% load djangom_formato %}{% comment %}Sección «Cobros» en el detalle de la venta (djangom.ventas.secciones; la registra pagos en
+ready()). Contexto de apps._seccion_de_la_venta: el estado de saldos.estado_de y las filas de pago.{% endcomment %}
+{% if not sin_cobros %}
+<p><span>Total {{ estado.total|dinero:venta.moneda }} · pagado {{ estado.pagado|dinero:venta.moneda }} · </span><strong>saldo {{ estado.saldo|dinero:venta.moneda }}</strong>
+{% if estado.vence %}<span class="dm-pagos-tenue"> · vence {{ estado.vence|fecha_corta }}</span>{% endif %}
+{% if puede_cobrar %} <a class="dm-btn dm-btn-chico dm-btn-primario" href="{% url 'djangom_pagos:cobrar' %}?cliente={{ venta.cliente_id }}&amp;venta={{ venta.pk }}&amp;moneda={{ venta.moneda }}">Registrar cobro</a>{% endif %}</p>
+{% if pagos %}
+<table class="dm-tabla">
+  <thead><tr><th scope="col">Recibo</th><th scope="col">Fecha</th><th scope="col">Tipo</th><th scope="col" class="dm-cifra">Monto</th></tr></thead>
+  <tbody>
+  {% for p in pagos %}
+    <tr><td data-etiqueta="Recibo"><a href="{% url 'djangom_pagos:recibo' p.grupo %}">{{ p.folio }}</a></td><td data-etiqueta="Fecha">{{ p.fecha|fecha_corta }}</td>
+      <td data-etiqueta="Tipo"><span class="dm-chip" data-tono="{{ p.tono }}">{{ p.get_tipo_display }}</span></td>
+      <td data-etiqueta="Monto" class="dm-cifra">{{ p.monto|dinero:p.moneda }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% endif %}

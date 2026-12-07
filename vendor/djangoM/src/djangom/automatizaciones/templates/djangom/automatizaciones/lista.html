@@ -1,0 +1,63 @@
+{% extends plantilla_base %}{% load static djangom_automatizaciones %}
+{% comment %}Lista de reglas (vistas_reglas.lista): buscar por nombre, filtrar por estado y disparador, activar o pausar.
+En el teléfono cada fila es una tarjeta (data-etiqueta en cada celda, djangom.ui).{% endcomment %}
+{% block title %}Automatizaciones{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'djangom/automatizaciones/automatizaciones.css' %}">{% endblock %}
+{% block encabezado %}Automatizaciones{% endblock %}
+{% block acciones %}{% if puede_administrar %}<a class="dm-btn dm-btn-primario" href="{% url 'djangom_automatizaciones:nueva' %}">Nueva regla</a>{% endif %}{% endblock %}
+{% block contenido %}
+{% include "djangom/automatizaciones/_nav.html" %}
+<form class="dm-filtros" method="get" role="search" aria-label="Filtrar reglas">
+  <div class="dm-campo dm-autom-buscar">
+    <label for="dm-autom-q">Buscar</label>
+    <input id="dm-autom-q" type="search" name="q" value="{{ filtros.q }}" placeholder="Nombre de la regla" autocomplete="off">
+  </div>
+  <div class="dm-campo">
+    <label for="dm-autom-estado">Estado</label>
+    <select id="dm-autom-estado" name="estado" data-autosubmit>
+      <option value="">Todas</option>
+      <option value="activas"{% if filtros.estado == "activas" %} selected{% endif %}>Activas</option>
+      <option value="pausadas"{% if filtros.estado == "pausadas" %} selected{% endif %}>En pausa</option>
+    </select>
+  </div>
+  <div class="dm-campo">
+    <label for="dm-autom-tipo">Disparador</label>
+    <select id="dm-autom-tipo" name="tipo" data-autosubmit>
+      <option value="">Cualquiera</option>
+      {% for t, texto in tipos %}<option value="{{ t }}"{% if filtros.tipo == t %} selected{% endif %}>{{ texto }}</option>{% endfor %}
+    </select>
+  </div>
+  <button class="dm-btn" type="submit">Filtrar</button>
+</form>
+{% if reglas %}
+<div class="dm-autom-tabla">
+<table class="dm-tabla">
+  <caption>{{ pagina.paginator.count }} regla{{ pagina.paginator.count|pluralize }}</caption>
+  <thead><tr><th scope="col">Nombre</th><th scope="col">Disparador</th><th scope="col">Estado</th><th scope="col">Última ejecución</th>{% if puede_administrar %}<th scope="col"><span class="dm-autom-oculto">Activar o pausar</span></th>{% endif %}</tr></thead>
+  <tbody>
+  {% for r in reglas %}{% url 'djangom_automatizaciones:regla' r.pk as url %}
+    <tr data-href="{{ url }}">
+      <td data-etiqueta="Nombre"><a href="{{ url }}">{{ r.nombre }}</a>{% if r.flujo %} <span class="dm-chip" data-tono="neutro">Flujo</span>{% endif %}</td>
+      <td data-etiqueta="Disparador">{{ r.texto_disparador }}</td>
+      <td data-etiqueta="Estado"><span class="dm-chip" data-tono="{% if r.activa %}bien{% else %}neutro{% endif %}">{% if r.activa %}Activa{% else %}En pausa{% endif %}</span></td>
+      <td data-etiqueta="Última ejecución">{% if r.ultima_id %}<span class="dm-autom-ultima"><a href="{% url 'djangom_automatizaciones:ejecucion' r.ultima_id %}">{{ r.ultima_fecha|date:"j M Y, H:i" }}</a> <span class="dm-chip" data-tono="{{ r.ultima_estado|tono }}">{{ r.ultima_texto }}</span></span>{% else %}<span class="dm-autom-tenue">Nunca</span>{% endif %}</td>
+      {% if puede_administrar %}<td data-etiqueta="Acción">
+        <form method="post" action="{% if r.activa %}{% url 'djangom_automatizaciones:pausar' r.pk %}{% else %}{% url 'djangom_automatizaciones:activar' r.pk %}{% endif %}">{% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.get_full_path }}">
+          <button class="dm-btn dm-btn-chico" type="submit">{% if r.activa %}Pausar{% else %}Activar{% endif %}<span class="dm-autom-oculto"> «{{ r.nombre }}»</span></button>
+        </form>
+      </td>{% endif %}
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% include "djangom/ui/_paginacion.html" %}
+{% else %}
+<div class="dm-vacio">
+  {% if hay_filtros %}<h2>Sin resultados</h2><p>Ninguna regla coincide con estos filtros.</p><a class="dm-btn" href="{% url 'djangom_automatizaciones:reglas' %}">Quitar filtros</a>
+  {% else %}<h2>Todavía no hay reglas</h2><p>Una regla hace algo sola cuando pasa algo en el CRM: un evento, una hora o una fecha.</p>
+  {% if puede_administrar %}<a class="dm-btn dm-btn-primario" href="{% url 'djangom_automatizaciones:nueva' %}">Nueva regla</a>{% endif %}{% endif %}
+</div>
+{% endif %}
+{% endblock %}

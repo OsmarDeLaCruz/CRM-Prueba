@@ -1,0 +1,16 @@
+{% load djangom_automatizaciones %}{% comment %}Condiciones de un grupo (formulario.Lista `l`): «todas» o «alguna» y sus filas. Un grupo con grupos
+anidados, armado por la acción o por un agente, no se edita aquí: viaja como JSON.{% endcomment %}<fieldset class="dm-autom-lista" id="dm-autom-{{ l.pre }}" data-autom-lista="{{ l.pre }}" data-ancho="completo" tabindex="-1">
+  <legend>{{ titulo }}</legend>
+  {% if ayuda %}<p class="dm-ayuda">{{ ayuda }}</p>{% endif %}
+  {% include "djangom/automatizaciones/_errores.html" with nombre=l.pre %}
+  {% if l.anidado %}
+  {% with n=l.pre|add:"-anidado" %}{% include "djangom/automatizaciones/_texto.html" with nombre=n etiqueta="Condiciones con grupos anidados (JSON)" valor=l.anidado area=5 mono=True ayuda="Las armó una acción o un agente: la pantalla no anida grupos. Se guardan tal cual." %}{% endwith %}
+  {% else %}
+  {% with n=l.pre|add:"-modo" %}<div class="dm-campo dm-autom-modo">
+    <label for="dm-autom-{{ n }}">Se cumple si</label>
+    <select id="dm-autom-{{ n }}" name="{{ n }}"><option value="todas"{% if l.modo == "todas" %} selected{% endif %}>se cumplen todas</option><option value="alguna"{% if l.modo == "alguna" %} selected{% endif %}>se cumple alguna</option></select>
+  </div>{% endwith %}
+  <ul class="dm-autom-filas" data-autom-filas>{% for f in l.filas %}{% include "djangom/automatizaciones/_fila.html" with pre=l.pre %}{% endfor %}</ul>
+  <button type="submit" class="dm-btn dm-btn-chico" name="_op" value="fila:{{ l.pre }}" data-autom-op="fila">Agregar condición</button>
+  {% endif %}
+</fieldset>

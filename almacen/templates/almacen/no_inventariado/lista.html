@@ -1,0 +1,48 @@
+{% extends plantilla_base %}{% load djangom_formato %}
+{% comment %}Material no inventariado (vistas_no_inventariado.lista): piezas especiales con su existencia, lo reservado
+para salir y lo disponible, de la empresa activa (con «Todas», de todas y desglosado por empresa), y las salidas
+apartadas que faltan por entregar.{% endcomment %}
+{% block title %}Material no inventariado · COEBSA{% endblock %}
+{% block cabeza %}{{ block.super }}{% include "almacen/_cabeza.html" %}{% endblock %}
+{% block encabezado %}Material no inventariado{% endblock %}
+{% block contenido %}
+{% include "almacen/_migas.html" with actual="Material no inventariado" %}
+<p class="co-tenue co-subtitulo">Piezas especiales y material que no lleva inventario: control simple de cantidad{% if razon %} de {{ razon.nombre_corto }}{% else %} de todas las empresas{% endif %}, sin costo.</p>
+<form class="dm-filtros" method="get" role="search" aria-label="Filtrar material no inventariado">
+  <div class="dm-campo"><label for="ni-q">Buscar</label><input type="search" id="ni-q" name="q" value="{{ q }}" placeholder="Clave o descripción" maxlength="120"></div>
+  <div class="dm-campo"><label for="ni-estado">Estado</label><select id="ni-estado" name="estado">{% for v, t in filtro.fields.estado.choices %}<option value="{{ v }}"{% if estado == v %} selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+  <div class="dm-acciones"><button class="dm-btn" type="submit">Filtrar</button>{% if hay_filtros %}<a class="dm-btn" href="?">Quitar filtros</a>{% endif %}</div>
+</form>
+{% if salidas %}
+<section class="dm-tarjeta" id="por-entregar" aria-labelledby="ni-por-entregar">
+  <h2 id="ni-por-entregar">Apartado por entregar</h2>
+  <table class="dm-tabla" data-compacta>
+    <thead><tr><th scope="col">Fecha</th>{% if not razon %}<th scope="col">Empresa</th>{% endif %}<th scope="col">Pieza</th><th scope="col" class="dm-cifra">Cantidad</th><th scope="col">Estado</th><th scope="col">Para quién</th><th scope="col">Responsable</th></tr></thead>
+    <tbody>{% for m in salidas %}<tr>
+      <td data-etiqueta="Fecha" data-movil="meta">{{ m.fecha|fecha_corta }}</td>
+      {% if not razon %}<td data-etiqueta="Empresa">{{ m.razon_social.nombre_corto }}</td>{% endif %}
+      <td data-etiqueta="Pieza" data-movil="titulo"><a href="{% url 'almacen:no_inventariado_detalle' m.producto_id %}#movimientos">{{ m.producto.codigo }}</a> · {{ m.producto.nombre|truncatechars:60 }}</td>
+      <td data-etiqueta="Cantidad" class="dm-cifra" data-movil="cifra">{{ m.cantidad|cantidad }}</td>
+      <td data-etiqueta="Estado"><span class="dm-estado" data-tono="{% if m.estado == 'reservado' %}aviso{% else %}activo{% endif %}">{{ m.get_estado_display }}</span></td>
+      <td data-etiqueta="Para quién">{% if m.cliente %}{{ m.cliente.nombre }}{% endif %}{% if m.orden_trabajo %}{% if m.cliente %} · {% endif %}{{ m.orden_trabajo.folio }}{% endif %}{% if m.remision %} · {{ m.remision.folio }}{% endif %}{% if m.motivo %}{% if m.cliente or m.orden_trabajo or m.remision %}<br>{% endif %}{{ m.motivo }}{% endif %}{% if not m.cliente and not m.orden_trabajo and not m.remision and not m.motivo %}—{% endif %}</td>
+      <td data-etiqueta="Responsable">{% if m.responsable %}{{ m.responsable.get_full_name|default:m.responsable.get_username }}{% else %}—{% endif %}</td>
+    </tr>{% endfor %}</tbody>
+  </table>
+</section>
+{% endif %}
+{% if pagina.object_list %}
+<table class="dm-tabla" data-compacta>
+  <caption>{{ pagina.paginator.count }} pieza{{ pagina.paginator.count|pluralize }}</caption>
+  <thead><tr><th scope="col">Clave</th><th scope="col">Descripción</th><th scope="col" class="dm-cifra">Existencia</th><th scope="col" class="dm-cifra">Por entregar</th><th scope="col" class="dm-cifra">Disponible</th>{% if not razon %}<th scope="col">Por empresa</th>{% endif %}</tr></thead>
+  <tbody>{% for p, s, desglose in pagina.object_list %}<tr>
+    <td data-etiqueta="Clave" data-movil="meta"><a href="{% url 'almacen:no_inventariado_detalle' p.pk %}">{{ p.codigo }}</a></td>
+    <td data-etiqueta="Descripción" data-movil="titulo">{{ p.nombre }}</td>
+    <td data-etiqueta="Existencia" class="dm-cifra">{{ s.existencia|cantidad }}</td>
+    <td data-etiqueta="Por entregar" class="dm-cifra">{% if s.reservado %}<span class="dm-estado" data-tono="aviso">{{ s.reservado|cantidad }}</span>{% else %}0{% endif %}</td>
+    <td data-etiqueta="Disponible" class="dm-cifra" data-movil="cifra">{{ s.disponible|cantidad }}</td>
+    {% if not razon %}<td data-etiqueta="Por empresa">{% for nombre, saldo in desglose %}{{ nombre }}: {{ saldo.existencia|cantidad }}{% if saldo.reservado %} ({{ saldo.reservado|cantidad }} por entregar){% endif %}{% if not forloop.last %}<br>{% endif %}{% empty %}—{% endfor %}</td>{% endif %}
+  </tr>{% endfor %}</tbody>
+</table>
+{% include "djangom/ui/_paginacion.html" with pagina=pagina consulta=consulta %}
+{% else %}<p class="dm-vacio">{% if hay_filtros %}Sin resultados con estos filtros.{% else %}No hay piezas especiales activas.{% endif %}</p>{% endif %}
+{% endblock %}

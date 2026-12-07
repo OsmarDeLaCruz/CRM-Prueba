@@ -1,0 +1,26 @@
+{% extends plantilla_base %}{% load static %}
+{% comment %}Alta y edición de una oportunidad (vistas.nueva y vistas.editar). Formulario de página: con error vuelve
+con 422 y lo escrito; data-dm-borrador guarda lo escrito si la sesión venció. El mismo formulario va en el <dialog>
+del detalle del contacto (del_contacto.html).{% endcomment %}
+{% block title %}{{ titulo }}{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'djangom/embudo/embudo.css' %}">{% endblock %}
+{% block encabezado %}{{ titulo }}{% endblock %}
+{% block contenido %}
+{% if o %}{% url 'djangom_embudo:detalle' o.pk as volver %}{% elif contacto_fijo %}{% url 'djangom_contactos:detalle' contacto_fijo.pk as volver %}{% else %}{% url 'djangom_embudo:lista' as volver %}{% endif %}
+<form autocomplete="off" class="dm-tarjeta dm-embudo-form" method="post" novalidate data-dm-borrador>
+  {% csrf_token %}
+  {% if contacto_fijo %}<input type="hidden" name="contacto_fijo" value="{{ contacto_fijo.pk }}">{% endif %}
+  {% if form.errors %}
+  <div class="dm-aviso" data-tono="error" role="alert" tabindex="-1" data-dm-resumen-errores>
+    <p><strong>Revisa {% if form.errors|length == 1 %}el campo marcado{% else %}los campos marcados{% endif %}.</strong></p>
+    {% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}
+    <ul>{% for campo in form.visible_fields %}{% if campo.errors %}<li><a href="#{{ campo.auto_id }}">{{ campo.label }}: {{ campo.errors.0 }}</a></li>{% endif %}{% endfor %}</ul>
+  </div>
+  {% endif %}
+  {% include "djangom/embudo/_campos.html" %}
+  <div class="dm-acciones dm-embudo-pie">
+    <button class="dm-btn dm-btn-primario" type="submit">Guardar</button>
+    <a class="dm-btn" href="{{ volver }}">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

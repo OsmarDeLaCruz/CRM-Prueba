@@ -1,0 +1,27 @@
+{% extends "componentes/_base.html" %}{% load static %}
+{% comment %}Catálogo: tablero kanban (tests/componentes/tablero.py, docs/componentes/tablero.md). La vista es la de
+djangom.tablero con `TableroCatalogo.plantilla` apuntando aquí: el contexto es el de tablero.html (tablero, columnas,
+puede_mover, url_mover, tablero_id). La sección «clases» pinta tarjetas sueltas con las clases de estado que el JS pone
+durante el arrastre; va fuera de [data-dm-tablero] y no es parte del contrato.{% endcomment %}
+
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'djangom/tablero/tablero.css' %}">
+{% if puede_mover %}<script src="{% static 'djangom/tablero/vendor/Sortable.min.js' %}" defer></script>
+<script src="{% static 'djangom/tablero/tablero.js' %}" defer></script>{% endif %}{% endblock %}
+
+{% block muestra %}
+<section class="cat-estado cat-ancho" data-estado="tablero">
+  <h2>Tablero vivo: reposo, hover, columna vacía, tarjeta fija y caso largo</h2>
+  <p>«Fijo» no se mueve, «Sin revisar» no entra a «Listos» (vuelve con el motivo) y «Nuevos» tiene {{ columnas.0.total }} tarjetas, tres a la vista.</p>
+  {% include "djangom/tablero/_tablero.html" %}
+</section>
+
+<section class="cat-estado cat-ancho" data-estado="clases">
+  <h2>Estados que pone el JS durante el arrastre (tarjetas quietas)</h2>
+  <div class="cat-fila">
+    <article class="dm-tablero-tarjeta dm-tablero-elegida"><strong>Elegida</strong><p class="dm-ayuda">Al tomarla</p></article>
+    <article class="dm-tablero-tarjeta dm-tablero-flotante"><strong>Flotante</strong><p class="dm-ayuda">La copia que sigue al puntero</p></article>
+    <article class="dm-tablero-tarjeta dm-tablero-hueco"><strong>Hueco</strong><p class="dm-ayuda">Dónde caerá</p></article>
+    <article class="dm-tablero-tarjeta dm-tablero-guardando" aria-busy="true"><strong>Guardando</strong><p class="dm-ayuda">Mientras responde el servidor</p></article>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,62 @@
+{% extends plantilla_base|default:"djangom/base.html" %}{% load static djangom_actividades djangom_iconos djangom_opciones %}
+{% comment %}
+«Mi agenda» (djangom.actividades.vistas.agenda): vencidas, hoy, próximas y lo cerrado, en tarjetas con su conteo.
+Filtros por GET: responsable (yo · todas · una persona si administra), tipo y un periodo opcional de djangom.periodo
+(mes, trimestre, año, rango o atajo; nunca una ventana móvil). Sin periodo, las vencidas y las próximas se cortan en
+ACTIVIDADES_PROXIMAS_MAX y el resto se ve eligiendo uno; con periodo las vencidas salen todas.
+{% endcomment %}
+{% block title %}Mi agenda{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'djangom/actividades/actividades.css' %}">
+<script src="{% static 'djangom/actividades/actividades.js' %}" defer></script>
+{% if periodo %}<link rel="stylesheet" href="{% static 'djangom/periodo/periodo.css' %}">
+<script src="{% static 'djangom/periodo/periodo.js' %}" defer></script>{% endif %}{% endblock %}
+{% block encabezado %}Mi agenda{% endblock %}
+{% block acciones %}{% if puede_editar %}<a class="dm-btn dm-btn-primario" href="{% url 'djangom_actividades:nueva' %}?next={{ url_aqui|urlencode }}" data-dm-dialogo>{% icon "plus" tamano=16 %} Agendar</a>{% endif %}{% endblock %}
+{% block contenido %}
+<p class="dm-actividades-hoy">Hoy es {{ hoy_largo }}.</p>
+<form class="dm-filtros dm-actividades-filtros" method="get" data-dm-autoenvio>
+  <div class="dm-campo">
+    <label for="dm-act-responsable">Responsable</label>
+    <select id="dm-act-responsable" name="responsable" data-dm-autoenvio>
+      <option value="yo"{% if filtros.responsable == "yo" %} selected{% endif %}>Yo</option>
+      <option value="todas"{% if filtros.responsable == "todas" %} selected{% endif %}>{% if administra %}Todo el equipo{% else %}Las mías y las que asigné{% endif %}</option>
+      {% opciones_usuarios responsables filtros.responsable %}
+    </select>
+  </div>
+  <div class="dm-campo">
+    <label for="dm-act-tipo">Tipo</label>
+    <select id="dm-act-tipo" name="tipo" data-dm-autoenvio>
+      <option value="">Todos</option>
+      {% for valor, etiqueta in tipos %}<option value="{{ valor }}"{% if filtros.tipo == valor %} selected{% endif %}>{{ etiqueta }}</option>{% endfor %}
+    </select>
+  </div>
+  {% if periodo %}
+  {% include "djangom/periodo/filtro.html" %}
+  <a class="dm-btn dm-btn-chico" href="?{{ sin_periodo }}">Quitar periodo</a>
+  {% else %}
+  <a class="dm-btn" href="?{{ con_periodo }}">{% icon "eventos" tamano=16 %} Elegir periodo</a>
+  {% endif %}
+  <noscript><button class="dm-btn" type="submit">Aplicar</button></noscript>
+</form>
+{% if aviso_periodo %}<p class="dm-aviso" data-tono="aviso" role="status">{{ aviso_periodo }}</p>{% endif %}
+
+{% if agenda.vacia %}
+<div class="dm-vacio">
+  <h2>{% if periodo %}Nada en {{ periodo.nombre }}{% else %}Nada pendiente{% endif %}</h2>
+  <p>{% if periodo or filtros.tipo %}Prueba con otro periodo o quita los filtros.{% else %}Las actividades que agendes aparecen aquí, de la más urgente a la más lejana.{% endif %}</p>
+  {% if puede_editar %}<a class="dm-btn dm-btn-primario" href="{% url 'djangom_actividades:nueva' %}?next={{ url_aqui|urlencode }}" data-dm-dialogo>{% icon "plus" tamano=16 %} Agendar actividad</a>{% endif %}
+</div>
+{% else %}
+<div class="dm-actividades-grupos">
+{% for g in agenda.grupos %}{% if g.total %}
+<section class="dm-tarjeta dm-actividades-grupo" id="g-{{ g.clave }}" data-grupo="{{ g.clave }}" aria-labelledby="dm-act-g-{{ g.clave }}">
+  <h2 id="dm-act-g-{{ g.clave }}">{{ g.titulo }} <span class="dm-chip" data-tono="{{ g.tono }}">{{ g.total }}</span>{% if g.nota %} <span class="dm-actividades-nota">{{ g.nota }}</span>{% endif %}</h2>
+  <ul class="dm-actividades-lista">
+    {% for a in g.actividades %}{% include "djangom/actividades/_fila.html" with a=a hoy=agenda.hoy con_responsable=con_responsable %}{% endfor %}
+  </ul>
+  {% if g.ocultas %}<p class="dm-ayuda">Y {{ g.ocultas }} más.{% if not periodo %} <a href="?{{ con_periodo }}">Elige un periodo</a>{% if g.clave == "vencidas" %} que las cubra{% endif %} para verlas.{% endif %}</p>{% endif %}
+</section>
+{% endif %}{% endfor %}
+</div>
+{% endif %}
+{% endblock %}

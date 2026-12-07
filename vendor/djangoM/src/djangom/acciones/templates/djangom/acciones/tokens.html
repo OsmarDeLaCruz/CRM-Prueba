@@ -1,0 +1,78 @@
+{% extends plantilla_base %}{% load static %}
+{% comment %}Mis tokens de agente (djangom.acciones.vistas.tokens). El valor de un token nuevo sale solo en la respuesta
+del POST que lo creó; después solo queda su prefijo.{% endcomment %}
+{% block title %}Tokens de agente{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'djangom/acciones/acciones.css' %}">{% endblock %}
+{% block encabezado %}Tokens de agente{% endblock %}
+{% block acciones %}<a class="dm-btn" href="{% url 'djangom_acciones_crm:confirmaciones' %}">Confirmaciones</a>{% endblock %}
+{% block contenido %}
+{% if valor %}
+<section class="dm-tarjeta" aria-labelledby="dm-token-nuevo">
+  <h2 id="dm-token-nuevo">Token «{{ nuevo.nombre }}» creado</h2>
+  <p class="dm-aviso" data-tono="aviso">Cópialo ahora: es la única vez que se muestra. En el sistema solo queda su prefijo.</p>
+  <code class="dm-acciones-valor" aria-label="Valor del token">{{ valor }}</code>
+</section>
+{% endif %}
+{% if puede_editar %}
+<section class="dm-tarjeta" aria-labelledby="dm-token-crear">
+  <h2 id="dm-token-crear">Nuevo token</h2>
+  <form autocomplete="off" class="dm-form" method="post" action="{% url 'djangom_acciones_crm:crear_token' %}">
+    {% csrf_token %}
+    {% if error %}<p class="dm-aviso" data-tono="error" role="alert">{{ error }}</p>{% endif %}
+    <div class="dm-campo">
+      <label for="dm-token-nombre">Nombre</label>
+      <input id="dm-token-nombre" name="nombre" maxlength="100" required value="{{ form.nombre }}" placeholder="Para qué es">
+    </div>
+    <div class="dm-campo">
+      <label for="dm-token-via">Vía</label>
+      <select id="dm-token-via" name="via">
+        {% for clave, nombre in vias %}<option value="{{ clave }}"{% if form.via == clave %} selected{% endif %}>{{ nombre }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="dm-campo">
+      <label for="dm-token-caduca">Caduca en (días)</label>
+      <input id="dm-token-caduca" name="caduca_dias" type="number" min="1" max="{{ dias_max }}" required value="{{ form.caduca_dias }}">
+    </div>
+    {% if cuentas %}
+    <div class="dm-campo">
+      <label for="dm-token-cuenta">Para</label>
+      <select id="dm-token-cuenta" name="usuario_id">
+        <option value="">Para mí</option>
+        {% for cuenta in cuentas %}<option value="{{ cuenta.pk }}"{% if form.usuario_id == cuenta.pk|stringformat:"s" %} selected{% endif %}>{{ cuenta.get_username }}</option>{% endfor %}
+      </select>
+    </div>
+    {% endif %}
+    <div class="dm-campo">
+      <label for="dm-token-alcance">Alcance propio (opcional, JSON)</label>
+      <textarea id="dm-token-alcance" name="alcance" placeholder='{"ver": ["ventas.*"], "mover": []}' spellcheck="false">{{ form.alcance }}</textarea>
+      <small class="dm-ayuda">Mismo formato que el alcance de agentes del sistema; solo puede angostarlo, nunca ampliarlo.</small>
+    </div>
+    <div class="dm-acciones"><button class="dm-btn dm-btn-primario" type="submit">Crear token</button></div>
+  </form>
+</section>
+{% endif %}
+{% if tokens %}
+<div>
+<table class="dm-tabla">
+  <caption>{{ tokens|length }} token{{ tokens|length|pluralize }}{% if ocultos %}; {{ ocultos }} más sin mostrar{% endif %}</caption>
+  <thead><tr><th scope="col">Nombre</th><th scope="col">Prefijo</th><th scope="col">Usuario</th><th scope="col">Vía</th><th scope="col">Caduca</th><th scope="col">Último uso</th><th scope="col">Estado</th><th scope="col">Acción</th></tr></thead>
+  <tbody>
+  {% for t in tokens %}
+  <tr>
+    <td data-etiqueta="Nombre"><span>{{ t.nombre }}</span></td>
+    <td data-etiqueta="Prefijo"><span class="dm-acciones-prefijo">{{ t.prefijo }}…</span></td>
+    <td data-etiqueta="Usuario"><span>{{ t.usuario.nombre }}</span></td>
+    <td data-etiqueta="Vía"><span>{{ t.via }}</span></td>
+    <td data-etiqueta="Caduca"><span>{{ t.caduca_texto }}</span></td>
+    <td data-etiqueta="Último uso"><span>{% if t.ultimo_uso %}{{ t.ultimo_uso_texto }}{% else %}Nunca{% endif %}</span></td>
+    <td data-etiqueta="Estado">{% if t.vigente %}<span class="dm-chip" data-tono="bien">Vigente</span>{% elif t.revocado_en %}<span class="dm-chip" data-tono="error">Revocado</span>{% else %}<span class="dm-chip" data-tono="neutro">Caducado</span>{% endif %}</td>
+    <td>{% if puede_editar and t.vigente %}<form class="dm-acciones-form-inline" method="post" action="{% url 'djangom_acciones_crm:revocar_token' t.id %}">{% csrf_token %}<button class="dm-btn dm-btn-chico dm-btn-peligro" type="submit" aria-label="Revocar {{ t.nombre }}">Revocar</button></form>{% endif %}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<div class="dm-vacio"><h2>Sin tokens</h2><p>Un token deja que un agente (REST, línea de comandos o MCP) actúe como tú, dentro de su alcance.</p></div>
+{% endif %}
+{% endblock %}

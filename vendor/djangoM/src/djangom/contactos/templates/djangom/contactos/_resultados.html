@@ -1,0 +1,54 @@
+{% comment %}Resultados del listado: la tabla y la paginación. Lo pinta listado.html y, a una petición de htmx, la vista
+lo devuelve solo. En el teléfono cada fila es una tarjeta (data-etiqueta en cada celda, djangom.ui).{% endcomment %}
+{% if contactos %}
+<div class="dm-contactos-tabla">
+<table class="dm-tabla">
+  <caption>{{ pagina.paginator.count }} contacto{{ pagina.paginator.count|pluralize }}{% if filtros.estado == "archivados" %} archivado{{ pagina.paginator.count|pluralize }}{% endif %}</caption>
+  <thead>
+    <tr><th scope="col">Nombre</th><th scope="col">RFC</th><th scope="col">Teléfono</th><th scope="col">Correo</th>
+      <th scope="col">Etiquetas</th><th scope="col">Responsable</th></tr>
+  </thead>
+  <tbody>
+  {% for c in contactos %}{% url 'djangom_contactos:detalle' c.pk as url %}
+    <tr data-href="{{ url }}">
+      <td data-etiqueta="Nombre"><div class="dm-contactos-nombre">
+        <a href="{{ url }}">{{ c.nombre }}</a>
+        {% if c.nombre_comercial %}<span class="dm-contactos-sub">{{ c.nombre_comercial }}</span>{% endif %}
+        <span class="dm-contactos-chips">{% for r in c.roles %}<span class="dm-chip" data-tono="activo">{{ r }}</span>{% endfor %}{% if not c.activo %}<span class="dm-chip" data-tono="neutro">Archivado</span>{% endif %}</span>
+      </div></td>
+      <td data-etiqueta="RFC">{% if c.rfc %}<span class="dm-contactos-rfc">{{ c.rfc }}</span>{% else %}<span class="dm-contactos-tenue">—</span>{% endif %}</td>
+      <td data-etiqueta="Teléfono">{% if c.telefono %}<a class="dm-contactos-tel" href="{{ c.llamada }}">{{ c.telefono_legible }}</a>{% else %}<span class="dm-contactos-tenue">—</span>{% endif %}</td>
+      <td data-etiqueta="Correo">{% if c.correo %}<a class="dm-contactos-correo" href="mailto:{{ c.correo }}">{{ c.correo }}</a>{% else %}<span class="dm-contactos-tenue">—</span>{% endif %}</td>
+      <td data-etiqueta="Etiquetas">{% with es=c.etiquetas.all %}{% if es %}<span class="dm-contactos-chips">{% for e in es %}<span class="dm-chip" data-tono="{{ e.tono }}">{{ e.nombre }}</span>{% endfor %}</span>{% else %}<span class="dm-contactos-tenue">—</span>{% endif %}{% endwith %}</td>
+      <td data-etiqueta="Responsable">{% if c.responsable %}{{ c.responsable.get_full_name|default:c.responsable.get_username }}{% else %}<span class="dm-contactos-tenue">Sin responsable</span>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% if pagina.paginator.num_pages > 1 %}
+<nav class="dm-paginacion" aria-label="Páginas">
+  <span>Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
+  <ul>
+    {% if pagina.has_previous %}<li><a href="?{% if consulta %}{{ consulta }}&amp;{% endif %}pagina={{ pagina.previous_page_number }}" rel="prev">Anterior</a></li>
+    {% else %}<li><span aria-disabled="true">Anterior</span></li>{% endif %}
+    <li><span aria-current="page">{{ pagina.number }}</span></li>
+    {% if pagina.has_next %}<li><a href="?{% if consulta %}{{ consulta }}&amp;{% endif %}pagina={{ pagina.next_page_number }}" rel="next">Siguiente</a></li>
+    {% else %}<li><span aria-disabled="true">Siguiente</span></li>{% endif %}
+  </ul>
+</nav>
+{% endif %}
+{% else %}
+<div class="dm-vacio">
+  {% if hay_filtros %}
+  <h2>Sin resultados</h2>
+  <p>Ningún contacto coincide con estos filtros.</p>
+  <a class="dm-btn" href="{% url 'djangom_contactos:listado' %}">Quitar filtros</a>
+  {% if puede_editar and filtros.q %}<a class="dm-btn dm-btn-primario" href="{% url 'djangom_contactos:nuevo' %}?nombre={{ filtros.q|urlencode }}">Dar de alta «{{ filtros.q }}»</a>{% endif %}
+  {% else %}
+  <h2>Todavía no hay contactos</h2>
+  <p>Da de alta el primero o impórtalos desde Excel.</p>
+  {% if puede_editar %}<a class="dm-btn dm-btn-primario" href="{% url 'djangom_contactos:nuevo' %}">Nuevo contacto</a>{% endif %}
+  {% endif %}
+</div>
+{% endif %}

@@ -1,0 +1,11 @@
+{% load djangom_formato %}{% comment %}Sección en el detalle de la venta (djangom.ventas.secciones; la registra apps.ready). Sin órdenes no pinta nada y la sección no aparece.{% endcomment %}{% if ordenes %}
+<table class="dm-tabla">
+  <thead><tr><th scope="col">Orden</th><th scope="col">Producto</th><th scope="col">Estado</th><th scope="col">Compromiso</th></tr></thead>
+  <tbody>{% for o in ordenes %}<tr>
+    <td data-etiqueta="Orden"><a href="{% url 'djangom_produccion:detalle' o.pk %}">{{ o.folio }}</a></td>
+    <td data-etiqueta="Producto">{{ o.producto.nombre }}</td>
+    <td data-etiqueta="Estado"><span class="dm-chip" data-tono="{{ o.tono }}">{{ o.get_estado_display }}</span></td>
+    <td data-etiqueta="Compromiso">{% if o.fecha_compromiso %}{{ o.fecha_compromiso|fecha_corta }}{% endif %}</td>
+  </tr>{% endfor %}</tbody>
+</table>
+{% endif %}

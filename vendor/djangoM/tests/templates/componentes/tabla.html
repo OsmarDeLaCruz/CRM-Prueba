@@ -1,0 +1,113 @@
+{% extends "componentes/_base.html" %}{% load djangom_formato %}
+{% comment %}Catálogo: tabla y tabla compacta en el teléfono (tests/componentes/tabla.py, docs/componentes/tabla.md).
+data-caso es solo para las pruebas; no es parte del contrato del componente.{% endcomment %}
+
+{% block muestra %}
+<section class="cat-estado cat-ancho" data-estado="reposo">
+  <h2>Reposo: caption, cifras a la derecha y pie con totales (hover de fila con el ratón)</h2>
+  <div class="dm-tarjeta">
+    <table class="dm-tabla" data-caso="reposo">
+      <caption>4 registros de octubre de 2026</caption>
+      <thead>
+        <tr><th scope="col">Folio</th><th scope="col">Nombre</th><th scope="col">Estado</th><th scope="col">Fecha</th>
+          <th scope="col" class="dm-cifra">Importe</th><th scope="col" class="dm-cifra">Saldo</th></tr>
+      </thead>
+      <tbody>
+        {% for f in filas %}<tr{% if forloop.first %} data-caso="fila"{% endif %}><td data-etiqueta="Folio"><a href="{% url 'tabla_destino' %}"{% if forloop.first %} data-caso="fila-link"{% endif %}>{{ f.folio }}</a></td><td data-etiqueta="Nombre">{{ f.nombre }}</td>
+          <td data-etiqueta="Estado"><span class="dm-chip" data-tono="{{ f.tono }}">{{ f.estado }}</span></td><td data-etiqueta="Fecha">{{ f.fecha }}</td>
+          <td data-etiqueta="Importe" class="dm-cifra">{{ f.importe|dinero }}</td><td data-etiqueta="Saldo" class="dm-cifra">{{ f.saldo|dinero }}</td></tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr><th scope="row" colspan="4">Total</th><td data-etiqueta="Importe" class="dm-cifra">{{ total_importe|dinero }}</td>
+          <td data-etiqueta="Saldo" class="dm-cifra">{{ total_saldo|dinero }}</td></tr>
+      </tfoot>
+    </table>
+  </div>
+</section>
+
+<section class="cat-estado cat-ancho" data-estado="activo">
+  <h2>Fila enlace (tr[data-href]): toda la fila lleva al detalle, menos sus controles</h2>
+  <p>Cmd, Ctrl o Mayús, o el clic central, abren pestaña nueva; seleccionar texto no navega.</p>
+  <table class="dm-tabla" data-caso="enlace">
+    <thead><tr><th scope="col">Folio</th><th scope="col">Nombre</th><th scope="col" class="dm-cifra">Importe</th><th scope="col">Acciones</th></tr></thead>
+    <tbody>
+      <tr data-href="{% url 'tabla_destino' %}" data-caso="fila-enlace"><td data-etiqueta="Folio"><a href="{% url 'tabla_destino' %}" data-caso="fila-enlace-link">B-0101</a></td>
+        <td data-etiqueta="Nombre" data-caso="fila-enlace-celda">Ferretería del Centro</td><td data-etiqueta="Importe" class="dm-cifra">$48,500.00</td>
+        <td data-etiqueta="Acciones"><button class="dm-btn dm-btn-chico" type="button" data-caso="fila-enlace-boton">Marcar</button></td></tr>
+      <tr data-href="{% url 'tabla_destino' %}"><td data-etiqueta="Folio"><a href="{% url 'tabla_destino' %}">B-0102</a></td>
+        <td data-etiqueta="Nombre">Constructora Álamo</td><td data-etiqueta="Importe" class="dm-cifra">$120,000.00</td><td data-etiqueta="Acciones"></td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="cat-estado cat-ancho" data-estado="compacta">
+  <h2>Compacta (data-compacta): en el teléfono, dos renglones por fila</h2>
+  <p>Título y estado arriba; meta separadas por «·» y cifra abajo; acciones al final. Lo que no lleva data-movil no se ve en el teléfono.</p>
+  <table class="dm-tabla" data-compacta data-caso="compacta">
+    <thead>
+      <tr><th scope="col">Folio</th><th scope="col">Nombre</th><th scope="col">Estado</th><th scope="col">Fecha</th>
+        <th scope="col">Responsable</th><th scope="col" class="dm-cifra">Total</th><th scope="col">Acciones</th></tr>
+    </thead>
+    <tbody>
+      {% for f in filas %}<tr{% if forloop.counter == 2 %} data-caso="compacta-fila"{% endif %}><td data-etiqueta="Folio" data-movil="meta">{{ f.folio }}</td>
+        <td data-etiqueta="Nombre" data-movil="titulo"><a href="{% url 'tabla_destino' %}">{{ f.nombre }}</a></td>
+        <td data-etiqueta="Estado" data-movil="estado"><span class="dm-chip" data-tono="{{ f.tono }}">{{ f.estado }}</span></td>
+        <td data-etiqueta="Fecha" data-movil="meta">{{ f.fecha }}</td><td data-etiqueta="Responsable">{{ f.responsable }}</td>
+        <td data-etiqueta="Total" class="dm-cifra" data-movil="cifra">{{ f.importe|dinero }}</td>
+        <td data-movil="accion">{% if f.saldo %}<button class="dm-btn dm-btn-chico" type="button"{% if forloop.counter == 2 %} data-caso="compacta-accion"{% endif %}>Cobrar</button>{% endif %}</td></tr>
+      {% endfor %}
+      <tr data-caso="meta-vacia"><td data-etiqueta="Folio" data-movil="meta">
+          </td><td data-etiqueta="Nombre" data-movil="titulo"><a href="{% url 'tabla_destino' %}">Sin folio todavía</a></td>
+        <td data-etiqueta="Estado" data-movil="estado"></td><td data-etiqueta="Fecha" data-movil="meta">30/10/2026</td>
+        <td data-etiqueta="Responsable"></td><td data-etiqueta="Total" class="dm-cifra" data-movil="cifra">$0.00</td><td data-movil="accion">
+        </td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="cat-estado" data-estado="vacio">
+  <h2>Vacío</h2>
+  <div class="dm-tarjeta dm-vacio" data-caso="vacio">
+    <h3>Sin registros en octubre de 2026</h3>
+    <p>Cambia el periodo o quita los filtros para ver más.</p>
+    <a class="dm-btn" href="?">Quitar filtros</a>
+  </div>
+</section>
+
+<section class="cat-estado" data-estado="cargando">
+  <h2>Cargando</h2>
+  <p>La tabla no tiene estado de carga propio: mientras llegan resultados la cubre el esqueleto de <a href="/muestra/c/seleccion/">selección y esqueleto</a>.</p>
+</section>
+
+<section class="cat-estado cat-ancho" data-estado="largo">
+  <h2>Caso largo: razón social de tres renglones, folio largo y cifras de nueve dígitos</h2>
+  <div class="dm-tarjeta">
+    <table class="dm-tabla" data-caso="largo">
+      <thead>
+        <tr><th scope="col">Folio</th><th scope="col">Cliente</th><th scope="col">Correo</th><th scope="col">Teléfono</th>
+          <th scope="col">Estado</th><th scope="col" class="dm-cifra">Total</th><th scope="col" class="dm-cifra">Saldo</th></tr>
+      </thead>
+      <tbody>
+        <tr><td data-etiqueta="Folio">{{ largo.folio }}</td><td data-etiqueta="Cliente">{{ largo.razon_social }}</td>
+          <td data-etiqueta="Correo">{{ largo.correo }}</td><td data-etiqueta="Teléfono">{{ largo.telefono }}</td>
+          <td data-etiqueta="Estado"><span class="dm-chip" data-tono="aviso" data-caso="largo-chip">Pendiente de autorización</span></td>
+          <td data-etiqueta="Total" class="dm-cifra" data-caso="largo-cifra">{{ largo.cifra|dinero }}</td>
+          <td data-etiqueta="Saldo" class="dm-cifra">{{ largo.negativa|dinero }}</td></tr>
+        <tr><td data-etiqueta="Folio">A-0002</td><td data-etiqueta="Cliente">{{ largo.nombre }}</td>
+          <td data-etiqueta="Correo">—</td><td data-etiqueta="Teléfono">{{ largo.telefonos }}</td>
+          <td data-etiqueta="Estado"><span class="dm-chip" data-tono="bien">Pagado</span></td>
+          <td data-etiqueta="Total" class="dm-cifra">$980.50</td><td data-etiqueta="Saldo" class="dm-cifra">$0.00</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <table class="dm-tabla" data-compacta data-caso="largo-compacta">
+    <thead><tr><th scope="col">Folio</th><th scope="col">Cliente</th><th scope="col">Estado</th><th scope="col">Responsable</th><th scope="col" class="dm-cifra">Total</th></tr></thead>
+    <tbody>
+      <tr><td data-movil="meta">{{ largo.folio }}</td><td data-movil="titulo"><a href="{% url 'tabla_destino' %}">{{ largo.razon_social }}</a></td>
+        <td data-movil="estado"><span class="dm-chip" data-tono="aviso">Pendiente de autorización</span></td>
+        <td data-movil="meta">{{ largo.nombre }}</td><td class="dm-cifra" data-movil="cifra" data-caso="largo-compacta-cifra">{{ largo.cifra|dinero }}</td></tr>
+    </tbody>
+  </table>
+</section>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends plantilla_base %}{% load djangom_formato djangom_iconos %}
+{% block title %}Reporte de existencias · COEBSA{% endblock %}
+{% block cabeza %}{{ block.super }}{% include "almacen/_cabeza.html" %}{% endblock %}
+{% block encabezado %}Reporte de existencias{% endblock %}
+{% block acciones %}{% if filas %}<a class="dm-btn" href="?{% if query %}{{ query }}&amp;{% endif %}exportar=xlsx">{% icon "download" %} Excel</a>
+<a class="dm-btn" href="?{% if query %}{{ query }}&amp;{% endif %}exportar=pdf">{% icon "file" %} PDF</a>{% endif %}{% endblock %}
+{% block contenido %}
+{% include "almacen/_migas.html" with actual="Reporte de existencias" %}
+<p class="co-tenue co-subtitulo">Corte a una fecha, listo para contabilidad.{% if puede.costos %} Costo promedio ponderado a la fecha de corte.{% endif %}</p>
+<form class="dm-filtros" method="get" aria-label="Fecha de corte">
+  <div class="dm-campo"><label for="{{ form.mes.id_for_label }}">Mes</label>{{ form.mes }}</div>
+  <div class="dm-campo"><label for="{{ form.anio.id_for_label }}">Año</label>{{ form.anio }}</div>
+  <div class="dm-campo"><label for="{{ form.dia.id_for_label }}">{{ form.dia.label }}</label>{{ form.dia }}</div>
+  <button class="dm-btn" type="submit">Generar reporte</button>
+</form>
+{% if filas %}
+<table class="dm-tabla" data-compacta>
+  <caption>Corte al {{ corte|fecha_corta }} · {{ filas|length }} clave{{ filas|length|pluralize }}</caption>
+  <thead><tr>{% if consolidado %}<th scope="col">Empresa</th>{% endif %}<th scope="col">Clave</th><th scope="col">Descripción</th><th scope="col" class="dm-cifra">Existencia</th>{% if puede.costos %}<th scope="col" class="dm-cifra">Costo unitario</th><th scope="col" class="dm-cifra">Costo total</th>{% endif %}</tr></thead>
+  <tbody>{% for f in filas %}<tr>
+    {% if consolidado %}<td data-etiqueta="Empresa" data-movil="meta">{{ f.empresa }}</td>{% endif %}
+    <td data-etiqueta="Clave" data-movil="meta"><a class="al-clave" href="{% url 'almacen:producto_kardex' f.producto.pk %}">{{ f.producto.codigo }}</a></td>
+    <td data-etiqueta="Descripción" data-movil="titulo"><a class="co-fila-titulo" href="{% url 'almacen:producto_kardex' f.producto.pk %}">{{ f.producto.nombre }}</a></td>
+    <td data-etiqueta="Existencia" class="dm-cifra">{{ f.existencia|cantidad }} {{ f.producto.unidad_legible }}</td>
+    {% if puede.costos %}<td data-etiqueta="Costo unitario" class="dm-cifra">{{ f.costo_unitario|precio }}</td><td data-etiqueta="Costo total" class="dm-cifra">{{ f.costo_total|dinero }}</td>{% endif %}
+  </tr>{% endfor %}</tbody>
+  {% if puede.costos %}<tfoot><tr><th scope="row" colspan="{% if consolidado %}5{% else %}4{% endif %}">Total</th><td class="dm-cifra" data-etiqueta="Total" data-movil="cifra"><strong>{{ total|dinero }}</strong></td></tr></tfoot>{% endif %}
+</table>
+{% else %}<div class="dm-vacio"><h2>Sin existencias</h2><p>No hay movimientos hasta esa fecha de corte.</p></div>{% endif %}
+{% endblock %}

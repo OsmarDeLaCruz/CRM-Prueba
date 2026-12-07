@@ -1,0 +1,84 @@
+{% extends plantilla_base %}{% load static %}
+{% comment %}Listado de referencia (vistas.lista): filtro por mes específico o rango (djangom.periodo), totales, suma agrupada y filas; quien administra marca pagadas.{% endcomment %}
+{% block title %}Comisiones{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'djangom/periodo/periodo.css' %}">
+<script src="{% static 'djangom/periodo/periodo.js' %}" defer></script>{% endblock %}
+{% block encabezado %}Comisiones{% endblock %}
+{% block acciones %}
+<a class="dm-btn" href="{% url 'djangom_comisiones:periodos' %}">Periodos</a>
+{% if administra %}<a class="dm-btn" href="{% url 'djangom_comisiones:reglas' %}">Reglas</a>{% endif %}
+<a class="dm-btn" href="{% url 'djangom_comisiones:exportar' %}{% if consulta %}?{{ consulta }}{% endif %}" data-descarga="Generando Excel…">Exportar a Excel</a>
+{% if administra %}<a class="dm-btn dm-btn-primario" href="{% url 'djangom_comisiones:ajuste_nuevo' %}">Nuevo ajuste</a>{% endif %}
+{% endblock %}
+{% block contenido %}
+<form class="dm-filtros" method="get" aria-label="Filtrar comisiones">
+  {% include "djangom/periodo/filtro.html" %}
+  <div class="dm-campo">
+    <label for="dm-comisiones-q">Buscar</label>
+    <input id="dm-comisiones-q" type="search" name="q" value="{{ filtros.q }}" placeholder="Referencia" autocomplete="off">
+  </div>
+  {% if administra %}
+  <div class="dm-campo">
+    <label for="dm-comisiones-persona">Comisionista</label>
+    <select id="dm-comisiones-persona" name="comisionista"><option value="">Todas</option>{% for u in personas %}<option value="{{ u.pk }}"{% if filtros.comisionista == u.pk %} selected{% endif %}>{{ u.get_full_name|default:u.get_username }}</option>{% endfor %}</select>
+  </div>
+  {% endif %}
+  <div class="dm-campo">
+    <label for="dm-comisiones-tipo">Tipo</label>
+    <select id="dm-comisiones-tipo" name="tipo"><option value="">Todos</option>{% for valor, texto in tipos %}<option value="{{ valor }}"{% if filtros.tipo == valor %} selected{% endif %}>{{ texto }}</option>{% endfor %}</select>
+  </div>
+  <div class="dm-campo">
+    <label for="dm-comisiones-pagada">Pago</label>
+    <select id="dm-comisiones-pagada" name="pagada"><option value="">Todas</option><option value="si"{% if filtros.pagada == "si" %} selected{% endif %}>Pagadas</option><option value="no"{% if filtros.pagada == "no" %} selected{% endif %}>Sin pagar</option></select>
+  </div>
+  <div class="dm-campo">
+    <label for="dm-comisiones-agrupar">Sumar por</label>
+    <select id="dm-comisiones-agrupar" name="agrupar"><option value="comisionista"{% if agrupar == "comisionista" %} selected{% endif %}>Comisionista</option><option value="mes"{% if agrupar == "mes" %} selected{% endif %}>Mes</option></select>
+  </div>
+  <button class="dm-btn" type="submit">Filtrar</button>
+  {% if filtros.aviso %}<span class="dm-periodo-aviso" role="status">{{ filtros.aviso }}</span>{% endif %}
+</form>
+<section class="dm-tarjeta">
+  <dl class="dm-dl">
+    <dt>Neto</dt><dd class="dm-cifra">{{ totales.neto }}</dd>
+    <dt>Pagado</dt><dd class="dm-cifra">{{ totales.pagado }}</dd>
+    <dt>Por pagar</dt><dd class="dm-cifra">{{ totales.por_pagar }}</dd>
+  </dl>
+</section>
+{% if agrupados %}
+<section class="dm-tarjeta">
+  <table class="dm-tabla">
+    <caption>Suma del periodo</caption>
+    <thead><tr><th scope="col">Grupo</th><th scope="col" class="dm-cifra">Neto</th><th scope="col" class="dm-cifra">Pagado</th><th scope="col" class="dm-cifra">Por pagar</th></tr></thead>
+    <tbody>{% for f in agrupados %}<tr><td data-etiqueta="Grupo">{{ f.texto }}</td><td data-etiqueta="Neto" class="dm-cifra">{{ f.neto }}</td><td data-etiqueta="Pagado" class="dm-cifra">{{ f.pagado }}</td><td data-etiqueta="Por pagar" class="dm-cifra">{{ f.por_pagar }}</td></tr>{% endfor %}</tbody>
+  </table>
+</section>
+{% endif %}
+{% if comisiones %}
+{% if administra and puede_pagar %}<form autocomplete="off" method="post" action="{% url 'djangom_comisiones:marcar_pagadas' %}">{% csrf_token %}{% endif %}
+<table class="dm-tabla" data-compacta>
+  <caption>{{ pagina.paginator.count }} fila{{ pagina.paginator.count|pluralize }}</caption>
+  <thead><tr>{% if administra and puede_pagar %}<th scope="col">Elegir</th>{% endif %}<th scope="col">Referencia</th><th scope="col">Mes</th><th scope="col">Comisionista</th><th scope="col">Tipo</th><th scope="col" class="dm-cifra">Base</th><th scope="col" class="dm-cifra">Comisión</th><th scope="col">Pago</th></tr></thead>
+  <tbody>{% for c in comisiones %}<tr>
+    {% if administra and puede_pagar %}<td data-movil="accion">{% if not c.pagada %}<label><input type="checkbox" name="ids" value="{{ c.pk }}"> Elegir</label>{% endif %}</td>{% endif %}
+    <td data-movil="titulo"><a href="{{ c.get_absolute_url }}">{{ c.referencia|default:c.get_tipo_display }}</a></td>
+    <td data-movil="meta">{{ c.periodo|date:"m/Y" }}</td>
+    <td data-movil="meta">{{ c.comisionista.get_full_name|default:c.comisionista.get_username }}</td>
+    <td data-movil="meta">{{ c.get_tipo_display }}{% if c.revertida %} (revertida){% endif %}</td>
+    <td class="dm-cifra">{{ c.base }}</td>
+    <td class="dm-cifra" data-movil="cifra">{{ c.monto }}</td>
+    <td data-movil="estado"><span class="dm-chip" data-tono="{% if c.pagada %}bien{% else %}neutro{% endif %}">{% if c.pagada %}Pagada{% else %}Sin pagar{% endif %}</span></td>
+  </tr>{% endfor %}</tbody>
+</table>
+{% if administra and puede_pagar %}
+<div class="dm-filtros">
+  <div class="dm-campo"><label for="dm-comisiones-referencia">Referencia del pago</label><input id="dm-comisiones-referencia" name="referencia" maxlength="100"></div>
+  <button class="dm-btn" type="submit">Marcar pagadas</button>
+</div>
+</form>
+{% endif %}
+{% include "djangom/comisiones/_paginacion.html" %}
+{% else %}
+<div class="dm-vacio"><h2>Sin comisiones</h2><p>No hay comisiones en este periodo con estos filtros.</p></div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,89 @@
+{% extends plantilla_base %}{% load static %}
+{% comment %}Captura de la venta (vistas_captura.nueva y .editar): encabezado y partidas en la misma pantalla. Formulario de
+página: con error vuelve con 422 y lo escrito; data-dm-borrador guarda lo escrito si la sesión vence.
+captura.js agrega, quita y mueve renglones, autocompleta productos con el JSON del catálogo y pide el recálculo a
+`url_calcular`: el servidor devuelve importes y totales ya formateados. Sin JS se captura igual (el producto por su
+código exacto) y los totales se ven al guardar.{% endcomment %}
+{% block title %}{{ titulo }}{% endblock %}
+{% block cabeza %}{{ block.super }}
+<link rel="stylesheet" href="{% static 'djangom/documentos/documentos.css' %}">
+<link rel="stylesheet" href="{% static 'djangom/ventas/ventas.css' %}">
+<script src="{% static 'djangom/documentos/captura.js' %}" defer></script>
+{% endblock %}
+{% block encabezado %}{{ titulo }}{% endblock %}
+{% block contenido %}
+{% if venta %}{% url 'djangom_ventas:detalle' venta.pk as volver %}{% else %}{% url 'djangom_ventas:listado' as volver %}{% endif %}
+<form autocomplete="off" class="dm-documento-captura" method="post" novalidate data-dm-borrador data-dm-documento-captura
+      data-calcular="{{ url_calcular }}" data-buscar="{{ url_buscar }}">
+  {% csrf_token %}
+  {{ form.token }}
+  {% if venta %}<input type="hidden" name="venta" value="{{ venta.pk }}">{% endif %}
+  {% if form.errors or formset.total_error_count %}
+  <div class="dm-aviso" data-tono="error" role="alert" tabindex="-1" data-dm-resumen-errores>
+    <p><strong>Revisa lo marcado.</strong></p>
+    {% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}
+    {% for e in formset.non_form_errors %}<p>{{ e }}</p>{% endfor %}
+    <ul>
+      {% for campo in form.visible_fields %}{% if campo.errors %}<li><a href="#{{ campo.auto_id }}">{{ campo.label }}: {{ campo.errors.0 }}</a></li>{% endif %}{% endfor %}
+      {% for f in formset.forms %}{% if f.errors %}<li><a href="#{{ f.buscar.auto_id }}">Partida {{ forloop.counter }}: {% for campo, errores in f.errors.items %}{{ errores.0 }}{% if not forloop.last %} {% endif %}{% endfor %}</a></li>{% endif %}{% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+  {% if not hay_clientes %}<p class="dm-aviso" data-tono="aviso">No hay clientes activos que puedas ver. {% url 'djangom_contactos:nuevo' as url_alta %}{% if url_alta %}<a href="{{ url_alta }}">Da de alta uno</a> y vuelve.{% endif %}</p>{% endif %}
+
+  <section class="dm-tarjeta" aria-labelledby="dm-ventas-c-cliente">
+    <h2 id="dm-ventas-c-cliente">Cliente y condiciones</h2>
+    <div class="dm-form">
+      {% include "djangom/ui/_campo.html" with campo=form.cliente %}
+      {% include "djangom/ui/_campo.html" with campo=form.direccion_entrega %}
+      {% include "djangom/ui/_campo.html" with campo=form.fecha %}
+      {% include "djangom/ui/_campo.html" with campo=form.vigencia %}
+      {% include "djangom/ui/_campo.html" with campo=form.condicion %}
+      {% include "djangom/ui/_campo.html" with campo=form.dias_credito %}
+      {% include "djangom/ui/_campo.html" with campo=form.lista %}
+      {% include "djangom/ui/_campo.html" with campo=form.moneda %}
+      {% include "djangom/ui/_campo.html" with campo=form.tipo_cambio %}
+      {% include "djangom/ui/_campo.html" with campo=form.vendedor %}
+    </div>
+    <details class="dm-ventas-fiscal"{% if form.uso_cfdi.errors or form.metodo_pago.errors or form.forma_pago.errors %} open{% endif %}>
+      <summary>Datos para la factura</summary>
+      <div class="dm-form">
+        {% include "djangom/ui/_campo.html" with campo=form.uso_cfdi %}
+        {% include "djangom/ui/_campo.html" with campo=form.metodo_pago %}
+        {% include "djangom/ui/_campo.html" with campo=form.forma_pago %}
+      </div>
+    </details>
+  </section>
+
+  <section class="dm-tarjeta" aria-labelledby="dm-ventas-c-partidas">
+    <h2 id="dm-ventas-c-partidas">Partidas</h2>
+    {{ formset.management_form }}
+    <div class="dm-documento-renglones" data-dm-documento-renglones>
+      <div class="dm-documento-renglon dm-documento-renglon-cabeza" aria-hidden="true">
+        <span></span><span>Producto</span><span>Descripción</span><span class="dm-cifra">Cantidad</span><span class="dm-cifra">Precio unitario</span>
+        <span class="dm-cifra">Desc. %</span><span class="dm-cifra">Importe</span><span></span>
+      </div>
+      {% for f, vista in filas %}{% include "djangom/documentos/_partida.html" %}{% endfor %}
+    </div>
+    <template data-dm-documento-vacia>{% with f=formset.empty_form vista=None %}{% include "djangom/documentos/_partida.html" %}{% endwith %}</template>
+    <div class="dm-documento-pie-partidas">
+      <button class="dm-btn dm-btn-chico" type="button" data-dm-documento-agregar hidden>Agregar partida</button>
+      <noscript><p class="dm-ayuda">Sin JavaScript: escribe el código exacto del producto, o deja «Producto» vacío y escribe la descripción. Guarda para ver los totales.</p></noscript>
+      <div id="dm-documento-totales" class="dm-documento-totales-caja" aria-live="polite">{{ previa.totales }}</div>
+    </div>
+  </section>
+
+  <section class="dm-tarjeta" aria-labelledby="dm-ventas-c-notas">
+    <h2 id="dm-ventas-c-notas">Notas</h2>
+    <div class="dm-form">
+      {% include "djangom/ui/_campo.html" with campo=form.notas %}
+      {% include "djangom/ui/_campo.html" with campo=form.notas_internas %}
+    </div>
+  </section>
+
+  <div class="dm-acciones dm-documento-guardar">
+    <button class="dm-btn dm-btn-primario" type="submit">Guardar</button>
+    <a class="dm-btn" href="{{ volver }}">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

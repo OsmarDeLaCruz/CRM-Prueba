@@ -1,0 +1,9 @@
+{% comment %}Los campos visibles de `form` en cajas .dm-campo, con su ayuda y sus errores (los de djangom.ui). Los ocultos y los
+errores generales los pone quien lo incluye.{% endcomment %}
+{% for campo in form %}{% if not campo.is_hidden %}
+<div class="dm-campo">
+  {% if campo.widget_type == "checkbox" %}<label>{{ campo }} {{ campo.label }}</label>{% else %}<label for="{{ campo.id_for_label }}">{{ campo.label }}</label>{{ campo }}{% endif %}
+  {% if campo.help_text %}<p class="dm-ayuda">{{ campo.help_text }}</p>{% endif %}
+  {% if campo.errors %}<ul class="dm-errores">{% for e in campo.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+</div>
+{% endif %}{% endfor %}

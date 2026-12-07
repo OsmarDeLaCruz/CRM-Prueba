@@ -1,0 +1,25 @@
+{
+ "object": "instagram",
+ "entry": [
+  {
+   "id": "17841400000000001",
+   "time": 1762300002500,
+   "messaging": [
+    {
+     "sender": {
+      "id": "17841400000000001"
+     },
+     "recipient": {
+      "id": "5260000000000001"
+     },
+     "timestamp": 1762300002000,
+     "message": {
+      "mid": "aWdfZG1fZWNvMQ",
+      "text": "Respuesta del negocio",
+      "is_echo": true
+     }
+    }
+   ]
+  }
+ ]
+}

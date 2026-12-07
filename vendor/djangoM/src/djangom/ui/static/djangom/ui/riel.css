@@ -1,0 +1,199 @@
+/* djangoM ui — menú de todo CRM (_riel.html) y barra superior (_barra_superior.html). Sacado de fina y Versa.
+   Regla de todos los CRM (~/Chamba/AGENTS.md, «Menú de todo CRM: colapsado por default»):
+   - Escritorio (900 px en adelante): riel de íconos de 72 px que se abre con rótulos al pasar el ratón o con el foco
+     de teclado, encima del contenido y sin moverlo (abre recortando con clip-path, no cambiando el ancho), con una
+     pausa corta al abrir (cruzarlo con el ratón no lo dispara) y otra al cerrar (salirse un instante no lo cierra).
+     :focus-visible y no :focus-within: un clic no lo deja abierto. Cerrado, la activa es una raya al borde.
+   - Teléfono: barra arriba con la marca y «Menú», que abre un cajón encima del contenido (riel.js).
+   Colores por tokens: el proyecto pisa --dm-riel-fondo, --dm-riel-tinta y --dm-riel-activo (texto y raya de la
+   activa); los de :where(:root) no tienen especificidad, así que cualquier :root del proyecto gana. */
+:where(:root) {
+  --dm-riel-fondo: #1e232b;
+  --dm-riel-tinta: #c3cad4;
+  --dm-riel-activo: #fff;
+  --dm-riel-ancho: 240px;
+  --dm-riel-cerrado: 72px;
+  --dm-barra-alto: 56px;
+}
+
+.dm-riel { --dm-riel-hover: color-mix(in srgb, var(--dm-riel-activo) 8%, transparent);
+  --dm-riel-seleccion: color-mix(in srgb, var(--dm-riel-activo) 13%, transparent);
+  --dm-riel-borde: color-mix(in srgb, var(--dm-riel-activo) 12%, transparent);
+  box-sizing: border-box; background: var(--dm-riel-fondo); color: var(--dm-riel-tinta); padding: 16px;
+  font-size: var(--dm-texto-base, 14px); }
+.dm-riel ul { list-style: none; margin: 12px 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; }
+.dm-riel a { color: var(--dm-riel-tinta); text-decoration: none; }
+.dm-riel li a, .dm-riel-salir { position: relative; display: flex; align-items: center; gap: 12px; box-sizing: border-box;
+  min-height: 40px; padding: 8px 12px; border-radius: var(--dm-radio-chico); white-space: nowrap; font-weight: 500; }
+.dm-riel-ico { display: block; flex: none; width: 20px; height: 20px; stroke-width: 1.75; }
+/* Un rótulo más largo que el riel abierto (o el cajón) termina en «…» en vez de cortarse en seco contra el borde
+   (catálogo, 2026-11-17); el nombre completo sigue en el texto del enlace para el lector de pantalla y la paleta. */
+.dm-riel-rotulo, .dm-riel-seccion-titulo { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+@media (hover: hover) {
+  .dm-riel li a:hover, .dm-riel-salir:hover { background: var(--dm-riel-hover); color: var(--dm-riel-activo); }
+}
+.dm-riel li a[aria-current="page"] { background: var(--dm-riel-seleccion); color: var(--dm-riel-activo); font-weight: 600; }
+.dm-riel :focus-visible { outline: 2px solid var(--dm-riel-activo); outline-offset: -2px; }
+.dm-riel .dm-riel-marca { display: flex; align-items: center; gap: 12px; color: var(--dm-riel-activo); font-weight: 650;
+  font-size: 15px; line-height: 1.25; letter-spacing: -.01em; }
+.dm-riel-monograma { display: none; }
+.dm-riel-marca-imagen { display: none; }
+.dm-riel-marca-nombre span { display: block; font-weight: 400; font-size: 12.5px; letter-spacing: 0; color: var(--dm-riel-tinta); }
+/* Secciones (Seccion en el menú): rótulo chico con la tinta del riel al 70 % sobre su fondo (AA con los tokens de
+   fábrica, 5.6:1); en el riel cerrado el rótulo se apaga y queda una raya fina. Pie: entradas al fondo (Configuración). */
+.dm-riel-seccion { flex-basis: 100%; }
+.dm-riel .dm-riel-seccion ul { margin: 0; }
+.dm-riel-seccion-titulo { display: block; padding: 12px 12px 4px; font-size: 12px; line-height: 14px; font-weight: 600;
+  letter-spacing: .02em; white-space: nowrap; color: color-mix(in srgb, var(--dm-riel-tinta) 70%, var(--dm-riel-fondo)); }
+.dm-riel .dm-riel-pie { border-top: 1px solid var(--dm-riel-borde); padding-top: 8px; }
+.dm-riel-usuario { display: grid; gap: 6px; border-top: 1px solid var(--dm-riel-borde); padding-top: 12px; }
+.dm-riel-usuario-datos { display: grid; gap: 2px; min-width: 0; }
+.dm-riel-usuario-datos span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dm-riel-activo); font-weight: 550; }
+.dm-riel-usuario small { font-size: 12.5px; }
+.dm-riel-usuario form { margin: 0; }
+.dm-riel-salir { width: 100%; border: 0; background: transparent; color: var(--dm-riel-tinta); font: inherit; text-align: left; cursor: pointer; }
+
+/* Botón «Menú» y velo: solo en el teléfono y con JS (abajo). */
+.dm-riel-boton, .dm-riel-velo { display: none; }
+
+@media (min-width: 900px) {
+  .dm-cuerpo:has(> .dm-riel) { padding-left: var(--dm-riel-cerrado); }
+  .dm-riel { position: fixed; inset: 0 auto 0 0; z-index: 40; width: var(--dm-riel-ancho); padding: 0;
+    display: flex; flex-direction: column; overflow: hidden;
+    clip-path: inset(0 calc(var(--dm-riel-ancho) - var(--dm-riel-cerrado)) 0 0);
+    transition: clip-path var(--dm-normal, 220ms) var(--dm-curva, cubic-bezier(.23, 1, .32, 1)) 180ms,
+      box-shadow var(--dm-normal, 220ms) ease 180ms; }
+  .dm-riel:has(:focus-visible) { clip-path: inset(0 -40px 0 0); box-shadow: 8px 0 28px rgb(0 0 0 / .24);
+    transition-delay: 80ms; }
+  .dm-riel-tope { flex: none; }
+  .dm-riel .dm-riel-marca { height: 64px; padding: 0 16px; margin-bottom: 4px; }
+  .dm-riel-marca-imagen { display: block; flex: none; width: 40px; height: 40px; border-radius: 10px; object-fit: contain; }
+  .dm-riel-monograma { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 10px;
+    background: var(--dm-riel-seleccion); font-size: 14.5px; font-weight: 650; letter-spacing: .02em; }
+  .dm-riel-marca-nombre { white-space: nowrap; }
+  /* Solo la lista desplaza (la marca, el pie y el usuario quedan quietos). */
+  .dm-riel-cajon { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+  .dm-riel ul { flex-direction: column; flex-wrap: nowrap; gap: 2px; flex: 1; min-height: 0; margin: 0; padding: 4px 12px;
+    overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; }
+  .dm-riel .dm-riel-seccion ul, .dm-riel .dm-riel-pie { flex: none; overflow: visible; }
+  .dm-riel .dm-riel-seccion ul { padding: 0; }
+  .dm-riel .dm-riel-pie { padding-bottom: 8px; }
+  /* Con secciones, entradas de 32 px y sin hueco: 21 entradas en 6 secciones, la marca y un pie caben en 900 px. */
+  .dm-riel:has(.dm-riel-seccion) ul { gap: 0; }
+  .dm-riel:has(.dm-riel-seccion) li a { height: 32px; }
+  /* flex: none: la flex-basis 100% de arriba (fila del cajón) en esta columna es alto y repartía huecos entre secciones. */
+  .dm-riel-seccion { position: relative; flex: none; }
+  .dm-riel-seccion-titulo { box-sizing: border-box; height: 22px; padding: 8px 14px 0; }
+  .dm-riel-seccion::before { content: ""; position: absolute; left: 8px; top: 11px; width: 32px; height: 1px;
+    background: var(--dm-riel-borde); transition: opacity var(--dm-rapido, 150ms) ease 180ms; }
+  .dm-riel-seccion:first-child::before { content: none; }
+  .dm-riel:has(:focus-visible) .dm-riel-seccion::before { opacity: 0; transition-delay: 0ms; }
+  .dm-riel li a, .dm-riel-salir { gap: 14px; height: 40px; min-height: 0; padding: 0 14px; }
+  /* Cerrado, la activa es una raya al borde y el ícono en el color activo: un fondo se vería cortado a 72 px. */
+  .dm-riel li a[aria-current="page"] { background: none; }
+  .dm-riel li a[aria-current="page"]::before { content: ""; position: absolute; left: -12px; top: 10px; bottom: 10px;
+    width: 3px; border-radius: 0 3px 3px 0; background: var(--dm-riel-activo); }
+  .dm-riel:has(:focus-visible) li a[aria-current="page"] { background: var(--dm-riel-seleccion); }
+  .dm-riel-usuario { margin: 0; padding: 12px; gap: 4px; }
+  .dm-riel-usuario-datos { padding: 0 14px; }
+  /* Los rótulos solo se funden (ease, como un cambio de color): el que se mueve es el recorte, con la curva de salida. */
+  .dm-riel-marca-nombre, .dm-riel-rotulo, .dm-riel-usuario-datos, .dm-riel-seccion-titulo { opacity: 0;
+    transition: opacity var(--dm-rapido, 150ms) ease 180ms; }
+  .dm-riel:has(:focus-visible) :is(.dm-riel-marca-nombre, .dm-riel-rotulo, .dm-riel-usuario-datos, .dm-riel-seccion-titulo) {
+    opacity: 1; transition-delay: 120ms; }
+}
+/* El :hover abre solo con ratón: en una tableta (iPad horizontal pasa de 900 px) el toque deja :hover pegado y el riel
+   se quedaba abierto (MaxiFum, 2026-11-15). El teclado (:focus-visible, arriba) lo abre siempre. */
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  .dm-riel:hover { clip-path: inset(0 -40px 0 0); box-shadow: 8px 0 28px rgb(0 0 0 / .24); transition-delay: 80ms; }
+  .dm-riel:hover .dm-riel-seccion::before { opacity: 0; transition-delay: 0ms; }
+  .dm-riel:hover li a[aria-current="page"] { background: var(--dm-riel-seleccion); }
+  .dm-riel:hover :is(.dm-riel-marca-nombre, .dm-riel-rotulo, .dm-riel-usuario-datos, .dm-riel-seccion-titulo) {
+    opacity: 1; transition-delay: 120ms; }
+}
+/* Movimiento reducido: el recorte y la sombra cambian de golpe, pero tras la misma pausa (sin ella, cruzar el riel con
+   el ratón lo abría y cerraba de golpe); los rótulos se siguen fundiendo, que no es movimiento. */
+@media (min-width: 900px) and (prefers-reduced-motion: reduce) {
+  .dm-riel { transition-duration: 0s; }
+}
+
+/* Teléfono: la barra queda arriba al desplazar y el menú entra desde la izquierda encima del contenido, sin moverlo.
+   El cajón empieza bajo la barra para que «Menú» siga a la vista y lo cierre. visibility lo saca del orden del Tab
+   cerrado; su cambio va retrasado al cerrar para que se vea salir.
+   Solo con JS: @media (scripting: enabled) en vez de una clase puesta por un <script> en línea, que la CSP estricta
+   no deja. Sin JS (o en un navegador sin esa consulta) el menú queda como lista arriba de la página. */
+@media (max-width: 899.98px) and (scripting: enabled) {
+  html:has(.dm-riel) { scroll-padding-top: var(--dm-barra-alto); }
+  .dm-riel { position: sticky; top: 0; z-index: 40; height: var(--dm-barra-alto); padding: 0 8px 0 16px;
+    display: flex; align-items: center; }
+  .dm-riel-tope { flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
+  .dm-riel .dm-riel-marca { min-width: 0; }
+  .dm-riel-marca-nombre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dm-riel-marca-nombre span { display: inline; }
+  .dm-riel-boton { display: inline-flex; flex: none; align-items: center; gap: 8px; min-height: 44px; margin-left: auto;
+    padding: 0 14px; border: 1px solid var(--dm-riel-borde); border-radius: var(--dm-radio-chico); background: transparent;
+    color: var(--dm-riel-activo); font: 600 15px/1 var(--dm-fuente); cursor: pointer; }
+  .dm-riel-boton[aria-expanded="true"] { background: var(--dm-riel-seleccion); }
+  .dm-riel-velo { display: block; position: fixed; inset: var(--dm-barra-alto) 0 0; z-index: 1; background: rgb(8 12 18 / .5);
+    opacity: 0; visibility: hidden;
+    transition: opacity var(--dm-normal, 220ms) var(--dm-curva, ease-out), visibility 0s linear var(--dm-normal, 220ms); }
+  [data-dm-riel-abierto] > .dm-riel-velo { opacity: 1; visibility: visible; transition: opacity var(--dm-normal, 220ms) var(--dm-curva, ease-out); }
+  .dm-riel-cajon { position: fixed; inset: var(--dm-barra-alto) auto 0 0; z-index: 2; box-sizing: border-box;
+    width: min(300px, 86vw); display: flex; flex-direction: column; padding: 12px 16px 20px; overflow-y: auto;
+    overscroll-behavior: contain; background: var(--dm-riel-fondo); box-shadow: 8px 0 24px rgb(0 0 0 / .25);
+    transform: translateX(-100%); visibility: hidden;
+    transition: transform var(--dm-normal, 220ms) var(--dm-curva, ease-out), visibility 0s linear var(--dm-normal, 220ms); }
+  [data-dm-riel-abierto] > .dm-riel-cajon { transform: none; visibility: visible; transition: transform var(--dm-normal, 220ms) var(--dm-curva, ease-out); }
+  .dm-riel-cajon ul { flex-direction: column; flex-wrap: nowrap; margin: 0 0 16px; }
+  .dm-riel-cajon li a { min-height: 44px; }
+  .dm-riel-cajon .dm-riel-usuario { margin-top: auto; }
+  .dm-cuerpo:has([data-dm-riel-abierto]) { overflow: hidden; }
+}
+@media (max-width: 899.98px) and (scripting: enabled) and (prefers-reduced-motion: reduce) {
+  .dm-riel-cajon { transform: none; opacity: 0; transition: opacity var(--dm-rapido, 150ms) ease, visibility 0s linear var(--dm-rapido, 150ms); }
+  [data-dm-riel-abierto] > .dm-riel-cajon { opacity: 1; transition: opacity var(--dm-rapido, 150ms) ease; }
+}
+
+/* Menú fijo (COEBSA, 2026-11-13): desde 1200 px la persona puede dejar el riel abierto con rótulos y el contenido
+   recorrido (data-dm-riel-fijo, lo pinta el servidor y riel.js lo cambia). De 900 a 1199 px sigue colapsado (abierto
+   dejaría menos de 960 px al contenido) y en el teléfono es cajón, así que ahí el botón no sale. El cambio es de golpe,
+   a propósito: es de disposición, se pide una vez y deslizar el contenido 168 px sería peor. Va después de las reglas
+   de :hover y :focus-visible de arriba, con su misma especificidad, para ganarles. */
+.dm-riel-fijar { display: none; margin: 0; }
+@media (min-width: 1200px) {
+  .dm-riel-fijar { display: block; padding: 0 12px 8px; }
+  .dm-riel-fijar [aria-pressed="true"] { color: var(--dm-riel-activo); }
+  .dm-riel-fijar [aria-pressed="true"] .dm-riel-ico-suelto, .dm-riel-fijar [aria-pressed="false"] .dm-riel-ico-fijo { display: none; }
+  .dm-cuerpo:has(> .dm-riel[data-dm-riel-fijo]) { padding-left: var(--dm-riel-ancho); }
+  .dm-riel[data-dm-riel-fijo] { clip-path: none; box-shadow: none; transition: none; }
+  .dm-riel[data-dm-riel-fijo] :is(.dm-riel-marca-nombre, .dm-riel-rotulo, .dm-riel-usuario-datos, .dm-riel-seccion-titulo) {
+    opacity: 1; transition: none; }
+  .dm-riel[data-dm-riel-fijo] .dm-riel-seccion::before { opacity: 0; }
+  .dm-riel[data-dm-riel-fijo] li a[aria-current="page"] { background: var(--dm-riel-seleccion); }
+}
+
+/* Barra superior: migas y un hueco a la derecha. En escritorio se queda arriba al desplazar (debajo del riel, que
+   la tapa al abrirse); en el teléfono la barra pegajosa es la del menú y ésta corre con la página. */
+.dm-barra-superior { box-sizing: border-box; display: flex; align-items: center; gap: 16px; min-height: var(--dm-barra-alto);
+  padding: 8px 16px; border-bottom: 1px solid var(--dm-linea); background: var(--dm-superficie); }
+.dm-migas { min-width: 0; flex: 1; }
+.dm-migas ol { display: flex; align-items: center; gap: 6px; margin: 0; padding: 0; list-style: none; min-width: 0;
+  color: var(--dm-tenue); font-size: 13.5px; line-height: 1.3; }
+.dm-migas li { display: flex; align-items: center; gap: 6px; min-width: 0; white-space: nowrap; }
+.dm-migas li:not(:last-child) { flex: none; }
+.dm-migas li + li::before { content: "›"; color: var(--dm-apagado, var(--dm-tenue)); }
+.dm-migas li:last-child span { overflow: hidden; text-overflow: ellipsis; }
+.dm-migas a { color: inherit; text-decoration: none; border-radius: 4px; }
+@media (hover: hover) { .dm-migas a:hover { color: var(--dm-tinta); text-decoration: underline; text-underline-offset: 3px; } }
+.dm-migas [aria-current="page"] { color: var(--dm-tinta); font-weight: 550; }
+.dm-barra-extremo { display: flex; align-items: center; gap: 8px; margin-left: auto; flex: none; }
+@media (max-width: 899.98px) {
+  /* En el teléfono solo cabe la última miga y la anterior: las de más atrás se quitan, no se parten. */
+  .dm-migas li:not(:nth-last-child(-n + 2)) { display: none; }
+  .dm-migas li:nth-last-child(2)::before { content: none; }
+}
+@media (min-width: 900px) {
+  .dm-barra-superior { position: sticky; top: 0; z-index: 30; height: var(--dm-barra-alto); padding: 0 32px;
+    background: color-mix(in srgb, var(--dm-superficie) 82%, transparent); backdrop-filter: saturate(1.4) blur(10px); }
+  html:has(.dm-barra-superior) { scroll-padding-top: var(--dm-barra-alto); }
+}

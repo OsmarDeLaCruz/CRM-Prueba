@@ -1,0 +1,27 @@
+{% load static djangom_inventario djangom_formato %}{% comment %}
+Las existencias de un producto, para su ficha en el catálogo (catálogo no tiene un mecanismo para colgar secciones):
+  {% include "djangom/inventario/del_producto.html" with producto=producto %}
+Una fila por almacén con algo, los totales y el enlace al kardex. Solo pinta algo si el usuario ve el módulo
+«inventario» y el producto es inventariable; trae su CSS.
+{% endcomment %}{% existencias_de producto as inv %}{% if inv.ver %}
+<link rel="stylesheet" href="{% static 'djangom/inventario/inventario.css' %}">
+<section class="dm-tarjeta" aria-labelledby="dm-inv-producto-titulo">
+  <h2 id="dm-inv-producto-titulo">Inventario</h2>
+  <dl class="dm-inv-resumen">
+    <div><dt>Existencia</dt><dd>{{ inv.existencia|cantidad }}</dd></div>
+    <div><dt>Apartado</dt><dd>{{ inv.apartado|cantidad }}</dd></div>
+    <div><dt>Disponible</dt><dd>{{ inv.disponible|cantidad }}</dd></div>
+  </dl>
+  {% if inv.filas %}
+  <table class="dm-tabla">
+    <thead><tr><th scope="col">Almacén</th><th scope="col" class="dm-cifra">Existencia</th><th scope="col" class="dm-cifra">Disponible</th></tr></thead>
+    <tbody>
+      {% for e in inv.filas %}
+      <tr><td data-etiqueta="Almacén">{{ e.almacen }}</td><td data-etiqueta="Existencia" class="dm-cifra">{{ e.cantidad|cantidad }}</td><td data-etiqueta="Disponible" class="dm-cifra">{{ e.disponible|cantidad }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+  <div class="dm-acciones dm-inv-pie"><a class="dm-btn dm-btn-chico" href="{% url 'djangom_inventario:kardex' producto.pk %}">Ver kardex</a></div>
+</section>
+{% endif %}

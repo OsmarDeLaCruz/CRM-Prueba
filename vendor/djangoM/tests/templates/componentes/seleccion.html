@@ -1,0 +1,90 @@
+{% extends "componentes/_base.html" %}{% load djangom_seleccion djangom_iconos %}
+{% comment %}Catálogo: selección masiva y esqueleto de carga (tests/componentes/seleccion.py, docs/componentes/seleccion.md).
+data-caso es solo para las pruebas; no es parte del contrato del componente.{% endcomment %}
+
+{% block muestra %}
+<section class="cat-estado cat-ancho" data-estado="reposo">
+  <h2>Selección: casilla, Mayús+clic para un rango, «todas» a medias y Esc para quitar</h2>
+  <p>Con una marcada aparece la barra abajo al centro; sus botones envían las casillas de verdad.</p>
+  {% if enviados %}<p class="dm-aviso" data-tono="bien" data-caso="enviados">Se recibieron: {{ enviados|join:", " }}</p>{% endif %}
+  <table class="dm-tabla" data-dm-seleccion="cat-sel" data-caso="lista">
+    <thead>
+      <tr><th scope="col" class="dm-seleccion-marca"><input type="checkbox" aria-label="Elegir todas las filas de esta página" data-caso="todas"></th>
+        <th scope="col">Folio</th><th scope="col">Nombre</th><th scope="col" class="dm-cifra">Importe</th></tr>
+    </thead>
+    <tbody>
+      {% for f in filas %}<tr data-href="{% url 'seleccion' %}#fila-{{ f.folio }}">
+        <td class="dm-seleccion-marca"><input type="checkbox" name="ids" value="{{ f.folio }}" form="cat-sel" aria-label="Elegir {{ f.folio }}"></td>
+        <td data-etiqueta="Folio">{{ f.folio }}</td><td data-etiqueta="Nombre">{{ f.nombre }}</td>
+        <td data-etiqueta="Importe" class="dm-cifra">{{ f.importe }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  {% url 'seleccion_enviar' as enviar %}
+  {% barra_seleccion "cat-sel" accion=enviar etiqueta="Acciones con los registros elegidos" %}
+    <button class="dm-btn" data-caso="avisar">{% icon "mail" %} Enviar aviso</button>
+    <button class="dm-btn" data-caso="reasignar">{% icon "usuarios" %} Reasignar</button>
+    <button class="dm-btn dm-btn-peligro" data-confirmar="¿Archivar los registros elegidos?">{% icon "trash" %} Archivar</button>
+  {% endbarra_seleccion %}
+</section>
+
+<section class="cat-estado cat-ancho" data-estado="cargando">
+  <h2>Cargando: esqueleto sobre los resultados mientras se aplican los filtros</h2>
+  <p>El form de filtros por GET pone aria-busy y la capa de esqueleto en [data-dm-resultados]; aparece tras 120 ms para no parpadear.</p>
+  <form class="dm-filtros" id="cat-filtros" method="get" action="{% url 'seleccion' %}">
+    <select name="estado" data-autosubmit aria-label="Estado" data-caso="filtro"><option value="">Todos</option><option value="abierto">Abierto</option></select>
+  </form>
+  <div data-dm-resultados="cat-filtros" data-caso="resultados">
+    <table class="dm-tabla">
+      <thead><tr><th scope="col">Folio</th><th scope="col">Nombre</th><th scope="col" class="dm-cifra">Importe</th></tr></thead>
+      <tbody>{% for f in filas|slice:":3" %}<tr><td data-etiqueta="Folio">{{ f.folio }}</td><td data-etiqueta="Nombre">{{ f.nombre }}</td><td data-etiqueta="Importe" class="dm-cifra">{{ f.importe }}</td></tr>{% endfor %}</tbody>
+    </table>
+  </div>
+</section>
+
+<section class="cat-estado cat-ancho" data-estado="esqueleto">
+  <h2>Esqueleto fijo (como se ve a media carga)</h2>
+  <div data-dm-resultados aria-busy="true" data-caso="esqueleto-fijo">
+    <table class="dm-tabla">
+      <thead><tr><th scope="col">Folio</th><th scope="col">Nombre</th><th scope="col" class="dm-cifra">Importe</th></tr></thead>
+      <tbody>{% for f in filas|slice:":3" %}<tr><td data-etiqueta="Folio">{{ f.folio }}</td><td data-etiqueta="Nombre">{{ f.nombre }}</td><td data-etiqueta="Importe" class="dm-cifra">{{ f.importe }}</td></tr>{% endfor %}</tbody>
+    </table>
+    <div class="dm-esqueleto-capa" aria-hidden="true">
+      {% for _ in "1234" %}<div class="dm-esqueleto-fila"><span class="dm-esqueleto"></span><span class="dm-esqueleto"></span><span class="dm-esqueleto"></span></div>{% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="cat-estado cat-ancho" data-estado="deshabilitada">
+  <h2>Casilla deshabilitada: «todas» la salta y no cuenta</h2>
+  <table class="dm-tabla" data-dm-seleccion="cat-sel-bloq" data-caso="lista-bloqueada">
+    <thead>
+      <tr><th scope="col" class="dm-seleccion-marca"><input type="checkbox" aria-label="Elegir todas las filas de esta página" data-caso="todas-bloqueada"></th>
+        <th scope="col">Folio</th><th scope="col">Nombre</th></tr>
+    </thead>
+    <tbody>
+      {% for f in filas|slice:":3" %}<tr>
+        <td class="dm-seleccion-marca"><input type="checkbox" name="ids" value="{{ f.folio }}" form="cat-sel-bloq" aria-label="Elegir {{ f.folio }}"{% if forloop.counter == 2 %} disabled data-caso="bloqueada"{% endif %}></td>
+        <td data-etiqueta="Folio">{{ f.folio }}</td><td data-etiqueta="Nombre">{{ f.nombre }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  {% barra_seleccion "cat-sel-bloq" accion=enviar etiqueta="Acciones con los registros elegidos" %}
+    <button class="dm-btn">{% icon "mail" %} Enviar aviso</button>
+  {% endbarra_seleccion %}
+</section>
+
+<section class="cat-estado cat-ancho" data-estado="largo">
+  <h2>Caso largo: 120 filas, conteo de tres dígitos</h2>
+  <div style="max-height: 240px; overflow: auto">
+    <table class="dm-tabla" data-dm-seleccion="cat-sel-largo" data-caso="lista-larga">
+      <thead><tr><th scope="col" class="dm-seleccion-marca"><input type="checkbox" aria-label="Elegir todas las filas de esta página" data-caso="todas-largo"></th><th scope="col">Folio</th><th scope="col">Nombre</th></tr></thead>
+      <tbody>{% for n in muchas %}<tr><td class="dm-seleccion-marca"><input type="checkbox" name="ids" value="{{ n }}" form="cat-sel-largo" aria-label="Elegir L-{{ n }}"></td><td data-etiqueta="Folio">L-{{ n }}</td><td data-etiqueta="Nombre">{{ largo }}</td></tr>{% endfor %}</tbody>
+    </table>
+  </div>
+  {% barra_seleccion "cat-sel-largo" accion=enviar etiqueta="Acciones con muchas filas" %}
+    <button class="dm-btn">{% icon "mail" %} Enviar aviso a todos los contactos</button>
+    <button class="dm-btn">{% icon "usuarios" %} Reasignar responsable</button>
+    <button class="dm-btn">{% icon "download" %} Exportar a Excel</button>
+    <button class="dm-btn dm-btn-peligro">{% icon "trash" %} Archivar</button>
+  {% endbarra_seleccion %}
+</section>
+{% endblock %}

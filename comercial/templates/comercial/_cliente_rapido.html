@@ -1,0 +1,3 @@
+{% comment %}Diálogo de alta rápida de cliente para la cotización y la oportunidad (va fuera del formulario de la
+pantalla: un form no se anida). `destino` es el name del selector de cliente que recibe el alta. Solo con form_rapido,
+que la vista da a quien puede dar de alta clientes.{% endcomment %}{% if form_rapido %}{% url 'catalogos:cliente_rapido' as accion_rapida %}{% include "catalogos/_rapido.html" with titulo_rapido="Nuevo cliente" id_rapido="co-dialogo-cliente" modo_rapido="cerrar" destino_rapido=destino boton_rapido="Guardar y elegir" %}{% endif %}

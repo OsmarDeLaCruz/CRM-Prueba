@@ -1,0 +1,36 @@
+{% extends "componentes/_base.html" %}{% load djangom_menu %}
+{% comment %}Catálogo: riel y cajón (tests/componentes/riel.py, docs/componentes/riel.md). El componente es el menú de la
+izquierda (o la barra de arriba en el teléfono); las secciones de abajo solo explican sus estados.{% endcomment %}
+
+{% block navegacion %}
+{% include "djangom/ui/_riel.html" with menu=menu pie=pie marca=marca rol=rol fijar=fijar %}
+{% barra_superior migas %}{% endbarra_superior %}
+{{ block.super }}
+{% endblock %}
+
+{% block muestra %}
+<section class="cat-estado" data-estado="reposo">
+  <h2>Reposo</h2>
+  <p>Escritorio (900 px o más): riel de 72 px con íconos; la entrada activa es una raya al borde. Teléfono: barra con la marca y «Menú».</p>
+</section>
+<section class="cat-estado" data-estado="hover">
+  <h2>Hover (solo ratón)</h2>
+  <p>Tras una pausa de 80 ms se abre a 240 px recortando, encima del contenido y sin moverlo; al salir espera 180 ms antes de cerrar.</p>
+</section>
+<section class="cat-estado" data-estado="foco">
+  <h2>Foco con teclado</h2>
+  <p>Tab hasta el riel lo abre siempre (:focus-visible); un clic no lo deja abierto.</p>
+</section>
+<section class="cat-estado" data-estado="activo">
+  <h2>Cajón abierto (teléfono)</h2>
+  <p>«Menú» abre el cajón desde la izquierda con velo; Esc, el velo o un toque fuera lo cierran y el foco vuelve a «Menú».</p>
+</section>
+<section class="cat-estado" data-estado="fijo">
+  <h2>Menú fijo (con sesión, desde 1200 px)</h2>
+  <p>El botón «Menú fijo» del riel lo deja abierto con rótulos y recorre el contenido; otro clic lo suelta. Se guarda por persona y la página ya sale así.</p>
+</section>
+<section class="cat-estado" data-estado="largo">
+  <h2>Caso largo</h2>
+  <p>22 entradas en 7 secciones con pie, logo, nombre de usuario largo y la entrada «{{ largo }}».</p>
+</section>
+{% endblock %}

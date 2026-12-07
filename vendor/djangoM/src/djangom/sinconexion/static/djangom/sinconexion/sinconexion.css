@@ -1,0 +1,63 @@
+/* djangom.sinconexion: indicador, banda de copia guardada, pendientes y página sin señal. Tokens --dm-* de ui.css. */
+.dm-sc-indicador {
+  position: fixed; z-index: 900; left: 12px; bottom: 12px;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+}
+.dm-sc-indicador a {
+  display: inline-flex; align-items: center; gap: 8px; box-sizing: border-box; min-height: 32px; padding: 6px 12px;
+  max-width: calc(100vw - 24px); border-radius: 16px; background: var(--dm-superficie, #fff); color: var(--dm-tinta, #18202b);
+  box-shadow: var(--dm-sombra-2, 0 4px 12px -2px rgb(16 24 40 / .08), 0 0 0 1px rgb(16 24 40 / .08));
+  font: 500 var(--dm-texto-sm, 13px)/1.25 var(--dm-fuente, system-ui, sans-serif); text-decoration: none;
+}
+/* Un texto más largo que la pantalla se parte en renglones en vez de salirse (catálogo, 2026-11-26). */
+.dm-sc-texto { min-width: 0; overflow-wrap: anywhere; }
+.dm-sc-indicador a:focus-visible { outline: 2px solid var(--dm-primario, #1d4ed8); outline-offset: 2px; }
+.dm-sc-punto { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--dm-bien-tinta, #166534); }
+.dm-sc-indicador[data-estado="sin"] .dm-sc-punto { background: var(--dm-apagado, #8b94a1); }
+.dm-sc-indicador[data-estado="aviso"] .dm-sc-punto { background: var(--dm-aviso-tinta, #9a4a06); }
+.dm-sc-indicador[data-estado="error"] .dm-sc-punto { background: var(--dm-error-tinta, #c2261c); }
+.dm-sc-indicador[data-estado="subiendo"] .dm-sc-punto { background: var(--dm-primario, #1d4ed8); }
+@media (prefers-reduced-motion: no-preference) {
+  .dm-sc-indicador[data-estado="subiendo"] .dm-sc-punto { animation: dm-sc-latido 1s ease-in-out infinite alternate; }
+}
+@keyframes dm-sc-latido { from { opacity: 1; } to { opacity: .35; } }
+/* En línea y sin nada en cola no se ve: fijo abajo a la izquierda tapaba botones y títulos en el teléfono (MaxiFum,
+   2026-11-15). Se oculta el enlace y no la región viva, para que «Sin señal» o «1 pendiente» se anuncien al aparecer;
+   sin señal, con pendientes, por corregir o subiendo, se ve siempre. */
+.dm-sc-indicador[data-estado="bien"] a { display: none; }
+
+.dm-sc-copia {
+  margin: 0; padding: 8px 16px; background: var(--dm-aviso-fondo, rgb(217 119 6 / .11));
+  color: var(--dm-aviso-tinta, #9a4a06); border-bottom: 1px solid var(--dm-aviso-linea, rgb(180 83 9 / .3));
+  font: 500 var(--dm-texto-sm, 13px)/1.4 var(--dm-fuente, system-ui, sans-serif);
+}
+
+.dm-sc-pendientes { display: grid; gap: 12px; max-width: 760px; }
+.dm-sc-pendientes-barra { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.dm-sc-pendientes-barra h2 { margin: 0; font-size: var(--dm-texto-md, 16px); }
+.dm-sc-pendientes-botones { display: flex; flex-wrap: wrap; gap: 8px; }
+.dm-sc-vacio { margin: 0; color: var(--dm-tenue, #5a6472); }
+.dm-sc-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.dm-sc-pendiente {
+  display: grid; gap: 6px; padding: 12px; border-radius: var(--dm-radio, 10px);
+  background: var(--dm-superficie, #fff); box-shadow: var(--dm-sombra-1, 0 0 0 1px rgb(16 24 40 / .07));
+}
+.dm-sc-pendiente-cabeza { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-width: 0; }
+.dm-sc-pendiente-cabeza strong { min-width: 0; overflow-wrap: anywhere; }
+.dm-sc-insignia {
+  flex: none; padding: 2px 8px; border-radius: 999px; font-size: var(--dm-texto-xs, 12px); font-weight: 500;
+  background: var(--dm-neutro-fondo, rgb(15 23 42 / .06)); color: var(--dm-tenue, #5a6472);
+}
+.dm-sc-pendiente[data-estado="rechazado"] .dm-sc-insignia { background: var(--dm-error-fondo, rgb(220 38 38 / .08)); color: var(--dm-error-tinta, #c2261c); }
+.dm-sc-pendiente[data-estado="sesion"] .dm-sc-insignia,
+.dm-sc-pendiente[data-estado="error"] .dm-sc-insignia { background: var(--dm-aviso-fondo, rgb(217 119 6 / .11)); color: var(--dm-aviso-tinta, #9a4a06); }
+.dm-sc-pendiente-detalle { margin: 0; color: var(--dm-tenue, #5a6472); font-size: var(--dm-texto-sm, 13px); overflow-wrap: anywhere; }
+.dm-sc-pendiente .dm-errores { margin: 0; }
+.dm-sc-pendiente-acciones { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.dm-sc-sin-senal { display: grid; gap: 24px; padding: 24px 16px 80px; }
+.dm-sc-sin-senal-caja { max-width: 560px; }
+.dm-sc-sin-senal-caja h1 { margin: 0 0 8px; font-size: var(--dm-texto-xl, 24px); }
+.dm-sc-sin-senal-caja p { margin: 0 0 12px; color: var(--dm-tenue, #5a6472); line-height: 1.5; }
+/* Lo de abajo no queda bajo el indicador fijo. */
+body:has(.dm-sc-indicador:not([data-estado="bien"])) { padding-bottom: 56px; }

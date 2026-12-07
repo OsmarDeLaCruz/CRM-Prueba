@@ -1,0 +1,25 @@
+{% extends plantilla_base %}{% load djangom_formato %}
+{% comment %}Una lista de materiales (vistas.lista_materiales). La usada no ofrece editar: se versiona.{% endcomment %}
+{% block title %}{{ lista }}{% endblock %}
+{% block encabezado %}{{ lista.producto.nombre }} · versión {{ lista.version }}{% endblock %}
+{% block acciones %}
+{% if puede_editar and not usada and lista.estado != "retirada" %}<a class="dm-btn" href="{% url 'djangom_produccion:lista_editar' lista.pk %}">Editar</a>{% endif %}
+{% if puede_editar %}<form method="post" action="{% url 'djangom_produccion:lista_version' lista.pk %}">{% csrf_token %}<button class="dm-btn" type="submit">Nueva versión</button></form>{% endif %}
+{% if puede_administrar and lista.estado == "borrador" %}<form method="post" action="{% url 'djangom_produccion:lista_publicar' lista.pk %}">{% csrf_token %}<button class="dm-btn dm-btn-primario" type="submit">Publicar</button></form>{% endif %}
+{% if puede_administrar and lista.estado == "vigente" %}<form method="post" action="{% url 'djangom_produccion:lista_retirar' lista.pk %}">{% csrf_token %}<button class="dm-btn dm-btn-peligro" type="submit">Retirar</button></form>{% endif %}
+{% endblock %}
+{% block contenido %}
+<div class="dm-tarjeta">
+  <p><span class="dm-chip" data-tono="{% if lista.estado == 'vigente' %}bien{% else %}neutro{% endif %}">{{ lista.get_estado_display }}</span>{% if usada %} <span class="dm-chip" data-tono="aviso">Usada</span>{% endif %}</p>
+  {% if lista.notas %}<p>{{ lista.notas|linebreaksbr }}</p>{% endif %}
+  <table class="dm-tabla">
+    <thead><tr><th scope="col">Material</th><th scope="col" class="dm-cifra">Por unidad</th><th scope="col" class="dm-cifra">Merma %</th></tr></thead>
+    <tbody>{% for c in componentes %}<tr>
+      <td data-etiqueta="Material">{{ c.producto.codigo }} {{ c.producto.nombre }}</td>
+      <td data-etiqueta="Por unidad" class="dm-cifra">{{ c.cantidad|cantidad }}</td>
+      <td data-etiqueta="Merma %" class="dm-cifra">{{ c.merma|floatformat:"-2" }}</td>
+    </tr>{% endfor %}</tbody>
+  </table>
+</div>
+<div class="dm-tarjeta" id="historial">{% include "djangom/auditoria/historial.html" with registros=registros titulo_historial="Historial" %}</div>
+{% endblock %}

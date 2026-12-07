@@ -1,0 +1,26 @@
+{
+ "object": "page",
+ "entry": [
+  {
+   "id": "1909458034523498",
+   "time": 1793850000000,
+   "messaging": [
+    {
+     "sender": {
+      "id": "1909458034523498"
+     },
+     "recipient": {
+      "id": "2348927398743287"
+     },
+     "timestamp": 1793850000000,
+     "message": {
+      "is_echo": true,
+      "app_id": 263902037430900,
+      "mid": "m_inbox",
+      "text": "Te atiende Meta Inbox"
+     }
+    }
+   ]
+  }
+ ]
+}

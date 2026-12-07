@@ -1,0 +1,8 @@
+<tr>
+  <td data-etiqueta="#">{{ n }}{{ p.partida_venta }}</td>
+  <td data-etiqueta="Código"><label class="co-oculto" for="{{ p.codigo.id_for_label }}">Código</label>{{ p.codigo }}{% for e in p.codigo.errors %}<p class="dm-errores">{{ e }}</p>{% endfor %}</td>
+  <td data-etiqueta="Descripción"><label class="co-oculto" for="{{ p.descripcion.id_for_label }}">Descripción</label>{{ p.descripcion }}</td>
+  <td data-etiqueta="Cantidad"><label class="co-oculto" for="{{ p.cantidad.id_for_label }}">Cantidad</label>{{ p.cantidad }}{% for e in p.cantidad.errors %}<p class="dm-errores">{{ e }}</p>{% endfor %}</td>
+  <td data-etiqueta="Números de serie"><label class="co-oculto" for="{{ p.series.id_for_label }}">Números de serie</label>{{ p.series }}</td>
+  <td data-etiqueta="Precio unitario"><label class="co-oculto" for="{{ p.precio_unitario.id_for_label }}">Precio unitario</label>{{ p.precio_unitario }}{% for e in p.precio_unitario.errors %}<p class="dm-errores">{{ e }}</p>{% endfor %}</td>
+</tr>

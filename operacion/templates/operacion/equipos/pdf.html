@@ -1,0 +1,38 @@
+{% load djangom_formato %}<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Acta {{ acta.folio }}</title><style>{{ css }}</style>
+{% include "operacion/_pdf_estilo.html" with pie=acta.folio %}</head>
+<body class="dm-doc op-pdf">
+<header class="dm-doc-cabeza">
+  {% include "djangom/documentos/_emisor_pdf.html" %}
+  <div class="dm-doc-folio">
+    <p class="dm-doc-tipo">Ficha técnica de entrega y operación</p>
+    <p class="dm-doc-numero">{{ acta.folio }}</p>
+    <dl><dt>Revisión</dt><dd>{{ acta.rev }}</dd><dt>Fecha</dt><dd>{{ acta.fecha|fecha_corta }}</dd><dt>Estado</dt><dd>{{ acta.get_estado_display }}</dd>
+    {% if acta.orden_trabajo %}<dt>OT</dt><dd>{{ acta.orden_trabajo.folio }}</dd>{% endif %}</dl>
+  </div>
+</header>
+{% for titulo, campos in secciones %}{% if titulo != "Validación interna" %}<h2>{{ titulo }}</h2>
+<dl>{% for c in campos %}{% if c.field.widget.input_type == "checkbox" and c.name != "caracteristicas_especiales" and c.name != "alcance_suministro" %}<div><dt>{{ c.label }}</dt><dd>{% if c.value %}Sí{% else %}No{% endif %}</dd></div>
+{% elif c.name == "caracteristicas_especiales" or c.name == "alcance_suministro" %}<div class="op-largo"><dt>{{ c.label }}</dt><dd>{% for v, t in c.field.choices %}{% if v in c.value %}{{ t }}{% if not forloop.last %}, {% endif %}{% endif %}{% empty %}—{% endfor %}</dd></div>
+{% elif c.name == "cliente" %}<div><dt>Cliente</dt><dd>{{ acta.cliente.nombre|default:"—" }}</dd></div>
+{% elif c.name == "fecha" or c.name == "fecha_entrega" %}<div><dt>{{ c.label }}</dt><dd>{{ c.value|fecha_corta|default:"—" }}</dd></div>
+{% elif c.field.choices %}<div><dt>{{ c.label }}</dt><dd>{% for v, t in c.field.choices %}{% if v == c.value and v %}{{ t }}{% endif %}{% endfor %}</dd></div>
+{% else %}<div{% if c.field.widget.input_type is None %} class="op-largo"{% endif %}><dt>{{ c.label }}</dt><dd>{{ c.value|default:"—"|linebreaksbr }}</dd></div>{% endif %}{% endfor %}</dl>
+{% if titulo == "Identificadores" %}<table class="dm-doc-tabla"><thead><tr><th>Pieza</th><th>Serie de la bomba</th><th>Serie del motor</th><th>Serie del reductor</th><th>Serie del variador</th></tr></thead>
+<tbody>{% for s in series %}<tr><td>{{ s.orden }}</td><td>{{ s.bomba|default:"—" }}</td><td>{{ s.motor|default:"—" }}</td><td>{{ s.reductor|default:"—" }}</td><td>{{ s.variador|default:"—" }}</td></tr>{% empty %}<tr><td colspan="5">Sin números de serie.</td></tr>{% endfor %}</tbody></table>{% endif %}{% endif %}{% endfor %}
+<h2>Validación interna</h2>
+<dl>{% for campo, etiqueta, valor in banderas %}<div><dt>{{ etiqueta }}</dt><dd>{% if valor %}Sí{% else %}No{% endif %}</dd></div>{% endfor %}
+{% if acta.observaciones_internas %}<div class="op-largo"><dt>Observaciones internas</dt><dd>{{ acta.observaciones_internas|linebreaksbr }}</dd></div>{% endif %}</dl>
+<h2>Condiciones generales de uso</h2>
+<ul><li>Instalar el equipo conforme a las indicaciones del fabricante.</li><li>Operar dentro de los parámetros declarados en esta ficha.</li>
+<li>No operar la bomba en seco.</li><li>Verificar el sentido de giro y la alineación antes del arranque.</li><li>Notificar a {{ acta.razon_social.nombre_corto }} cualquier cambio en las condiciones del proceso.</li></ul>
+<p class="op-descargo">Este documento se emite con base en la información proporcionada por el cliente. {{ acta.razon_social.nombre }} no se hace responsable por fallas derivadas de condiciones de operación distintas a las declaradas, de una instalación inadecuada o de modificaciones hechas por terceros.</p>
+<h2>Conformidad y firmas</h2>
+<dl><div><dt>Estado de recepción</dt><dd>{{ acta.get_estado_recepcion_display|default:"—" }}</dd></div>
+<div class="op-largo"><dt>Observaciones del cliente</dt><dd>{{ acta.observaciones_cliente|default:"—"|linebreaksbr }}</dd></div></dl>
+<div class="op-firmas">
+  <div class="op-firma">{% if firma_proveedor %}<img src="{{ firma_proveedor }}" alt="">{% endif %}<div class="op-raya">{{ acta.firma_proveedor_nombre }}</div><p>{{ acta.firma_proveedor_cargo|default:"" }}{% if acta.firma_proveedor_fecha %} · {{ acta.firma_proveedor_fecha|fecha_corta }}{% endif %}</p><p>Por {{ acta.razon_social.nombre_corto }}</p></div>
+  <div class="op-firma">{% if firma_cliente %}<img src="{{ firma_cliente }}" alt="">{% endif %}<div class="op-raya">{{ acta.firma_cliente_nombre }}</div><p>{{ acta.firma_cliente_cargo|default:"" }}{% if acta.firma_cliente_fecha %} · {{ acta.firma_cliente_fecha|fecha_corta }}{% endif %}</p><p>Por el cliente</p></div>
+</div>
+{% if imagenes %}<h2>Anexo fotográfico</h2><div class="op-fotos">{% for i in imagenes %}<figure>{% if i.src %}<img src="{{ i.src }}" alt="">{% endif %}<figcaption>{{ i.tipo }} · {{ i.nombre }}</figcaption></figure>{% endfor %}</div>{% endif %}
+</body></html>

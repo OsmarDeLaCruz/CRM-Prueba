@@ -1,0 +1,44 @@
+{% extends plantilla_base %}{% load static djangom_iconos %}
+{% comment %}Cuentas por pagar (vistas_facturas.listado): las facturas de proveedor con su vencimiento y su saldo (de
+djangom.pagos). Por defecto las pendientes; filtros por estado, proveedor, búsqueda y un periodo opcional sobre la fecha
+de la factura. La antigüedad por tramos es la pantalla de pagos, a la que se enlaza.{% endcomment %}
+{% block title %}Cuentas por pagar{% endblock %}
+{% block cabeza %}{{ block.super }}
+<link rel="stylesheet" href="{% static 'djangom/documentos/documentos.css' %}">
+{% if periodo %}<link rel="stylesheet" href="{% static 'djangom/periodo/periodo.css' %}">
+<script src="{% static 'djangom/periodo/periodo.js' %}" defer></script>{% endif %}
+{% endblock %}
+{% block encabezado %}Cuentas por pagar{% endblock %}
+{% block acciones %}
+<a class="dm-btn" href="{% url 'djangom_compras:listado' %}">Órdenes de compra</a>
+{% if url_antiguedad %}<a class="dm-btn" href="{{ url_antiguedad }}">Antigüedad de saldos</a>{% endif %}
+<a class="dm-btn" href="{% url 'djangom_compras:exportar_facturas' %}{% if consulta %}?{{ consulta }}{% endif %}" data-descarga="Generando Excel…">Exportar a Excel</a>
+{% if puede_editar %}<a class="dm-btn dm-btn-primario" href="{% url 'djangom_compras:factura_nueva' %}">Registrar factura</a>{% endif %}
+{% endblock %}
+{% block contenido %}
+<form class="dm-filtros" method="get" action="{% url 'djangom_compras:facturas' %}" role="search" aria-label="Filtrar facturas de proveedor"
+      hx-get="{% url 'djangom_compras:facturas' %}" hx-target="#dm-compras-facturas" hx-push-url="true">
+  <div class="dm-campo dm-documento-buscar">
+    <label for="dm-compras-fq">Buscar</label>
+    <input id="dm-compras-fq" type="search" name="q" value="{{ filtros.q }}" placeholder="Folio, UUID, proveedor o RFC" autocomplete="off">
+  </div>
+  <div class="dm-campo">
+    <label for="dm-compras-festado">Estado</label>
+    <select id="dm-compras-festado" name="estado" data-autosubmit>
+      {% for clave, nombre in estados.items %}<option value="{{ clave }}"{% if filtros.estado == clave %} selected{% endif %}>{{ nombre }}</option>{% endfor %}
+      <option value="todas"{% if filtros.estado == "todas" %} selected{% endif %}>Todas</option>
+    </select>
+  </div>
+  {% if proveedor_filtrado %}<input type="hidden" name="proveedor" value="{{ proveedor_filtrado.pk }}">{% endif %}
+  {% if periodo %}
+  {% include "djangom/periodo/filtro.html" with etiqueta_periodo="Fecha" %}
+  <a class="dm-btn dm-btn-chico" href="?{{ sin_periodo }}">Quitar periodo</a>
+  {% else %}
+  <a class="dm-btn" href="?{{ con_periodo }}">{% icon "calendar-grid" tamano=16 %} Elegir periodo</a>
+  {% endif %}
+  <button class="dm-btn" type="submit">Filtrar</button>
+</form>
+{% if proveedor_filtrado %}<p class="dm-aviso" data-tono="neutro">Solo las de {{ proveedor_filtrado.nombre }}. <a href="?{{ sin_proveedor }}">Ver las de todos</a></p>{% endif %}
+{% if aviso_periodo %}<p class="dm-aviso" data-tono="aviso" role="status">{{ aviso_periodo }}</p>{% endif %}
+<div id="dm-compras-facturas" class="dm-documento-resultados">{% include "djangom/compras/_facturas.html" %}</div>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends "registration/caja.html" %}
+{% comment %}Un registro ajeno también puede responder 404 (permisos por registro): el texto no confirma que exista.{% endcomment %}
+{% block title %}No la encontramos{% endblock %}
+{% block encabezado %}No la encontramos{% endblock %}
+{% block contenido %}
+<div class="dm-pagina-error">
+  <p class="dm-caja-lead">No encontramos esa página.</p>
+  <p>El enlace está mal escrito, el registro se eliminó o no está a tu alcance.</p>
+  <a class="dm-btn dm-btn-primario" href="/">Ir al inicio</a>
+</div>
+{% endblock %}

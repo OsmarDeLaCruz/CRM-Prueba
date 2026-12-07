@@ -1,0 +1,5 @@
+{% comment %}Enlaces entre las pantallas de pagos (todas con «pagos.ver»), para el bloque `acciones`. `aqui` marca la pantalla
+actual, que no se enlaza a sí misma.{% endcomment %}
+{% if aqui != "bandeja" %}<a class="dm-btn" href="{% url 'djangom_pagos:bandeja' %}">Cobranza</a>{% endif %}
+{% if aqui != "antiguedad" %}<a class="dm-btn" href="{% url 'djangom_pagos:antiguedad' %}">Antigüedad de saldos</a>{% endif %}
+{% if aqui != "proveedores" %}<a class="dm-btn" href="{% url 'djangom_pagos:proveedores' %}">Pagos a proveedores</a>{% endif %}

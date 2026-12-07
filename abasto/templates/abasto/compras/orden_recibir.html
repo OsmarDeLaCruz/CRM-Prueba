@@ -1,0 +1,36 @@
+{% extends plantilla_base %}{% load static djangom_formato %}
+{% block title %}Recepción de {{ orden.folio }} · COEBSA{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'abasto/compras.css' %}">{% endblock %}
+{% block encabezado %}Registrar recepción de {{ orden.folio }}{% endblock %}
+{% block contenido %}
+{% url 'compras:ordenes' as lista_url %}{% include "abasto/compras/_migas.html" with lista="Órdenes de compra" actual="Recepción" %}
+<p class="co-tenue co-subtitulo">{% if ver_costos %}El material entra a inventario con el costo que captures aquí, actualiza el último costo del producto y queda apartado para quien lo pidió. Si la factura llegó con otro precio, corrige el costo: la orden conserva el pactado y el cambio queda en su historial.{% else %}El material entra a inventario y queda apartado para quien lo pidió.{% endif %}</p>
+<form method="post" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="dm-aviso" data-tono="error" role="alert">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+  <section class="dm-tarjeta"><div class="dm-form">
+    {% include "djangom/ui/_campo.html" with campo=form.folio_guia %}
+    {% include "djangom/ui/_campo.html" with campo=form.medio %}
+    {% include "djangom/ui/_campo.html" with campo=form.fecha %}
+    {% include "djangom/ui/_campo.html" with campo=form.factura %}
+    {% include "djangom/ui/_campo.html" with campo=form.folio_fiscal %}
+    {% if form.factura_registrada %}{% include "djangom/ui/_campo.html" with campo=form.factura_registrada %}{% endif %}
+  </div></section>
+  <section class="dm-tarjeta co-separado" aria-labelledby="rc-partidas">
+    <h2 id="rc-partidas">Lo que llegó</h2>
+    {% if form.renglones %}
+    <table class="dm-tabla co-recepcion" data-compacta>
+      <thead><tr><th scope="col">Partida</th><th scope="col" class="dm-cifra">Pendiente</th>{% if ver_costos %}<th scope="col" class="dm-cifra">Costo unitario ({{ orden.moneda }})</th>{% endif %}<th scope="col" class="dm-cifra">Recibe</th></tr></thead>
+      <tbody>{% for partida, pendiente, campo, costo in form.renglones %}<tr>
+        <td data-etiqueta="Partida" data-movil="titulo">{% if partida.codigo %}{{ partida.codigo }} · {% endif %}{{ partida.descripcion|truncatechars:80 }}</td>
+        <td data-etiqueta="Pendiente" class="dm-cifra" data-movil="cifra">{{ pendiente|cantidad }}</td>
+        {% if ver_costos %}<td data-etiqueta="Costo unitario ({{ orden.moneda }})" class="dm-cifra" data-movil="accion"><label class="co-oculto co-rotulo-tel" for="{{ costo.auto_id }}">Costo unitario de {{ partida.descripcion|truncatechars:40 }}</label>{{ costo }}{% if partida.descuento_porcentaje %}<span class="dm-ayuda">Menos {{ partida.descuento_porcentaje|cantidad }} % de descuento</span>{% endif %}{% if costo.errors %}<ul class="dm-errores">{% for e in costo.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}</td>{% endif %}
+        <td data-etiqueta="Recibe" class="dm-cifra" data-movil="accion"><label class="co-oculto co-rotulo-tel" for="{{ campo.auto_id }}">Recibe de {{ partida.descripcion|truncatechars:40 }}</label>{{ campo }}{% if campo.errors %}<ul class="dm-errores">{% for e in campo.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}</td>
+      </tr>{% endfor %}</tbody>
+    </table>
+    {% else %}<p class="co-tenue">No queda nada pendiente.</p>{% endif %}
+    <div class="dm-form">{% include "djangom/ui/_campo.html" with campo=form.notas ancho="completo" %}</div>
+  </section>
+  <div class="dm-acciones"><button class="dm-btn dm-btn-primario" type="submit">Registrar recepción</button><a class="dm-btn" href="{% url 'compras:orden_detalle' orden.pk %}">Cancelar</a></div>
+</form>
+{% endblock %}

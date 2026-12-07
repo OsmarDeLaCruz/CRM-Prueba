@@ -1,0 +1,3 @@
+{% extends "djangom/base.html" %}
+{% block contenido %}<h1>{{ ficha }}</h1>
+{% include "djangom/adjuntos/del_objeto.html" with objeto=ficha %}{% endblock %}

@@ -1,0 +1,49 @@
+{% extends plantilla_base %}{% load static %}
+{% block title %}{{ titulo }} · COEBSA{% endblock %}
+{% block cabeza %}{{ block.super }}<link rel="stylesheet" href="{% static 'catalogos/catalogos.css' %}"><script src="{% static 'catalogos/especificaciones.js' %}" defer></script><script src="{% static 'catalogos/marca_nueva.js' %}" defer></script>{% endblock %}
+{% block encabezado %}{{ titulo }}{% endblock %}
+{% block contenido %}
+<form class="dm-form" method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+  {% if form.errors or ficha_form.errors %}<div class="dm-errores" role="alert"><p>No se guardó. Revisa:</p><ul>{% for campo in form %}{% for e in campo.errors %}<li>{{ campo.label }}: {{ e }}</li>{% endfor %}{% endfor %}{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}{% for campo in ficha_form %}{% for e in campo.errors %}<li>{{ campo.label }}: {{ e }}</li>{% endfor %}{% endfor %}{% for e in ficha_form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+  {% if form.non_field_errors %}<ul class="dm-errores">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  <section class="dm-tarjeta"><h2>Datos generales</h2>
+    {% if clave_fija %}<p class="co-tenue">Clave {{ producto.codigo }}. Solo Dirección y Almacén la cambian.</p>{% endif %}
+    {% for campo in form.visible_fields %}{% if campo.name == "descripcion" or campo.name == "nombre" %}{% include "djangom/ui/_campo.html" with campo=campo ancho="completo" %}{% else %}{% include "djangom/ui/_campo.html" with campo=campo %}{% endif %}{% endfor %}
+  </section>
+  <section class="dm-tarjeta"><h2>Ficha</h2>
+    {% if ficha_form.non_field_errors %}<ul class="dm-errores">{% for e in ficha_form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+    {% for campo in ficha_form.campos_generales %}{% include "djangom/ui/_campo.html" with campo=campo %}{% endfor %}
+    <fieldset class="co-ficha-grupo" data-co-ubicaciones><legend>Ubicaciones</legend>
+      <p class="dm-ayuda">Dónde está el producto: «Anaquel» por defecto (o elige otra, o «Añadir ubicación…» para crear una) y su nivel, que escribes tú.</p>
+      <div class="co-ubicaciones-filas">{% for f in ficha_form.filas_de_ubicacion %}<div class="co-ubicacion-fila" data-co-ubicacion{% if not f.visible %} hidden{% endif %}>
+        <div class="dm-campo"><label for="{{ f.ubicacion.id_for_label }}">{{ f.ubicacion.label }}</label>{{ f.ubicacion }}{% for e in f.ubicacion.errors %}<p class="dm-error">{{ e }}</p>{% endfor %}</div>
+        <div class="dm-campo" data-co-ubicacion-nueva><label for="{{ f.nueva.id_for_label }}">{{ f.nueva.label }}</label>{{ f.nueva }}{% for e in f.nueva.errors %}<p class="dm-error">{{ e }}</p>{% endfor %}</div>
+        <div class="dm-campo"><label for="{{ f.nivel.id_for_label }}">Nivel</label>{{ f.nivel }}{% for e in f.nivel.errors %}<p class="dm-error">{{ e }}</p>{% endfor %}</div>
+      </div>{% endfor %}</div>
+      <button class="dm-btn dm-btn-chico" type="button" data-co-anadir-ubicacion hidden>Añadir ubicación</button>
+    </fieldset>
+  </section>
+  <section class="dm-tarjeta"><h2>Especificaciones técnicas</h2>
+    <p class="dm-ayuda">Cambian según la familia del producto: elige la familia en «Ficha» y aquí salen sus datos. Son datos del producto mismo: se capturan una sola vez y salen en el PDF de cada cotización que lo lleve. El fluido, la presión, la temperatura, el flujo y demás datos de operación son de la aplicación del cliente: se capturan en la cotización, no aquí. Si falta algún dato del producto, usa «Añadir dato».</p>
+    {% for bloque in ficha_form.especificaciones_por_familia %}<div class="co-espec" data-co-espec="{{ bloque.familia }}"{% if not bloque.visible %} hidden{% endif %}>
+      {% for titulo, campos in bloque.grupos %}<fieldset class="co-ficha-grupo"><legend>{{ titulo }}</legend>
+        {% for campo in campos %}{% include "djangom/ui/_campo.html" with campo=campo %}{% endfor %}
+      </fieldset>{% endfor %}
+    </div>{% endfor %}
+    <fieldset class="co-ficha-grupo" data-co-extras><legend>Añadir datos</legend>
+      <p class="dm-ayuda">Otros datos que este producto necesite (nombre y valor). También salen en el PDF.</p>
+      <div class="co-extras-filas">{% for etiqueta, valor in ficha_form.extras_filas %}<div class="co-extra-fila">
+        <input type="text" name="ficha-extra_etiqueta" value="{{ etiqueta }}" maxlength="40" placeholder="Dato, p. ej. Norma" aria-label="Nombre del dato">
+        <input type="text" name="ficha-extra_valor" value="{{ valor }}" maxlength="100" placeholder="Valor" aria-label="Valor del dato">
+        <button class="dm-btn dm-btn-chico" type="button" data-co-quitar-extra hidden>Quitar</button>
+      </div>{% endfor %}</div>
+      <button class="dm-btn dm-btn-chico" type="button" data-co-anadir-extra hidden>Añadir dato</button>
+    </fieldset>
+  </section>
+  <div class="dm-acciones">
+    <a class="dm-btn" href="{% if producto %}{% url 'catalogos:producto_detalle' producto.pk %}{% else %}{% url 'catalogos:productos' %}{% endif %}">Cancelar</a>
+    <button class="dm-btn dm-btn-primario" type="submit">Guardar</button>
+  </div>
+</form>
+{% endblock %}

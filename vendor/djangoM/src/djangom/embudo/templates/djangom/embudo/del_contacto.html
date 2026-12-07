@@ -1,0 +1,34 @@
+{% load static djangom_formato %}{% comment %}Sección «Oportunidades» del detalle de un contacto (djangom.contactos.secciones;
+contexto de vistas.contexto_del_contacto). El alta va en un <dialog> con form[data-dm-form]: los errores vuelven
+por campo y, al guardar, la página se recarga con la nueva en la lista.{% endcomment %}
+<link rel="stylesheet" href="{% static 'djangom/embudo/embudo.css' %}">
+<div class="dm-embudo-del-contacto">
+  {% if oportunidades %}
+  <ul class="dm-embudo-lista">
+    {% for o in oportunidades %}
+    <li>
+      <a href="{% url 'djangom_embudo:detalle' o.pk %}">{{ o.titulo }}</a>
+      <span class="dm-chip" data-tono="{{ o.etapa.tono }}">{{ o.etapa.nombre }}</span>
+      <span class="dm-embudo-num">{{ o.monto|dinero:o.moneda }}</span>
+      <span class="dm-embudo-tenue">{% if o.fecha_cierre %}Cerrada el {{ o.fecha_cierre|fecha_corta }}{% elif o.cierre_estimado %}Cierre {{ o.cierre_estimado|fecha_corta }}{% else %}Sin cierre estimado{% endif %}</span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="dm-embudo-tenue">Sin oportunidades.</p>{% endif %}
+  {% if form_oportunidad %}
+  <p><button class="dm-btn dm-btn-chico" type="button" data-dm-abrir="dm-dialogo-oportunidad">Nueva oportunidad</button></p>
+  <dialog class="dm-dialogo" id="dm-dialogo-oportunidad" aria-labelledby="dm-embudo-nueva-t">
+    <h2 id="dm-embudo-nueva-t">Nueva oportunidad</h2>
+    <form autocomplete="off" class="dm-form-dialogo" method="post" action="{% url 'djangom_embudo:nueva' %}?contacto={{ contacto.pk }}" data-dm-form>
+      {% csrf_token %}
+      <input type="hidden" name="dialogo" value="1">
+      <input type="hidden" name="contacto_fijo" value="{{ contacto.pk }}">
+      {% include "djangom/embudo/_campos.html" with form=form_oportunidad %}
+      <div class="dm-acciones">
+        <button class="dm-btn dm-btn-primario" type="submit">Guardar</button>
+        <button class="dm-btn" type="button" data-dm-cerrar>Cancelar</button>
+      </div>
+    </form>
+  </dialog>
+  {% endif %}
+</div>

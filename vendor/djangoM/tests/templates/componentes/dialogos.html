@@ -1,0 +1,78 @@
+{% extends "componentes/_base.html" %}
+{% comment %}Catálogo: diálogos (tests/componentes/dialogos.py, docs/componentes/dialogos.md). data-caso es solo para las
+pruebas; no es parte del contrato.{% endcomment %}
+
+{% block muestra %}
+<section class="cat-estado" data-estado="reposo">
+  <h2>Diálogo con form</h2>
+  <p>Abre con el foco en el primer campo; Tab da la vuelta dentro; Esc o el fondo cierran y el foco vuelve al botón.</p>
+  <div class="cat-fila"><button class="dm-btn dm-btn-primario" type="button" data-dm-abrir="dlg-form" data-caso="abrir">Nuevo contacto</button></div>
+  <dialog class="dm-dialogo" id="dlg-form">
+    <h2>Nuevo contacto</h2>
+    <form class="dm-form" method="post" action="{% url 'dialogos_enviar' %}" data-dm-form="cerrar">
+      {% csrf_token %}
+      <div class="dm-campo"><label for="nombre">Nombre</label><input id="nombre" name="nombre" data-caso="nombre"></div>
+      <div class="dm-campo"><label for="correo">Correo</label><input id="correo" name="correo" type="email"></div>
+      <div class="dm-confirmar-pie">
+        <button class="dm-btn" type="button" data-dm-cerrar>Cancelar</button>
+        <button class="dm-btn dm-btn-primario" type="submit">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+</section>
+
+<section class="cat-estado" data-estado="fijo">
+  <h2>Fijo (el fondo no lo cierra)</h2>
+  <p>Para un form largo que no se debe perder con un clic de más: <code>data-dm-fijo</code>.</p>
+  <div class="cat-fila"><button class="dm-btn" type="button" data-dm-abrir="dlg-fijo" data-caso="abrir-fijo">Abrir fijo</button></div>
+  <dialog class="dm-dialogo" id="dlg-fijo" data-dm-fijo>
+    <h2>Captura larga</h2>
+    <p>Solo Esc o «Cerrar».</p>
+    <div class="dm-confirmar-pie"><button class="dm-btn" type="button" data-dm-cerrar>Cerrar</button></div>
+  </dialog>
+</section>
+
+<section class="cat-estado" data-estado="error">
+  <h2>Con error (vuelve del servidor)</h2>
+  <p>El foco va al primer campo inválido, no al primero.</p>
+  <div class="cat-fila"><button class="dm-btn" type="button" data-dm-abrir="dlg-error" data-caso="abrir-error">Abrir con error</button></div>
+  <dialog class="dm-dialogo" id="dlg-error">
+    <h2>Datos fiscales</h2>
+    <form class="dm-form" method="post" action="{% url 'dialogos_enviar' %}" data-dm-form="cerrar">
+      {% csrf_token %}
+      <div class="dm-campo"><label for="razon">Razón social</label><input id="razon" name="razon" value="Ferretería Centro"></div>
+      <div class="dm-campo dm-con-error"><label for="rfc">RFC</label><input id="rfc" name="rfc" value="XAXX01" aria-invalid="true" aria-describedby="rfc-error" data-caso="rfc">
+        <ul class="dm-errores" data-dm-error id="rfc-error"><li>El RFC lleva 12 o 13 caracteres.</li></ul></div>
+      <div class="dm-confirmar-pie"><button class="dm-btn" type="button" data-dm-cerrar>Cancelar</button><button class="dm-btn dm-btn-primario" type="submit">Guardar</button></div>
+    </form>
+  </dialog>
+</section>
+
+<section class="cat-estado" data-estado="confirmar">
+  <h2>Confirmar (data-confirmar)</h2>
+  <p>Pregunta en un diálogo propio antes de enviar; «Volver» arranca con el foco.</p>
+  <form class="cat-fila" method="post" action="{% url 'dialogos_enviar' %}" data-dm-form="quedar"
+        data-confirmar="¿Enviar la cotización?" data-confirmar-detalle="El cliente la recibe por correo." data-confirmar-boton="Sí, enviar">
+    {% csrf_token %}<button class="dm-btn dm-btn-primario" type="submit" data-caso="confirmar">Enviar cotización</button>
+  </form>
+</section>
+
+<section class="cat-estado" data-estado="peligro">
+  <h2>Confirmar de peligro, caso largo</h2>
+  <form class="cat-fila" method="post" action="{% url 'dialogos_enviar' %}" data-dm-form="quedar">
+    {% csrf_token %}<button class="dm-btn dm-btn-peligro" type="submit" data-caso="peligro" data-confirmar="{{ largo }}"
+      data-confirmar-detalle="Se avisa al proveedor y las 419 partidas regresan a pendientes. No se puede deshacer." data-confirmar-boton="Sí, cancelar la orden" data-confirmar-peligro>Cancelar orden</button>
+  </form>
+</section>
+
+<section class="cat-estado" data-estado="largo">
+  <h2>Contenido más alto que la pantalla</h2>
+  <p>El diálogo desplaza por dentro y deja 12 px de margen.</p>
+  <div class="cat-fila"><button class="dm-btn" type="button" data-dm-abrir="dlg-largo" data-caso="abrir-largo">Abrir largo</button></div>
+  <dialog class="dm-dialogo" id="dlg-largo">
+    <h2>{{ largo }}</h2>
+    {% for i in "123456789012345678" %}<p>Partida {{ forloop.counter }}: Tornillo hexagonal galvanizado de 3/8 × 2 1/2 pulgadas con tuerca y rondana, 999 piezas.</p>{% endfor %}
+    <div class="dm-confirmar-pie"><button class="dm-btn" type="button" data-dm-cerrar>Cerrar</button></div>
+  </dialog>
+</section>
+{% endblock %}
