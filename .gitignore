@@ -10,3 +10,4 @@ correos/
 .env
 .ruff_cache/
 requirements-render.txt
+accesos_prueba.txt
