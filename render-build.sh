@@ -36,6 +36,19 @@ if [ "${SEMBRAR_DEMO:-}" = "1" ]; then
   python manage.py sembrar_demo
   python manage.py sembrar_atlas --salida /tmp/accesos_atlas.txt
   [ -f /tmp/accesos_atlas.txt ] && cat /tmp/accesos_atlas.txt && rm -f /tmp/accesos_atlas.txt
+  # Con DEMO_PASSWORD, todas las cuentas de demo (@demo.coebsa.mx y @atlas.demo.mx) quedan con esa contraseña común,
+  # para no depender del log. Se reaplica en cada deploy.
+  if [ -n "${DEMO_PASSWORD:-}" ]; then
+    python manage.py shell -c "
+import os
+from django.contrib.auth import get_user_model
+U = get_user_model()
+n = 0
+for u in U.objects.filter(username__endswith='@demo.coebsa.mx') | U.objects.filter(username__endswith='@atlas.demo.mx'):
+    u.set_password(os.environ['DEMO_PASSWORD']); u.is_active = True; u.save(); n += 1
+print('DEMO: contraseña común aplicada a', n, 'cuentas (variable DEMO_PASSWORD)')
+"
+  fi
   echo "=== FIN USUARIOS DE DEMO ==="
 else
   echo "DEMO: SEMBRAR_DEMO no es 1; no se siembran datos de prueba"

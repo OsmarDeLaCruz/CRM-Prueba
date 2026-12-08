@@ -38,6 +38,9 @@ services:
       # Datos de prueba (demo + Atlas FC) en el build; las contraseñas salen en el log. Bórrala para dejar de sembrar.
       - key: SEMBRAR_DEMO
         value: "1"
+      # Contraseña común de las cuentas de demo; Render la genera, léela en Environment.
+      - key: DEMO_PASSWORD
+        generateValue: true
       # Opcional: crea el primer administrador en el arranque (si ya existe, se ignora).
       - key: DJANGO_SUPERUSER_USERNAME
         sync: false
