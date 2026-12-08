@@ -35,6 +35,9 @@ services:
         sync: false
       - key: EMAIL_HOST_PASSWORD
         sync: false
+      # Datos de prueba (demo + Atlas FC) en el build; las contraseñas salen en el log. Bórrala para dejar de sembrar.
+      - key: SEMBRAR_DEMO
+        value: "1"
       # Opcional: crea el primer administrador en el arranque (si ya existe, se ignora).
       - key: DJANGO_SUPERUSER_USERNAME
         sync: false

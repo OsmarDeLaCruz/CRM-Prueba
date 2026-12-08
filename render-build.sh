@@ -27,3 +27,16 @@ print('ADMIN:', 'creado' if creado else 'actualizado', repr(nombre))
 else
   echo "ADMIN: faltan DJANGO_SUPERUSER_USERNAME o DJANGO_SUPERUSER_PASSWORD; no se crea usuario"
 fi
+
+# Datos de prueba (solo si SEMBRAR_DEMO=1): la demo base y los datos con tema Atlas FC. Son idempotentes: un deploy
+# posterior no duplica nada ni cambia contraseñas. Las contraseñas de las cuentas recién creadas salen UNA vez en este
+# log (búscalas bajo "USUARIOS DE DEMO"). Quita SEMBRAR_DEMO del panel cuando ya no quieras datos de prueba.
+if [ "${SEMBRAR_DEMO:-}" = "1" ]; then
+  echo "=== USUARIOS DE DEMO ==="
+  python manage.py sembrar_demo
+  python manage.py sembrar_atlas --salida /tmp/accesos_atlas.txt
+  [ -f /tmp/accesos_atlas.txt ] && cat /tmp/accesos_atlas.txt && rm -f /tmp/accesos_atlas.txt
+  echo "=== FIN USUARIOS DE DEMO ==="
+else
+  echo "DEMO: SEMBRAR_DEMO no es 1; no se siembran datos de prueba"
+fi
