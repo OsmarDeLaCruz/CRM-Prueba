@@ -47,6 +47,10 @@ n = 0
 for u in U.objects.filter(username__endswith='@demo.coebsa.mx') | U.objects.filter(username__endswith='@atlas.demo.mx'):
     u.set_password(os.environ['DEMO_PASSWORD']); u.is_active = True; u.save(); n += 1
 print('DEMO: contraseña común aplicada a', n, 'cuentas (variable DEMO_PASSWORD)')
+from django.contrib.auth import authenticate
+for correo in ('direccion@atlas.demo.mx', 'direccion@demo.coebsa.mx'):
+    ok = authenticate(username=correo, password=os.environ['DEMO_PASSWORD']) is not None
+    print('DEMO: comprobación de acceso', correo, 'OK' if ok else 'FALLA', '| largo de la contraseña:', len(os.environ['DEMO_PASSWORD']))
 "
   fi
   echo "=== FIN USUARIOS DE DEMO ==="
